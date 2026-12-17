@@ -1,0 +1,1011 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "PostgreSQL schema (3/6): authorization, control plane, trust/containment and audit",
+    "locale": "en",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/16c-erd-authorization-controlplane-trust-audit.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "policies",
+      "label": "policies",
+      "tag": "Authorization (PAP / PDP log)",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "policy_id",
+          "type": "VARCHAR(128)",
+          "key": "uk"
+        },
+        {
+          "name": "version",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "module_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "description",
+          "type": "TEXT"
+        },
+        {
+          "name": "purpose",
+          "type": "TEXT"
+        },
+        {
+          "name": "scope",
+          "type": "VARCHAR(256)"
+        },
+        {
+          "name": "owner",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "source_path",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "source_sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "loaded_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "PolicyRecord \u00b7 authorization.py:37",
+      "sources": [
+        {
+          "path": "backend/app/db/models/authorization.py",
+          "line": 37,
+          "end_line": 62,
+          "label": "PolicyRecord"
+        }
+      ]
+    },
+    {
+      "id": "authorization_decisions",
+      "label": "authorization_decisions",
+      "tag": "Authorization (PAP / PDP log)",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "request_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "subject_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "subject_type",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "resource_type",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "resource_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "purpose",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "decision",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "policy_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "policy_version",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "latency_ms",
+          "type": "FLOAT"
+        },
+        {
+          "name": "stages",
+          "type": "JSONB"
+        },
+        {
+          "name": "context_snapshot",
+          "type": "JSONB"
+        },
+        {
+          "name": "decided_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "AuthorizationDecisionRecord \u00b7 authorization.py:65",
+      "sources": [
+        {
+          "path": "backend/app/db/models/authorization.py",
+          "line": 65,
+          "end_line": 95,
+          "label": "AuthorizationDecisionRecord"
+        }
+      ]
+    },
+    {
+      "id": "control_plane_principals",
+      "label": "control_plane_principals",
+      "tag": "Control-plane principals",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "slug",
+          "type": "VARCHAR(64)",
+          "key": "uk"
+        },
+        {
+          "name": "did",
+          "type": "VARCHAR(255)",
+          "key": "uk"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "kid",
+          "type": "VARCHAR(320)"
+        },
+        {
+          "name": "algorithm",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "public_key_multibase",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "public_key_b64",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "keystore_backend",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "keystore_ref",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "did_document",
+          "type": "JSONB"
+        },
+        {
+          "name": "roles",
+          "type": "JSONB"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "ControlPlanePrincipal \u00b7 controlplane.py:50",
+      "sources": [
+        {
+          "path": "backend/app/db/models/controlplane.py",
+          "line": 50,
+          "end_line": 72,
+          "label": "ControlPlanePrincipal"
+        }
+      ]
+    },
+    {
+      "id": "control_plane_proofs",
+      "label": "control_plane_proofs",
+      "tag": "Control-plane principals",
+      "row": 0,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "principal_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "principal_type",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "method",
+          "type": "VARCHAR(8)"
+        },
+        {
+          "name": "path",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "operation",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "target",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "nonce",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "body_sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "timestamp",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "signature",
+          "type": "VARCHAR(256)"
+        },
+        {
+          "name": "verification_method",
+          "type": "VARCHAR(320)"
+        },
+        {
+          "name": "accepted",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "stage",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "detail",
+          "type": "TEXT"
+        },
+        {
+          "name": "source_ip",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "latency_ms",
+          "type": "FLOAT"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "ControlPlaneProof \u00b7 controlplane.py:75",
+      "sources": [
+        {
+          "path": "backend/app/db/models/controlplane.py",
+          "line": 75,
+          "end_line": 117,
+          "label": "ControlPlaneProof"
+        }
+      ]
+    },
+    {
+      "id": "agent_session_states",
+      "label": "agent_session_states",
+      "tag": "Session authority, trust and containment",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)",
+          "key": "uk"
+        },
+        {
+          "name": "state",
+          "type": "VARCHAR(48) enum"
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "incident_id",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "version",
+          "type": "INTEGER"
+        },
+        {
+          "name": "changed_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "changed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "AgentSessionState \u00b7 security.py:84",
+      "sources": [
+        {
+          "path": "backend/app/db/models/security.py",
+          "line": 84,
+          "end_line": 102,
+          "label": "AgentSessionState"
+        }
+      ]
+    },
+    {
+      "id": "security_incidents",
+      "label": "security_incidents",
+      "tag": "Session authority, trust and containment",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "incident_id",
+          "type": "VARCHAR(64)",
+          "key": "uk"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "trigger",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "alert_id",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "opened_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "justification",
+          "type": "TEXT"
+        },
+        {
+          "name": "containment",
+          "type": "JSONB"
+        },
+        {
+          "name": "contained_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "containment_ms",
+          "type": "FLOAT"
+        },
+        {
+          "name": "reinstated_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "reinstated_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "review",
+          "type": "TEXT"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "SecurityIncident \u00b7 security.py:156",
+      "sources": [
+        {
+          "path": "backend/app/db/models/security.py",
+          "line": 156,
+          "end_line": 180,
+          "label": "SecurityIncident"
+        }
+      ]
+    },
+    {
+      "id": "security_alerts",
+      "label": "security_alerts",
+      "tag": "Session authority, trust and containment",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "alert_id",
+          "type": "VARCHAR(64)",
+          "key": "uk"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "rule",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "severity",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "summary",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "dedup_key",
+          "type": "VARCHAR(255)",
+          "key": "uk"
+        },
+        {
+          "name": "attributed",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "evidence",
+          "type": "JSONB"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "SecurityAlert \u00b7 security.py:130",
+      "sources": [
+        {
+          "path": "backend/app/db/models/security.py",
+          "line": 130,
+          "end_line": 153,
+          "label": "SecurityAlert"
+        }
+      ]
+    },
+    {
+      "id": "agent_trust",
+      "label": "agent_trust",
+      "tag": "Session authority, trust and containment",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)",
+          "key": "uk"
+        },
+        {
+          "name": "score",
+          "type": "INTEGER"
+        },
+        {
+          "name": "level",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "active_signals",
+          "type": "INTEGER"
+        },
+        {
+          "name": "computed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "AgentTrust \u00b7 security.py:119",
+      "sources": [
+        {
+          "path": "backend/app/db/models/security.py",
+          "line": 119,
+          "end_line": 127,
+          "label": "AgentTrust"
+        }
+      ]
+    },
+    {
+      "id": "detector_cursors",
+      "label": "detector_cursors",
+      "tag": "Session authority, trust and containment",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "name",
+          "type": "VARCHAR(64)",
+          "key": "pk"
+        },
+        {
+          "name": "last_seq",
+          "type": "BIGINT"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "DetectorCursor \u00b7 security.py:183",
+      "sources": [
+        {
+          "path": "backend/app/db/models/security.py",
+          "line": 183,
+          "end_line": 188,
+          "label": "DetectorCursor"
+        }
+      ]
+    },
+    {
+      "id": "trust_signals",
+      "label": "trust_signals",
+      "tag": "Session authority, trust and containment",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "signal_type",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "weight",
+          "type": "INTEGER"
+        },
+        {
+          "name": "alert_id",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "detail",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "observed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "TrustSignal \u00b7 security.py:105",
+      "sources": [
+        {
+          "path": "backend/app/db/models/security.py",
+          "line": 105,
+          "end_line": 116,
+          "label": "TrustSignal"
+        }
+      ]
+    },
+    {
+      "id": "audit_events",
+      "label": "audit_events",
+      "tag": "Audit integrity",
+      "row": 1,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "seq",
+          "type": "BIGINT IDENTITY",
+          "key": "uk"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "event_type",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "session_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "request_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "resource",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "decision",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "event_metadata",
+          "type": "JSONB"
+        },
+        {
+          "name": "integrity_mac",
+          "type": "VARCHAR(64)"
+        }
+      ],
+      "sublabel": "AuditEvent \u00b7 audit.py:21",
+      "sources": [
+        {
+          "path": "backend/app/db/models/audit.py",
+          "line": 21,
+          "end_line": 52,
+          "label": "AuditEvent"
+        }
+      ]
+    },
+    {
+      "id": "audit_chain",
+      "label": "audit_chain",
+      "tag": "Audit integrity",
+      "row": 2,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "chain_index",
+          "type": "BIGINT",
+          "key": "pk"
+        },
+        {
+          "name": "kind",
+          "type": "VARCHAR(16)"
+        },
+        {
+          "name": "event_id",
+          "type": "UUID",
+          "key": "uk"
+        },
+        {
+          "name": "event_seq",
+          "type": "BIGINT",
+          "key": "uk"
+        },
+        {
+          "name": "content_hash",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "prev_hash",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "entry_hash",
+          "type": "VARCHAR(64)",
+          "key": "uk"
+        },
+        {
+          "name": "sealed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "detail",
+          "type": "JSONB"
+        }
+      ],
+      "sublabel": "AuditChainEntry \u00b7 audit.py:55",
+      "sources": [
+        {
+          "path": "backend/app/db/models/audit.py",
+          "line": 55,
+          "end_line": 81,
+          "label": "AuditChainEntry"
+        }
+      ]
+    },
+    {
+      "id": "audit_checkpoints",
+      "label": "audit_checkpoints",
+      "tag": "Audit integrity",
+      "row": 3,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "chain_index",
+          "type": "BIGINT"
+        },
+        {
+          "name": "entry_hash",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "signed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "kid",
+          "type": "VARCHAR(320)"
+        },
+        {
+          "name": "public_key_b64",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "signature_b64",
+          "type": "TEXT"
+        }
+      ],
+      "sublabel": "AuditCheckpoint \u00b7 audit.py:84",
+      "sources": [
+        {
+          "path": "backend/app/db/models/audit.py",
+          "line": 84,
+          "end_line": 102,
+          "label": "AuditCheckpoint"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "dec_policy",
+      "from": "authorization_decisions",
+      "to": "policies",
+      "label": "policy_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "proof_principal",
+      "from": "control_plane_proofs",
+      "to": "control_plane_principals",
+      "label": "principal_did",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "state_incident",
+      "from": "agent_session_states",
+      "to": "security_incidents",
+      "label": "incident_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "incident_alert",
+      "from": "security_incidents",
+      "to": "security_alerts",
+      "label": "alert_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "signal_alert",
+      "from": "trust_signals",
+      "to": "security_alerts",
+      "label": "alert_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "chain_event",
+      "from": "audit_chain",
+      "to": "audit_events",
+      "label": "event_id / event_seq",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "ckpt_chain",
+      "from": "audit_checkpoints",
+      "to": "audit_chain",
+      "label": "chain_index",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "How to read",
+      "items": [
+        "Solid line = physical FOREIGN KEY declared in the model and migration.",
+        "Dashed line = logical reference by value (string id/DID) with NO FK constraint.",
+        "Every column is listed with its PostgreSQL type; 'enum' = VARCHAR + CHECK (native_enum=False), JSON columns are JSONB.",
+        "created_at / updated_at come from TimestampMixin (TIMESTAMPTZ NOT NULL, server_default now())."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Append-only and tamper evidence",
+      "items": [
+        "The phase-12 migration installs the audit_append_only() trigger: UPDATE and DELETE are rejected on audit_events, audit_chain and audit_checkpoints.",
+        "audit_events.integrity_mac is an HMAC-SHA256 computed by the writer; the key is derived from the keystore master key and never stored in the DB.",
+        "audit_chain entry N commits to N-1 (prev_hash); audit_checkpoints holds Ed25519-signed chain heads checked against a pinned public key."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Replay and decision ledgers",
+      "items": [
+        "control_plane_proofs: partial UNIQUE(principal_did, nonce) WHERE accepted \u2014 every presented X-CP-* proof is recorded, accepted or not.",
+        "authorization_decisions is the append-only PDP decision log (stages, context snapshot, latency).",
+        "This group has no physical FKs at all: every link is a by-value reference."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Trust and containment",
+      "items": [
+        "agent_session_states and agent_trust are one row per agent DID (UNIQUE agent_did).",
+        "security_alerts.dedup_key is UNIQUE so the anomaly detector is idempotent; detector_cursors.last_seq tracks audit_events.seq.",
+        "security_incidents records containment (snapshot JSONB) and the mandatory review before reinstatement."
+      ]
+    }
+  ]
+}

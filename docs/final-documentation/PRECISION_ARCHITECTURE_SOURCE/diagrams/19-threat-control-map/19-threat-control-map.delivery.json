@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "0ec1b6d7-5db3-41a3-b3ee-177cebcd3266",
+  "status": "current",
+  "command": "deliver",
+  "type": "tree",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/19-threat-control-map/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/19-threat-control-map/19-threat-control-map.html",
+  "specification": {
+    "sha256": "45c66bece093082118b5289716fea0df7c6fbede2e36a68e692f421e09adf560",
+    "bytes": 12478
+  },
+  "artifact": {
+    "sha256": "7d3610c844efb65d76aa0edb1d0f408ca595b9e1b3462aada8c85e93c596d0ed",
+    "bytes": 989221
+  }
+}

@@ -1,0 +1,737 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Session Authority and containment architecture",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/11-session-authority-containment/11-session-authority-containment.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Human principal"
+        },
+        "backend": {
+          "label": "PRECISION module or agent"
+        },
+        "security": {
+          "label": "Authorization (guard, PDP, PIP, AEM)"
+        },
+        "database": {
+          "label": "PostgreSQL table"
+        },
+        "messagebus": {
+          "label": "Redis pub/sub (push only)"
+        },
+        "external": {
+          "label": "Third-party: OPA"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "iamAdmin",
+      "type": "frontend",
+      "icon": "person",
+      "label": "IAM_ADMIN (human)",
+      "sublabel": "POST /security/incidents",
+      "explanation": "Manual trigger. A Keycloak-authenticated human holding the IAM_ADMIN role may perform incident_contain and incident_reinstate (humans.rego iam_admin_operations). The route POST /api/v1/security/incidents runs SessionAuthority.contain with trigger MANUAL, commits, and only then publishes each SessionChange on Redis.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 75,
+          "end_line": 89,
+          "label": "IAM_ADMIN operations"
+        },
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 138,
+          "end_line": 148,
+          "label": "contain route"
+        }
+      ],
+      "pos": [
+        212,
+        40
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "identityAuthority",
+      "type": "backend",
+      "label": "identity-authority",
+      "sublabel": "machine · identity_admin",
+      "explanation": "Machine trigger. The control-plane administrator identity-authority holds the identity_admin role, which administration.rego maps to incident_contain, incident_reinstate and anomaly_scan. It calls the same route with a signed control-plane proof.",
+      "sources": [
+        {
+          "path": "policies/control_plane/administration.rego",
+          "line": 126,
+          "end_line": 131,
+          "label": "identity_admin → incident_*"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 125,
+          "end_line": 135,
+          "label": "administrator principals"
+        }
+      ],
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "guard",
+      "type": "security",
+      "label": "ControlPlaneGuard",
+      "sublabel": "PDP: incident_contain",
+      "explanation": "The route dependency authenticates the caller and asks the control-plane PDP (OPA package agentic_iam.control_plane) whether this principal may perform incident_contain on the target agent_did. Only an ALLOW reaches the handler.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 138,
+          "end_line": 140,
+          "label": "guarded route"
+        }
+      ],
+      "pos": [
+        212,
+        160
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "detector",
+      "type": "backend",
+      "label": "AnomalyDetector",
+      "sublabel": "trust < 40 → auto",
+      "explanation": "Automated trigger, a rule-based background loop in the IAM API. A finding records a weighted trust signal. When trust newly falls to UNTRUSTED (score < 40) and auto_containment_enabled is true, _trust_collapsed raises a CRITICAL TRUST_COLLAPSE alert and calls contain(trigger=AUTOMATED, opened_by=system:anomaly-detector). A drop to REDUCED (< 70) only writes REDUCED_TRUST to the ledger. The loop pushes the resulting changes after its transaction commits.",
+      "sources": [
+        {
+          "path": "backend/app/trust/detector.py",
+          "line": 379,
+          "end_line": 418,
+          "label": "_trust_collapsed → contain"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 362,
+          "end_line": 366,
+          "label": "auto_containment, sss_channel"
+        },
+        {
+          "path": "backend/app/main.py",
+          "line": 123,
+          "end_line": 141,
+          "label": "detector loop, push after commit"
+        }
+      ],
+      "pos": [
+        40,
+        160
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "authority",
+      "type": "backend",
+      "emphasis": true,
+      "label": "SessionAuthority.contain()",
+      "sublabel": "one DB transaction · steps 0–9",
+      "explanation": "Requires a justification of at least 10 characters and refuses (409) an agent that is already locked out. Then, in one transaction: impact snapshot, incident id, SSS ledger lockout (the control), identity SUSPENDED, JIT mandates and MCP sessions revoked, PENDING or APPROVED-unspent approvals CANCELLED, ANS entry REVOKED, VCs revoked only on request, every ACTIVE child contained recursively, OPEN alerts CONTAINED and a security_incidents row written. The docstring states that step 2 alone is sufficient for enforcement; the rest is defence in depth and fast failure.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 10,
+          "end_line": 30,
+          "label": "contain() contract"
+        },
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 252,
+          "end_line": 284,
+          "label": "checks and ledger write"
+        }
+      ],
+      "pos": [
+        40,
+        290
+      ],
+      "size": [
+        838,
+        70
+      ]
+    },
+    {
+      "id": "ledger",
+      "type": "database",
+      "emphasis": true,
+      "label": "SSS ledger (control)",
+      "sublabel": "agent_session_states",
+      "explanation": "Session State Synchronizer ledger. set_state locks the row (SELECT … FOR UPDATE), sets TERMINATED_IMMEDIATE_SECURITY_LOCKOUT, increments the version and audits SSS_UPDATED (decision LOCKED_OUT). Because the PIP reads this table inside every decision, the lockout takes effect on the next request in every worker without anyone being told.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/sss.py",
+          "line": 1,
+          "end_line": 22,
+          "label": "ledger vs push"
+        },
+        {
+          "path": "backend/app/sessions/sss.py",
+          "line": 89,
+          "end_line": 135,
+          "label": "set_state"
+        },
+        {
+          "path": "backend/app/db/models/security.py",
+          "line": 84,
+          "end_line": 85,
+          "label": "table"
+        }
+      ],
+      "pos": [
+        728,
+        430
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "messagebus",
+      "label": "Redis pub/sub",
+      "sublabel": "push only · PDP never reads it",
+      "explanation": "After the transaction commits, the route publishes each SessionChange (did, state, version, incident). publish() never raises: if Redis is down it returns delivered:false with the note that the lockout is enforced by the ledger regardless. Redis loss can only delay the local fast-fail; it cannot unlock or authorize anything, because no decision reads Redis.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/sss.py",
+          "line": 137,
+          "end_line": 162,
+          "label": "publish, never raises"
+        },
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 146,
+          "end_line": 148,
+          "label": "commit, then publish"
+        }
+      ],
+      "pos": [
+        990,
+        430
+      ],
+      "size": [
+        190,
+        56
+      ]
+    },
+    {
+      "id": "agentView",
+      "type": "backend",
+      "label": "LocalSessionView",
+      "sublabel": "agent: /work → 423",
+      "explanation": "Each agent runtime subscribes to the channel (reconnecting every 5 s) and applies messages in version order, discarding stale ones. If its own DID is locked it answers /work with 423 SESSION_TERMINATED_SECURITY_LOCKOUT and the coordinator's runner stops claiming; if the sender is locked it refuses the instruction (401). This is fast failure, not the control.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/subscriber.py",
+          "line": 31,
+          "end_line": 81,
+          "label": "LocalSessionView, subscribe"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 683,
+          "end_line": 696,
+          "label": "/work 423 and sender check"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 135,
+          "end_line": 137,
+          "label": "runner stops claiming"
+        }
+      ],
+      "pos": [
+        1000,
+        560
+      ],
+      "size": [
+        180,
+        56
+      ]
+    },
+    {
+      "id": "aem",
+      "type": "security",
+      "label": "AEM",
+      "sublabel": "enforces: tool blocked",
+      "explanation": "The Adapter Enforcement Middleware asks the PDP for every protected tool call. On anything other than ALLOW it audits AEM_BLOCKED and returns executed=false; the tool is never called. The AEM does not decide.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 340,
+          "end_line": 342,
+          "label": "asks the PDP"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 373,
+          "end_line": 380,
+          "label": "not ALLOW → AEM_BLOCKED"
+        }
+      ],
+      "pos": [
+        1000,
+        690
+      ],
+      "size": [
+        180,
+        56
+      ]
+    },
+    {
+      "id": "pdp",
+      "type": "security",
+      "label": "PDP",
+      "sublabel": "decides · fails closed",
+      "explanation": "PolicyDecisionPoint.decide collects context from the PIP and evaluates it in OPA. A PIP exception or an unreachable OPA is a DENY (AUTHORIZATION_UNAVAILABLE), so a database or OPA outage cannot open the gate either.",
+      "sources": [
+        {
+          "path": "backend/app/authorization/pdp.py",
+          "line": 128,
+          "end_line": 144,
+          "label": "PIP failure → DENY"
+        },
+        {
+          "path": "backend/app/authorization/pdp.py",
+          "line": 181,
+          "end_line": 186,
+          "label": "OPA call"
+        }
+      ],
+      "pos": [
+        728,
+        690
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "pip",
+      "type": "security",
+      "label": "PIP",
+      "sublabel": "reads ledger every call",
+      "explanation": "The Policy Information Point places the ledger row in the input document as pip.session (state, version, incident). No caller can supply this fact; it is built from the database. An agent with no row is ACTIVE.",
+      "sources": [
+        {
+          "path": "backend/app/authorization/pip.py",
+          "line": 285,
+          "end_line": 296,
+          "label": "session=sss.fact(did)"
+        },
+        {
+          "path": "backend/app/sessions/sss.py",
+          "line": 62,
+          "end_line": 72,
+          "label": "session_fact"
+        }
+      ],
+      "pos": [
+        728,
+        560
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "opa",
+      "type": "external",
+      "label": "OPA",
+      "sublabel": "session.rego → DENY",
+      "explanation": "security/session.rego denies with SESSION_TERMINATED_SECURITY_LOCKOUT when pip.session.state is TERMINATED_IMMEDIATE_SECURITY_LOCKOUT, and with DELEGATION_CHAIN_INACTIVE when any delegation ancestor is not active. Direct API, MCP tools/call and A2A all reach this same PDP, so containment applies across every protocol at once.",
+      "sources": [
+        {
+          "path": "policies/security/session.rego",
+          "line": 1,
+          "end_line": 23,
+          "label": "lockout deny"
+        },
+        {
+          "path": "policies/security/session.rego",
+          "line": 25,
+          "end_line": 36,
+          "label": "delegation chain deny"
+        }
+      ],
+      "pos": [
+        500,
+        690
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "identity",
+      "type": "database",
+      "label": "Identity",
+      "sublabel": "ACTIVE → SUSPENDED",
+      "explanation": "Step 3. An ACTIVE identity is set to SUSPENDED through the agent registry; its keys are kept as forensic evidence.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 286,
+          "end_line": 293,
+          "label": "identity SUSPENDED"
+        }
+      ],
+      "pos": [
+        40,
+        430
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "jitMcp",
+      "type": "database",
+      "label": "JIT · MCP",
+      "sublabel": "live ones revoked",
+      "explanation": "Steps 4 and 5. Every live JIT mandate and every live MCP session of the agent is revoked, and SESSION_REVOKED is audited. Neither is restored by reinstatement.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 295,
+          "end_line": 317,
+          "label": "JIT and MCP revocation"
+        }
+      ],
+      "pos": [
+        212,
+        430
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "approvals",
+      "type": "database",
+      "label": "HITL approvals",
+      "sublabel": "→ CANCELLED",
+      "explanation": "Step 5b. One conditional UPDATE cancels every PENDING or APPROVED-but-unspent approval for the agent's DID. Because consume() is also a conditional UPDATE, an approval can never be both cancelled and spent. Each cancellation is audited APPROVAL_CANCELLED.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 308,
+          "end_line": 312,
+          "label": "cancel_for_agent call"
+        },
+        {
+          "path": "backend/app/hitl/service.py",
+          "line": 1094,
+          "end_line": 1119,
+          "label": "cancel_for_agent"
+        }
+      ],
+      "pos": [
+        384,
+        430
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "ans",
+      "type": "database",
+      "label": "ANS entry",
+      "sublabel": "→ REVOKED",
+      "explanation": "Step 6. The agent's ANS row is set to REVOKED at once (ANS_AGENT_REVOKED), so discovery stops returning it immediately rather than at the next reconcile sweep. It stays REVOKED until the agent re-registers with a fresh signed proof.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 319,
+          "end_line": 329,
+          "label": "ANS REVOKED"
+        }
+      ],
+      "pos": [
+        556,
+        430
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "vcs",
+      "type": "database",
+      "label": "VCs (opt-in)",
+      "sublabel": "revoke_credentials only",
+      "explanation": "Step 7. Verifiable credentials are revoked only when the operator sets revoke_credentials=true. This is irreversible; otherwise the credentials list is empty.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 331,
+          "end_line": 341,
+          "label": "opt-in VC revocation"
+        }
+      ],
+      "pos": [
+        728,
+        160
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "children",
+      "type": "backend",
+      "label": "Child agents",
+      "sublabel": "each ACTIVE: contain()",
+      "explanation": "Step 8. Every ACTIVE agent whose parent_agent_id is the contained agent is contained by a recursive contain() call (while depth < 8), each with its own incident id and justification naming the parent. Their ledger changes are returned and pushed with the parent's.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 343,
+          "end_line": 358,
+          "label": "recursive cascade"
+        },
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 87,
+          "end_line": 90,
+          "label": "MAX_CASCADE_DEPTH = 8"
+        }
+      ],
+      "pos": [
+        556,
+        160
+      ],
+      "size": [
+        150,
+        56
+      ]
+    },
+    {
+      "id": "incidents",
+      "type": "database",
+      "label": "Incident · alerts",
+      "sublabel": "→ CONTAINED",
+      "explanation": "Step 9. OPEN alerts for the agent become CONTAINED, the count of unaffected active agents is taken, a security_incidents row records actions, impact and cascade, and INCIDENT_CONTAINED is audited.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 360,
+          "end_line": 383,
+          "label": "alerts, incident row"
+        },
+        {
+          "path": "backend/app/db/models/security.py",
+          "line": 130,
+          "end_line": 157,
+          "label": "alert and incident tables"
+        }
+      ],
+      "pos": [
+        384,
+        160
+      ],
+      "size": [
+        150,
+        56
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-admin",
+      "from": "iamAdmin",
+      "to": "guard",
+      "label": "request"
+    },
+    {
+      "id": "c-machine",
+      "from": "identityAuthority",
+      "to": "guard",
+      "label": "signed proof"
+    },
+    {
+      "id": "c-guard",
+      "from": "guard",
+      "to": "authority",
+      "label": "ALLOW",
+      "variant": "security"
+    },
+    {
+      "id": "c-detector",
+      "from": "detector",
+      "to": "authority",
+      "label": "trust < 40",
+      "variant": "security"
+    },
+    {
+      "id": "c-ledger",
+      "from": "authority",
+      "to": "ledger",
+      "label": "LOCKOUT v+1",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-identity",
+      "from": "authority",
+      "to": "identity"
+    },
+    {
+      "id": "c-jit",
+      "from": "authority",
+      "to": "jitMcp"
+    },
+    {
+      "id": "c-approvals",
+      "from": "authority",
+      "to": "approvals"
+    },
+    {
+      "id": "c-ans",
+      "from": "authority",
+      "to": "ans"
+    },
+    {
+      "id": "c-vcs",
+      "from": "authority",
+      "to": "vcs",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-children",
+      "from": "authority",
+      "to": "children",
+      "label": "recurse"
+    },
+    {
+      "id": "c-incidents",
+      "from": "authority",
+      "to": "incidents"
+    },
+    {
+      "id": "c-publish",
+      "from": "authority",
+      "to": "redis",
+      "label": "after commit",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-push",
+      "from": "redis",
+      "to": "agentView",
+      "label": "push (loss = delay only)",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-call",
+      "from": "agentView",
+      "to": "aem",
+      "label": "tool call"
+    },
+    {
+      "id": "c-decide",
+      "from": "aem",
+      "to": "pdp",
+      "label": "decide"
+    },
+    {
+      "id": "c-collect",
+      "from": "pdp",
+      "to": "pip",
+      "label": "collect"
+    },
+    {
+      "id": "c-read",
+      "from": "pip",
+      "to": "ledger",
+      "label": "read",
+      "variant": "security"
+    },
+    {
+      "id": "c-opa",
+      "from": "pdp",
+      "to": "opa",
+      "label": "evaluate",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Redis can delay, never authorize",
+      "items": [
+        "The ledger row is the control; the PIP reads it on every decision.",
+        "A lost push only delays the agent's local 423; the PDP still denies.",
+        "publish() returns delivered:false instead of raising."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "One transaction, then push",
+      "items": [
+        "Ledger lockout plus every effect commit together in PostgreSQL.",
+        "Only after commit does the route (or detector loop) publish on Redis."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Three triggers",
+      "items": [
+        "IAM_ADMIN human or identity-authority machine via POST /api/v1/security/incidents.",
+        "AnomalyDetector when trust falls below 40 and auto_containment_enabled."
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Not shown",
+      "items": [
+        "Reinstatement and its refusals: see the recursive containment workflow.",
+        "Containing the coordinator does not cancel approvals held by other agents."
+      ]
+    }
+  ]
+}

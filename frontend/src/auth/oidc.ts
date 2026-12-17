@@ -122,7 +122,11 @@ export async function beginLogin(config: HitlConfig): Promise<void> {
   const params = new URLSearchParams({
     client_id: config.client_id,
     response_type: "code",
-    scope: "openid profile email",
+    // Only "openid". The realm declares its own clientScopes, so Keycloak's
+    // built-in "profile" and "email" scopes do not exist there, and asking for
+    // them makes Keycloak refuse the login with invalid_scope. The console
+    // client maps the username, name, email and realm-role claims itself.
+    scope: "openid",
     redirect_uri: window.location.origin + window.location.pathname,
     state,
     code_challenge: await challengeFor(verifier),

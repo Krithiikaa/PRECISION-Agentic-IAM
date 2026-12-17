@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "erd",
+  "quality": "showcase",
+  "startedAt": "2026-12-11T16:59:35.802Z",
+  "specification": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/candidate.json",
+    "sha256": "a7d691eedbacf9abee50f9200d697d60ad418f984f6692a07f746805b50d4b28",
+    "bytes": 23622
+  },
+  "artifact": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/16c-erd-authorization-controlplane-trust-audit.html"
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/usr/bin/node",
+        "/home/krithiii/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "erd",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/candidate.json",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/16c-erd-authorization-controlplane-trust-audit.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "899d697d-ce34-4e22-a55c-d81fe609570a",
+        "stage": "check",
+        "type": "erd",
+        "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/candidate.json",
+        "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/16c-erd-authorization-controlplane-trust-audit.html",
+        "error": "Final artifact check failed; the previous artifact was preserved.",
+        "diagnostics": [
+          {
+            "code": "composition/desktop-readability",
+            "severity": "error",
+            "message": "Final artifact failed composition/desktop-readability.",
+            "subject": {
+              "check": "composition",
+              "nodeId": "policies"
+            },
+            "evidence": {
+              "owner": {
+                "kind": "node",
+                "id": "policies"
+              },
+              "viewportWidth": 1440,
+              "viewportHeight": 900,
+              "availableDiagramWidth": 930,
+              "budgetBasis": "legacy-930",
+              "readerContract": "declared-wide-v1",
+              "requestedTargetPx": 7.5,
+              "requestedTargetMet": false,
+              "budgetLimit": "legacy",
+              "viewBoxWidth": 1447,
+              "scale": 0.6427090532135452,
+              "text": "PK",
+              "detail": "context",
+              "sourceFontPx": 9,
+              "projectedFontPx": 5.784381478921907,
+              "minimumProjectedFontPx": 6
+            },
+            "supportedFixes": [
+              "Preserve the semantic text and any supplied coordinates, routes, sides, channels, and labels. Compactly reflow automatic spacing and empty corridors so the complete viewBox width is at most 1395px (current 1447px; 9px source text at 930px desktop budget). If supplied geometry fixes that width, use a renderer-supported semantic text-size setting or renderer-level fix instead. Position-only label controls cannot repair its projection."
+            ]
+          }
+        ],
+        "provenance": "absent",
+        "checker": {
+          "ok": false,
+          "file": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/16c-erd-authorization-controlplane-trust-audit.html",
+          "artifact": {
+            "sha256": "3068a96cb07af88a63d48374a6f1b37dfb0a7486b86edcbd07b0508927a591ad",
+            "bytes": 1036550
+          },
+          "checks": [
+            {
+              "name": "single_svg",
+              "ok": true,
+              "details": [
+                "found 1 <svg> block(s)"
+              ]
+            },
+            {
+              "name": "finite_svg",
+              "ok": true,
+              "details": []
+            },
+            {
+              "name": "orthogonal_arrows",
+              "ok": true,
+              "details": []
+            },
+            {
+              "name": "label_route_clearance",
+              "ok": true,
+              "details": []
+            },
+            {
+              "name": "relationship_crossings",
+              "ok": true,
+              "details": []
+            },
+            {
+              "name": "relationship_corridors",
+              "ok": true,
+              "details": []
+            },
+            {
+              "name": "container_border_runs",
+              "ok": true,
+              "details": []
+            },
+            {
+              "name": "route_rhythm",
+              "ok": true,
+              "details": []
+            },
+            {
+              "name": "legend_clearance",
+              "ok": true,
+              "details": []
+            }
+          ],
+          "composition": {
+            "schemaVersion": 1,
+            "profile": "showcase",
+            "status": "fail",
+            "summary": {
+              "errors": 1,
+              "warnings": 0
+            },
+            "metrics": {
+              "properCrossings": 0,
+              "resolvedCrossovers": 0,
+              "ambiguousCorridors": 0,
+              "arrowheadCollisions": 0,
+              "containerBorderRuns": 0,
+              "labelRouteClearanceIssues": 0,
+              "labelCanvasOverflowIssues": 0,
+              "minLabelRouteClearance": 195.9,
+              "desktopReadabilityIssues": 1,
+              "viewportHeightIssues": 0,
+              "minProjectedNodeTextPx": 5.784381478921907,
+              "maxBends": 2,
+              "routesOverSuggestedBends": 0,
+              "maxStretch": 1,
+              "routesOverSuggestedStretch": 0,
+              "minSegmentPx": 20,
+              "minInteriorSegmentPx": 20,
+              "shortSegmentCount": 0,
+              "shortEndpointSegmentCount": 0,
+              "shortInteriorSegmentCount": 0,
+              "microSegmentCount": 0
+            },
+            "suggestedLimits": {
+              "bendsPerRelationship": 2,
+              "stretch": 1.35,
+              "segmentPx": 16,
+              "microSegmentPx": 8
+            },
+            "routeReview": {
+              "crossings": [],
+              "detours": []
+            },
+            "leadingSpace": {
+              "measured": false,
+              "reviewSuggested": false
+            },
+            "desktopReadability": {
+              "budgetBasis": "legacy-930",
+              "readerContract": "declared-wide-v1",
+              "availableDiagramWidth": 930,
+              "actualBudgetPx": 930,
+              "limit": "legacy",
+              "requestedTargetPx": 7.5,
+              "requestedTargetMet": false,
+              "hardFloorPx": 6,
+              "hardFloorMet": false,
+              "minimumOwner": {
+                "kind": "node",
+                "id": "policies"
+              },
+              "minimumSourceTextPx": 9,
+              "minimumProjectedTextPx": 5.784381478921907,
+              "semanticTextCount": 349
+            },
+            "issues": [
+              {
+                "severity": "error",
+                "code": "composition/desktop-readability",
+                "nodeId": "policies",
+                "owner": {
+                  "kind": "node",
+                  "id": "policies"
+                },
+                "viewportWidth": 1440,
+                "viewportHeight": 900,
+                "availableDiagramWidth": 930,
+                "budgetBasis": "legacy-930",
+                "readerContract": "declared-wide-v1",
+                "requestedTargetPx": 7.5,
+                "requestedTargetMet": false,
+                "budgetLimit": "legacy",
+                "viewBoxWidth": 1447,
+                "scale": 0.6427090532135452,
+                "text": "PK",
+                "detail": "context",
+                "sourceFontPx": 9,
+                "projectedFontPx": 5.784381478921907,
+                "minimumProjectedFontPx": 6
+              }
+            ]
+          }
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "composition/desktop-readability",
+      "severity": "error",
+      "message": "Final artifact failed composition/desktop-readability.",
+      "subject": {
+        "check": "composition",
+        "nodeId": "policies"
+      },
+      "evidence": {
+        "owner": {
+          "kind": "node",
+          "id": "policies"
+        },
+        "viewportWidth": 1440,
+        "viewportHeight": 900,
+        "availableDiagramWidth": 930,
+        "budgetBasis": "legacy-930",
+        "readerContract": "declared-wide-v1",
+        "requestedTargetPx": 7.5,
+        "requestedTargetMet": false,
+        "budgetLimit": "legacy",
+        "viewBoxWidth": 1447,
+        "scale": 0.6427090532135452,
+        "text": "PK",
+        "detail": "context",
+        "sourceFontPx": 9,
+        "projectedFontPx": 5.784381478921907,
+        "minimumProjectedFontPx": 6
+      },
+      "supportedFixes": [
+        "Preserve the semantic text and any supplied coordinates, routes, sides, channels, and labels. Compactly reflow automatic spacing and empty corridors so the complete viewBox width is at most 1395px (current 1447px; 9px source text at 930px desktop budget). If supplied geometry fixes that width, use a renderer-supported semantic text-size setting or renderer-level fix instead. Position-only label controls cannot repair its projection."
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/review-3/16c-erd-authorization-controlplane-trust-audit.finalize.json",
+    "summaryReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/review-3/16c-erd-authorization-controlplane-trust-audit.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-11T16:59:36.752Z",
+  "durationMs": 949,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-11T16:50:31.568Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

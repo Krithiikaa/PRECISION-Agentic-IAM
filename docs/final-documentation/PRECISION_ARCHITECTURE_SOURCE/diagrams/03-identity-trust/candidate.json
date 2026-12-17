@@ -1,0 +1,734 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Identity and trust architecture: agent keys, DIDs, credentials and trust",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/03-identity-trust/03-identity-trust.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "components": [
+    {
+      "id": "provision",
+      "type": "external",
+      "label": "provision_agents.py",
+      "sublabel": "as identity-authority",
+      "icon": "person",
+      "explanation": "Agents no longer create their own identities (Phase 5, S-7). An operator runs scripts/provision_agents.py, which generates the Ed25519 key inside the agent's own keystore directory and then registers ONLY the public key with POST /api/v1/agents. That call carries a control-plane proof signed by the machine administrator did:poc:administrator:identity-authority (role identity_admin) and is authorised by ControlPlaneGuard('agent_create'). If the DID already exists with a different key the script refuses to re-point it.",
+      "sources": [
+        {
+          "path": "scripts/provision_agents.py",
+          "line": 146,
+          "end_line": 200,
+          "label": "provision()"
+        },
+        {
+          "path": "backend/app/api/routes/agents.py",
+          "line": 65,
+          "end_line": 67,
+          "label": "agent_create guard"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 125,
+          "end_line": 135,
+          "label": "machine administrators"
+        }
+      ],
+      "pos": [
+        290,
+        40
+      ],
+      "size": [
+        250,
+        60
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent process :900X",
+      "sublabel": "/sign, /present: no caller auth",
+      "explanation": "One app.agents.service process per agent (coordinator-001, kyc-001, risk-001 ...). At startup it loads its own key and CONFIRMS its provisioned identity with a signed GET /api/v1/agents/did/{did}; a missing identity (NOT PROVISIONED) or a published key that differs (IDENTITY CONFLICT) is fatal. It signs ANS registration, heartbeats and control-plane reads with its own key. KNOWN GAP: the HTTP routes /sign, /present, /task, /coordinate and /a2a/send have no caller authentication, so anyone who can reach port 900X can obtain an Ed25519 signature under the agent's DID (/sign is a signing oracle) or a holder-signed presentation for any challenge (/present). Only /work authenticates its caller. A relying party fetches a recorded challenge from the IAM API, asks the agent for a presentation (POST /present) and submits it to POST /api/v1/credentials/verify-presentation (see diagram 04).",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 186,
+          "end_line": 241,
+          "label": "_confirm_identity_with_iam"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 261,
+          "end_line": 310,
+          "label": "lifespan: key + confirm"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 556,
+          "end_line": 622,
+          "label": "/sign and /present (no caller auth)"
+        }
+      ],
+      "pos": [
+        620,
+        190
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "agentks",
+      "type": "security",
+      "label": "Agent keystore",
+      "sublabel": "AES-256-GCM; env key, no HSM",
+      "explanation": "Each agent holds its private key in EncryptedFileKeyStore(AGENT_KEYSTORE_DIR/<slug>). The per-kid data key is HKDF-SHA256(master, salt, info=kid); the raw Ed25519 private key is sealed with AES-256-GCM, kid bound as AAD, file mode 0600 in a 0700 directory, never overwritten. Private bytes never leave the store: callers ask it to sign(). The master key comes from the KEYSTORE_MASTER_KEY environment variable; the development default is refused when ENV=production. KNOWN GAPS: no HSM/KMS backend exists (only a comment in build_keystore), so a host compromise that reads the environment defeats it; in docker-compose every agent container mounts the SAME agent-keystore volume with the SAME master key, so any agent container can decrypt every other agent's key.",
+      "sources": [
+        {
+          "path": "backend/app/identity/keys.py",
+          "line": 85,
+          "end_line": 120,
+          "label": "EncryptedFileKeyStore, HKDF"
+        },
+        {
+          "path": "backend/app/identity/keys.py",
+          "line": 149,
+          "end_line": 197,
+          "label": "generate_key / sign"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 245,
+          "end_line": 263,
+          "label": "shared agent-keystore volume"
+        }
+      ],
+      "pos": [
+        330,
+        190
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "wallet",
+      "type": "backend",
+      "label": "Credential wallet",
+      "sublabel": "holds own VCs",
+      "explanation": "CredentialWallet lives inside the agent process. refresh() performs a signed control-plane GET /api/v1/agents/did/{self}/credentials?include_document=true (guarded by credential_read, self only). present() builds a Verifiable Presentation with proofPurpose 'authentication', the verifier's challenge and domain, and signs it with the agent's own key, so the IAM API cannot forge a holder proof for an agent-held key.",
+      "sources": [
+        {
+          "path": "backend/app/agents/wallet.py",
+          "line": 102,
+          "end_line": 149,
+          "label": "refresh()"
+        },
+        {
+          "path": "backend/app/agents/wallet.py",
+          "line": 172,
+          "end_line": 190,
+          "label": "present()"
+        },
+        {
+          "path": "backend/app/api/routes/agents.py",
+          "line": 115,
+          "end_line": 132,
+          "label": "credentials_by_did"
+        }
+      ],
+      "pos": [
+        910,
+        190
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "registry",
+      "type": "backend",
+      "label": "Agent registry",
+      "sublabel": "DID + DID Document",
+      "explanation": "AgentRegistry is the identity lifecycle authority. create_agent builds did:poc:agent:<slug> and key id <did>#key-1, stores the agent-held public key with keystore_backend='external' (or generates a registry-held key for delegated children), publishes a DID Document whose single verificationMethod is an Ed25519VerificationKey2020 (publicKeyMultibase) referenced from authentication and assertionMethod, plus an AgentService endpoint and agentMetadata (capabilities, status). It sets status ACTIVE and audits AGENT_CREATED, DID_ASSIGNED, KEY_GENERATED, DID_DOCUMENT_PUBLISHED, AGENT_ACTIVATED. Status changes (SUSPENDED, TERMINATED) rewrite the document; terminate destroys registry-held keys. did:poc is not a registered DID method: resolution is a database lookup.",
+      "sources": [
+        {
+          "path": "backend/app/agents/registry.py",
+          "line": 87,
+          "end_line": 228,
+          "label": "create_agent"
+        },
+        {
+          "path": "backend/app/identity/did_document.py",
+          "line": 13,
+          "end_line": 59,
+          "label": "DID Document shape"
+        },
+        {
+          "path": "backend/app/identity/did.py",
+          "line": 1,
+          "end_line": 60,
+          "label": "did:poc namespace"
+        }
+      ],
+      "pos": [
+        330,
+        350
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "issuers",
+      "type": "security",
+      "label": "Issuer registry",
+      "sublabel": "bank-demo, compliance",
+      "explanation": "Trust roots. At API startup ensure_configured_issuers creates every issuer named in CREDENTIAL_ISSUERS (default: bank-demo 'Demo Bank Identity Authority' and compliance-authority 'Demo Compliance Authority'). Each gets did:poc:organization:<slug>, its own Ed25519 key in the IAM keystore (never shared with any agent) and a self-controlled issuer DID Document with a CredentialIssuerService endpoint. IssuerStatus.RETIRED exists but nothing sets or checks it.",
+      "sources": [
+        {
+          "path": "backend/app/credentials/issuer_registry.py",
+          "line": 58,
+          "end_line": 112,
+          "label": "create / ensure_configured_issuers"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 67,
+          "end_line": 76,
+          "label": "CREDENTIAL_ISSUERS"
+        }
+      ],
+      "pos": [
+        620,
+        610
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "iamks",
+      "type": "security",
+      "label": "IAM keystore",
+      "sublabel": "issuer keys",
+      "explanation": "The IAM API's own EncryptedFileKeyStore (build_keystore, keystore_dir) holds the issuer keys and the keys of registry-held identities such as delegated children. Same AES-256-GCM/HKDF scheme and the same environment master key; there is no KMS/HSM implementation.",
+      "sources": [
+        {
+          "path": "backend/app/identity/keys.py",
+          "line": 248,
+          "end_line": 252,
+          "label": "build_keystore (no KMS/HSM)"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 60,
+          "end_line": 65,
+          "label": "keystore settings"
+        }
+      ],
+      "pos": [
+        910,
+        610
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "issuer",
+      "type": "backend",
+      "label": "Credential issuer",
+      "sublabel": "signs VCs",
+      "explanation": "CredentialIssuer.issue (behind ControlPlaneGuard credential_issue, identity_admin only): the issuer must be a registered, IAM-custodied authority; the subject must be a registered agent; claims are validated per type (AgentCapability, Compliance, AgentRole, AgentProvenance); TTL is bounded. It builds a W3C-shaped VC with credentialStatus, adds proof options (PocEd25519Signature2026, proofPurpose assertionMethod), signs the JCS-canonical bytes with the issuer key and stores the credential plus a credential_status row ACTIVE.",
+      "sources": [
+        {
+          "path": "backend/app/credentials/issuer.py",
+          "line": 81,
+          "end_line": 160,
+          "label": "issue()"
+        },
+        {
+          "path": "backend/app/credentials/vc.py",
+          "line": 121,
+          "end_line": 196,
+          "label": "VC document and signing payload"
+        },
+        {
+          "path": "backend/app/api/routes/credentials.py",
+          "line": 143,
+          "end_line": 144,
+          "label": "credential_issue guard"
+        }
+      ],
+      "pos": [
+        330,
+        480
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "challenge",
+      "type": "backend",
+      "label": "Presentation challenges",
+      "sublabel": "single-use, 300 s",
+      "explanation": "ChallengeService.issue mints token_urlsafe(32), records it with an optional domain and expires_at = now + 300 s. spend() refuses UNKNOWN, EXPIRED, DOMAIN_MISMATCH and ALREADY_USED; the actual control is an atomic UPDATE ... WHERE consumed_at IS NULL, so exactly one of N concurrent presentations wins. Challenges are stored in presentation_challenges (PostgreSQL).",
+      "sources": [
+        {
+          "path": "backend/app/credentials/challenge.py",
+          "line": 70,
+          "end_line": 172,
+          "label": "issue / spend"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 308,
+          "end_line": 318,
+          "label": "challenge_ttl, challenge_required"
+        }
+      ],
+      "pos": [
+        620,
+        740
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "vpverify",
+      "type": "security",
+      "label": "Presentation verifier",
+      "sublabel": "holder proof",
+      "explanation": "PresentationVerifier.verify: structure (proofPurpose authentication) -> holder DID resolves and proof.verificationMethod is in its DID Document -> Ed25519 holder proof -> challenge equality (CHALLENGE_REQUIRED if none supplied) -> domain/audience -> spend the challenge atomically (only after the proof and domain checks, so a misaddressed relay cannot burn it) -> every VC through the credential verifier with expected_subject = holder, which stops an agent presenting another agent's credential. Known limitation: holder AgentStatus is not checked. The challenge endpoint, /verify and /verify-presentation are intentionally unauthenticated public trust operations.",
+      "sources": [
+        {
+          "path": "backend/app/credentials/presenter.py",
+          "line": 204,
+          "end_line": 438,
+          "label": "PresentationVerifier.verify"
+        }
+      ],
+      "pos": [
+        330,
+        740
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "vcverify",
+      "type": "security",
+      "label": "Credential verifier",
+      "sublabel": "8 ordered checks",
+      "explanation": "CredentialVerifier.verify runs CHECK_ORDER = structure, issuer, signature, subject, not_before, expiration, status, claims. structure includes proofPurpose == assertionMethod and returns early; issuer requires a registered issuer whose kid matches proof.verificationMethod; signature re-canonicalises and Ed25519-verifies against the stored issuer key; subject must equal the expected holder; expiration uses the wall clock; status reads the credential_status row (REVOKED or EXPIRED fail, missing = not registered); claims are per-type plus verifier-required. Every run writes credential_verification_events and an audit event. It is reused by the PIP, ANS discovery and delegation.",
+      "sources": [
+        {
+          "path": "backend/app/credentials/verifier.py",
+          "line": 67,
+          "end_line": 71,
+          "label": "CHECK_ORDER"
+        },
+        {
+          "path": "backend/app/credentials/verifier.py",
+          "line": 129,
+          "end_line": 365,
+          "label": "verify()"
+        }
+      ],
+      "pos": [
+        330,
+        610
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "trust",
+      "type": "backend",
+      "label": "Trust engine",
+      "sublabel": "score bands 70 / 40",
+      "explanation": "score = max(0, 100 - sum of weights of unexpired trust signals). Bands: score >= trust_reduced_below (70) is TRUSTED, >= trust_untrusted_below (40) is REDUCED (sensitive actions escalate to a human), otherwise UNTRUSTED (the PDP denies). Signals expire 24 h after the behaviour. assess() is computed live for the PIP; trust can never be asserted by the caller.",
+      "sources": [
+        {
+          "path": "backend/app/trust/engine.py",
+          "line": 69,
+          "end_line": 108,
+          "label": "level_for / compute"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 320,
+          "end_line": 331,
+          "label": "score bands"
+        }
+      ],
+      "pos": [
+        330,
+        870
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "detector",
+      "type": "backend",
+      "label": "Anomaly detector",
+      "sublabel": "rules -> signals",
+      "explanation": "Rule-based (no ML). Polls audit_events from a cursor every 2 s and raises weighted signals: SCOPE_VIOLATION 15, DENIAL_BURST 25, CREDENTIAL_REPLAY 35, JIT_ESCALATION 20, RATE_SPIKE 20, SPAWN_BURST 25, DELEGATION_ESCALATION 30. Unauthenticated identity claims alert only and never move trust (attribution rule). A drop to UNTRUSTED raises a CRITICAL TRUST_COLLAPSE alert and, when auto-containment is enabled, calls SessionAuthority.contain() on that agent.",
+      "sources": [
+        {
+          "path": "backend/app/trust/detector.py",
+          "line": 98,
+          "end_line": 106,
+          "label": "WEIGHTS"
+        },
+        {
+          "path": "backend/app/trust/detector.py",
+          "line": 213,
+          "end_line": 290,
+          "label": "run_once / evaluate"
+        },
+        {
+          "path": "backend/app/trust/detector.py",
+          "line": 390,
+          "end_line": 418,
+          "label": "TRUST_COLLAPSE -> contain"
+        }
+      ],
+      "pos": [
+        330,
+        1000
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "delegation",
+      "type": "backend",
+      "label": "Delegation service",
+      "sublabel": "narrowed children",
+      "explanation": "POST /agents/did/{parent}/delegations (guard agent_spawn: the agent itself or identity_admin). The parent must be ACTIVE, unexpired, not locked out and TRUSTED; depth <= 2; fewer than 10 spawns per 60 s. Parent AgentCapability VCs are re-verified now and each requested scope must be a subset of one of them. The child gets a registry-held key, an AgentProvenanceCredential and narrowed capability VCs with a clamped TTL; refusals are audited as AGENT_SPAWN_REFUSED. It also asks the trust engine whether the parent is TRUSTED and re-verifies parent VCs through the credential verifier (edges omitted for readability).",
+      "sources": [
+        {
+          "path": "backend/app/agents/delegation.py",
+          "line": 139,
+          "end_line": 246,
+          "label": "spawn / _spawn"
+        },
+        {
+          "path": "backend/app/agents/delegation.py",
+          "line": 249,
+          "end_line": 327,
+          "label": "eligibility, rate, narrowing"
+        }
+      ],
+      "pos": [
+        620,
+        350
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "pg_identity",
+      "type": "database",
+      "label": "Identity tables",
+      "sublabel": "agents, did_documents",
+      "sources": [
+        {
+          "path": "backend/app/db/models/agent.py",
+          "line": 66,
+          "end_line": 160
+        },
+        {
+          "path": "backend/app/db/models/credential.py",
+          "line": 55,
+          "end_line": 75
+        }
+      ],
+      "pos": [
+        40,
+        350
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "pg_cred",
+      "type": "database",
+      "label": "Credential tables",
+      "sublabel": "credentials, status",
+      "explanation": "Revocation status lives in credential_status (ACTIVE / REVOKED / EXPIRED), not in the signed document. There is no W3C status list; the advertised credentialStatus endpoint requires credential_read. Verification runs are recorded in credential_verification_events.",
+      "sources": [
+        {
+          "path": "backend/app/db/models/credential.py",
+          "line": 76,
+          "end_line": 160
+        },
+        {
+          "path": "backend/app/db/models/challenge.py",
+          "line": 49,
+          "end_line": 60
+        },
+        {
+          "path": "backend/app/credentials/status.py",
+          "line": 51,
+          "end_line": 78,
+          "label": "revoke()"
+        }
+      ],
+      "pos": [
+        40,
+        610
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "pg_trust",
+      "type": "database",
+      "label": "Trust and audit tables",
+      "sublabel": "audit, trust_signals",
+      "sources": [
+        {
+          "path": "backend/app/db/models/security.py",
+          "line": 106,
+          "end_line": 156
+        },
+        {
+          "path": "backend/app/db/models/audit.py",
+          "line": 22,
+          "end_line": 40
+        }
+      ],
+      "pos": [
+        40,
+        870
+      ],
+      "size": [
+        170,
+        60
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "Agent process (holds its own private key)",
+      "wraps": [
+        "agent",
+        "agentks",
+        "wallet"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "IAM API :8000 (trust anchors, verification)",
+      "wraps": [
+        "registry",
+        "issuers",
+        "iamks",
+        "issuer",
+        "challenge",
+        "vpverify",
+        "vcverify",
+        "trust",
+        "detector",
+        "delegation"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "PostgreSQL",
+      "wraps": [
+        "pg_identity",
+        "pg_cred",
+        "pg_trust"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "prov-key",
+      "from": "provision",
+      "to": "agentks",
+      "label": "generate key"
+    },
+    {
+      "id": "prov-reg",
+      "from": "provision",
+      "to": "registry",
+      "label": "POST /agents (public key)",
+      "variant": "security",
+      "fromSide": "left",
+      "toSide": "left"
+    },
+    {
+      "id": "agent-ks",
+      "from": "agent",
+      "to": "agentks",
+      "label": "sign()"
+    },
+    {
+      "id": "agent-wallet",
+      "from": "agent",
+      "to": "wallet",
+      "label": "build VP"
+    },
+    {
+      "id": "agent-confirm",
+      "from": "agent",
+      "to": "registry",
+      "label": "confirm key",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "wallet-load",
+      "from": "wallet",
+      "to": "registry",
+      "label": "signed GET own VCs",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "reg-db",
+      "from": "registry",
+      "to": "pg_identity",
+      "label": "DID Doc, status"
+    },
+    {
+      "id": "del-reg",
+      "from": "delegation",
+      "to": "registry",
+      "label": "spawn child"
+    },
+    {
+      "id": "del-issue",
+      "from": "delegation",
+      "to": "issuer",
+      "label": "narrowed VCs",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "issue-db",
+      "from": "issuer",
+      "to": "pg_cred",
+      "label": "VC, ACTIVE",
+      "fromSide": "left",
+      "toSide": "top"
+    },
+    {
+      "id": "issue-iss",
+      "from": "issuer",
+      "to": "issuers",
+      "label": "issuer kid",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "iss-ks",
+      "from": "issuers",
+      "to": "iamks",
+      "label": "issuer keys"
+    },
+    {
+      "id": "vc-iss",
+      "from": "vcverify",
+      "to": "issuers",
+      "label": "issuer + kid"
+    },
+    {
+      "id": "vc-db",
+      "from": "vcverify",
+      "to": "pg_cred",
+      "label": "status row"
+    },
+    {
+      "id": "vp-vc",
+      "from": "vpverify",
+      "to": "vcverify",
+      "label": "each VC, subject = holder"
+    },
+    {
+      "id": "vp-chal",
+      "from": "vpverify",
+      "to": "challenge",
+      "label": "spend (atomic)"
+    },
+    {
+      "id": "trust-db",
+      "from": "trust",
+      "to": "pg_trust",
+      "label": "trust_signals"
+    },
+    {
+      "id": "det-trust",
+      "from": "detector",
+      "to": "trust",
+      "label": "record signal"
+    },
+    {
+      "id": "det-audit",
+      "from": "detector",
+      "to": "pg_trust",
+      "label": "read audit",
+      "fromSide": "left",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Key custody",
+      "items": [
+        "Agent key generated in the agent keystore; IAM stores only the public half",
+        "Issuer keys live in the IAM keystore, never with an agent",
+        "Signatures are Ed25519 over JCS-style canonical JSON"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Known gaps",
+      "items": [
+        "No HSM/KMS: master key is an env variable",
+        "Agent /sign and /present have no caller authentication",
+        "docker-compose agents share one keystore volume and master key",
+        "No public status list; did:poc resolves only from this database"
+      ]
+    }
+  ]
+}

@@ -92,7 +92,12 @@ function IntegrityReport({ v }: { v: Json }) {
   return (
     <div className="space-y-4" data-testid="audit-integrity">
       <div key={v.verified_at} className="flex flex-wrap items-center gap-3 animate-status-in">
-        <span className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-[16px] ${ok ? "bg-ok-bg text-ok" : "bg-bad-bg text-bad"}`} aria-hidden>{ok ? "✓" : "!"}</span>
+        <span className={`inline-flex h-10 w-10 items-center justify-center rounded-full ${ok ? "bg-ok-bg text-ok" : "bg-bad-bg text-bad"}`} aria-hidden>
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+            {ok ? <path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM8.5 12l2.5 2.5 4.5-5" />
+                : <path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM12 8v5M12 16h.01" />}
+          </svg>
+        </span>
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={ok ? "ok" : "bad"}>{ok ? "VERIFIED" : "INTEGRITY VIOLATION"}</Badge>

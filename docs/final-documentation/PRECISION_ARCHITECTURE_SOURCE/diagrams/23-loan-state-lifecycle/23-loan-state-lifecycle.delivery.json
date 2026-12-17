@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "1f24f601-1fc5-4f3a-8364-c0c20c5b60fc",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/23-loan-state-lifecycle/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/23-loan-state-lifecycle/23-loan-state-lifecycle.html",
+  "specification": {
+    "sha256": "6787900312b87be91fbc1baf01cbc43a4aa25615968a85d5c399624a731091ad",
+    "bytes": 8629
+  },
+  "artifact": {
+    "sha256": "0eebfd8a3dd59d277f695d9037acaee5c2fee85dbc9f211d54ebac0cda9ea924",
+    "bytes": 944262
+  }
+}

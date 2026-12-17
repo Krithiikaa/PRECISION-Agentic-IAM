@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16b-erd-ans-registry/candidate.json",
+    "sha256": "edcb014912ea4a92c491ae7396338e85216ac1e266a492f4a07a45ea4521df5f",
+    "bytes": 11918
+  },
+  "artifact": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16b-erd-ans-registry/16b-erd-ans-registry.html",
+    "sha256": "6ae07365f629a18b9dd11f18172a63c22d757d9f29b0f85f7157b0cb9e64ce9e",
+    "bytes": 980624
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16b-erd-ans-registry/16b-erd-ans-registry.finalize.json",
+    "summaryReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16b-erd-ans-registry/16b-erd-ans-registry.finalize-summary.json",
+    "browserCheckReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16b-erd-ans-registry/16b-erd-ans-registry.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716",
+    "count": 7
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-11T16:50:31.568Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6406,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

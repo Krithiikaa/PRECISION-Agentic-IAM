@@ -1,0 +1,112 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Approval request lifecycle",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/22-approval-lifecycle/22-approval-lifecycle.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "legend": {
+      "entries": {
+        "start": { "label": "Initial status" },
+        "waiting": { "label": "Waiting for humans" },
+        "active": { "label": "Approved, spendable once" },
+        "success": { "label": "Spent by the AEM" },
+        "failure": { "label": "Refused or withdrawn" },
+        "neutral": { "label": "Timed out" }
+      }
+    }
+  },
+  "mainPath": ["pending", "approved", "consumed"],
+  "states": [
+    {
+      "id": "pending", "type": "waiting", "label": "PENDING",
+      "sublabel": "awaiting n sign-offs", "tag": "request TTL 900 s",
+      "explanation": "Created by request_approval when the PDP returns HUMAN_APPROVAL_REQUIRED and the AEM opens the request: binding document and binding_sha256 stored, required_approvals from the Rego decision (default 1), request_expires_at = now + approval_request_ttl_seconds (900). Idempotent per binding digest while PENDING; a retry updates required_approvals to the live policy value. Under dual control the first APPROVED sign-off is recorded in approval_signoffs and the request stays PENDING.",
+      "sources": [
+        { "path": "backend/app/hitl/service.py", "line": 267, "end_line": 340, "label": "request_approval" },
+        { "path": "backend/app/db/models/hitl.py", "line": 66, "end_line": 72, "label": "ApprovalStatus enum" },
+        { "path": "backend/app/hitl/service.py", "line": 528, "end_line": 544, "label": "1 of n stays PENDING" }
+      ]
+    },
+    {
+      "id": "approved", "type": "active", "label": "APPROVED",
+      "sublabel": "signed artifact", "tag": "artifact TTL 300 s",
+      "explanation": "Reached when the APPROVED sign-offs equal required_approvals: a conditional UPDATE WHERE status=PENDING flips the row (one winner; a concurrent completer gets 409), expires_at = now + approval_ttl_seconds (300), and the approval authority signs the artifact naming every approver. An operator cannot cancel an APPROVED request: ALLOWED_TRANSITIONS only permits CONSUMED or EXPIRED from here; containment is the one exception.",
+      "sources": [
+        { "path": "backend/app/hitl/service.py", "line": 703, "end_line": 738, "label": "_finish_approved" },
+        { "path": "backend/app/hitl/service.py", "line": 86, "end_line": 99, "label": "ALLOWED_TRANSITIONS" }
+      ]
+    },
+    {
+      "id": "consumed", "type": "success", "label": "CONSUMED",
+      "sublabel": "spent exactly once", "tag": "terminal",
+      "explanation": "On a PDP ALLOW that rested on this approval, the AEM calls consume() BEFORE the tool runs: UPDATE ... WHERE status=APPROVED AND expires_at > now SET CONSUMED, consumed_by_request. A losing or replayed request gets APPROVAL_ALREADY_CONSUMED (event APPROVAL_REPLAY_REJECTED). Terminal.",
+      "sources": [
+        { "path": "backend/app/hitl/service.py", "line": 997, "end_line": 1050, "label": "consume" },
+        { "path": "backend/app/enforcement/aem.py", "line": 459, "end_line": 491, "label": "consumed before the tool" }
+      ]
+    },
+    {
+      "id": "rejected", "type": "failure", "label": "REJECTED",
+      "sublabel": "one refusal ends it", "tag": "terminal",
+      "explanation": "Any single REJECTED sign-off ends the request immediately, even after a first approval under dual control (otherwise two-person control would become 'ask until someone says yes'). expires_at is set to the decision time. Terminal.",
+      "sources": [
+        { "path": "backend/app/hitl/service.py", "line": 678, "end_line": 701, "label": "_finish_rejected" }
+      ]
+    },
+    {
+      "id": "expired", "type": "neutral", "label": "EXPIRED",
+      "sublabel": "set lazily on read", "tag": "terminal",
+      "explanation": "_expire runs only when a row is touched after its deadline: request_approval finding a stale PENDING row, decide() on an overdue request (which then returns 409), or fact_for during re-evaluation (PENDING past request_expires_at, APPROVED past expires_at). expire_overdue, documented as 'Run on a timer', has no caller anywhere in the application at this revision, so an overdue row keeps its old status until something reads it. It can never be used meanwhile: consume() requires expires_at > now. Terminal.",
+      "sources": [
+        { "path": "backend/app/hitl/service.py", "line": 930, "end_line": 937, "label": "lazy expiry in fact_for" },
+        { "path": "backend/app/hitl/service.py", "line": 1063, "end_line": 1081, "label": "_expire" },
+        { "path": "backend/app/hitl/service.py", "line": 1121, "end_line": 1143, "label": "expire_overdue (no caller)" }
+      ]
+    },
+    {
+      "id": "cancelled", "type": "failure", "label": "CANCELLED",
+      "sublabel": "officer or containment", "tag": "terminal",
+      "explanation": "Two paths. (1) POST /api/v1/hitl/approvals/{id}/cancel (guard approval_cancel: LOAN_OFFICER or PAYMENT_OFFICER for the action, maker-checker applies) calls cancel(), which honours ALLOWED_TRANSITIONS and therefore only works from PENDING. (2) Session Authority containment calls cancel_for_agent: one bulk conditional UPDATE over PENDING and APPROVED rows of the contained agent (CONTAINMENT_TRANSITIONS, bypassing the normal table), so an approved-but-unspent approval cannot be spent after reinstatement. consume() and this UPDATE race on status; whichever commits first wins. Terminal.",
+      "sources": [
+        { "path": "backend/app/hitl/service.py", "line": 1083, "end_line": 1119, "label": "cancel / cancel_for_agent" },
+        { "path": "backend/app/api/routes/hitl.py", "line": 400, "end_line": 412, "label": "officer cancel route" },
+        { "path": "backend/app/sessions/authority.py", "line": 308, "end_line": 312, "label": "containment cancels" }
+      ]
+    }
+  ],
+  "transitions": [
+    { "id": "t-signoff", "from": "pending", "to": "pending", "label": "sign-off k < n" },
+    { "id": "t-approve", "from": "pending", "to": "approved", "label": "n-th sign-off", "variant": "emphasis" },
+    { "id": "t-consume", "from": "approved", "to": "consumed", "label": "consume() before tool", "variant": "emphasis" },
+    { "id": "t-reject", "from": "pending", "to": "rejected", "label": "any REJECTED", "variant": "security" },
+    { "id": "t-expire-p", "from": "pending", "to": "expired", "label": "900 s passed (lazy)", "variant": "dashed" },
+    { "id": "t-expire-a", "from": "approved", "to": "expired", "label": "300 s passed (lazy)", "variant": "dashed" },
+    { "id": "t-cancel-p", "from": "pending", "to": "cancelled", "label": "officer or containment", "variant": "security" },
+    { "id": "t-cancel-a", "from": "approved", "to": "cancelled", "label": "containment only", "variant": "security" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Expiry is lazy",
+      "items": [
+        "expire_overdue is never called; no timer moves rows to EXPIRED",
+        "consume() still refuses an overdue approval (expires_at > now)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Terminal means terminal",
+      "items": [
+        "REJECTED, EXPIRED, CANCELLED and CONSUMED have empty transition sets",
+        "Only containment can withdraw an APPROVED approval"
+      ]
+    }
+  ]
+}

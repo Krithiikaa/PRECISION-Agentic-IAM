@@ -1,0 +1,104 @@
+<section class="chapter" id="ch-data">
+<h1 id="database-apis-and-data-flow">Database, APIs and Data Flow</h1>
+<p class="lead">PostgreSQL 16 holds 51 tables in 13 functional domains, created by 15 linear Alembic migrations. Three HTTP surfaces expose the system: the IAM API (109 routes), the ANS (12 routes) and each agent process (15 routes).</p>
+
+<h2>Schema conventions</h2>
+<ul>
+<li>SQLAlchemy 2.0 async with psycopg 3. JSON columns are JSONB.</li>
+<li>Enumerations are <code>VARCHAR(32)</code> with CHECK constraints, not native PostgreSQL enums.</li>
+<li>Primary keys are UUIDv4.</li>
+<li>Most timestamps are <code>created_at</code>/<code>updated_at</code> TIMESTAMPTZ.</li>
+<li>All 51 model tables are created by migrations, and no migration creates a table without a model. Autogenerate drift was not run (<code>backend/app/db/models/*.py</code>; <code>backend/alembic/versions/*.py</code>).</li>
+</ul>
+
+<table class="fixed dense" data-caption="Tables by domain">
+<colgroup><col style="width:18%"><col style="width:6%"><col style="width:46%"><col></colgroup>
+<tr><th>Domain</th><th>#</th><th>Tables</th><th>Key integrity constraints</th></tr>
+<tr><td>Identity</td><td>4</td><td>agents, agent_keys, did_documents, agent_relationships</td><td>DID unique; DID Document 1:1; delegation edges unique</td></tr>
+<tr><td>Credentials</td><td>6</td><td>issuer_identities, credentials, credential_status, credential_presentations, credential_verification_events, presentation_challenges</td><td>Mutable status is kept outside the signed VC; challenge single use</td></tr>
+<tr><td>ANS</td><td>7</td><td>ans_agents, ans_capabilities, ans_agent_credentials, ans_heartbeats, ans_registration_proofs, ans_discovery_requests, ans_discovery_results</td><td>Registration nonce partial unique</td></tr>
+<tr><td>Authorization</td><td>2</td><td>policies, authorization_decisions</td><td>Decision log append-only by use</td></tr>
+<tr><td>Control plane</td><td>2</td><td>control_plane_principals, control_plane_proofs</td><td>Proof nonce partial unique (replay)</td></tr>
+<tr><td>Humans / HITL</td><td>4</td><td>human_principals, approval_requests, approval_signoffs, approval_authority_keys</td><td>UNIQUE(approval, issuer, subject): the two-person rule</td></tr>
+<tr><td>JIT</td><td>3</td><td>jit_grants, jit_grant_uses, jit_authority_keys</td><td>CHECK uses ≤ max_uses; UNIQUE(grant, request)</td></tr>
+<tr><td>A2A</td><td>2</td><td>a2a_transactions, a2a_transaction_attempts</td><td>UNIQUE(sender, txid); partial UNIQUE(sender, nonce); amount CHECKs</td></tr>
+<tr><td>MCP</td><td>2</td><td>mcp_sessions, mcp_invocations</td><td>UNIQUE(session, request id)</td></tr>
+<tr><td>Sessions / trust</td><td>6</td><td>agent_session_states, trust_signals, agent_trust, security_alerts, security_incidents, detector_cursors</td><td>Ledger row per agent with a version counter</td></tr>
+<tr><td>Audit</td><td>3</td><td>audit_events, audit_chain, audit_checkpoints</td><td>Append-only trigger; chain UNIQUE on index, event and seq</td></tr>
+<tr><td>Loan</td><td>4</td><td>loan_applications, loan_documents, loan_workflows, loan_workflow_transitions</td><td>Workflow 1:1 application; lease and fencing token</td></tr>
+<tr><td>KYC (13a)</td><td>6</td><td>customers, kyc_documents, kyc_reviews, sanctions_lists, sanctions_entries, sanctions_screenings</td><td>CHECK decided_by ≠ created_by; reviewed_by ≠ uploaded_by</td></tr>
+</table>
+<p class="small">There are 19 physical foreign keys. Most cross-domain links (agent DIDs, request ids, approval and JIT ids) are logical string references with no foreign key, and appear as dashed lines in the ERDs. Rate-limit state is held only in Redis. Full column inventory: Appendix D.</p>
+
+<figure class="diagram" data-src="16a-erd-identity-credentials">ERD: agent identity and verifiable credentials.</figure>
+<figure class="diagram" data-src="16b-erd-ans-registry">ERD: Agent Naming Service registry, heartbeats, registration proofs and discovery log.</figure>
+<figure class="diagram" data-src="16c-erd-authorization-controlplane-trust-audit">ERD: authorization decisions, control plane, trust and incidents, and the audit chain.</figure>
+<figure class="diagram" data-src="16d-erd-hitl-jit">ERD: human approvals and JIT mandates.</figure>
+<figure class="diagram" data-src="16e-erd-a2a-mcp">ERD: A2A transactions and MCP sessions and invocations.</figure>
+<figure class="diagram" data-src="16f-erd-loan-kyc">ERD: durable loan workflow and Phase 13a customers, KYC and sanctions.</figure>
+
+<h2>Sensitive data</h2>
+<table class="fixed dense" data-caption="Sensitive-data map">
+<colgroup><col style="width:22%"><col style="width:50%"><col></colgroup>
+<tr><th>Class</th><th>Where</th><th>Protection / gap</th></tr>
+<tr><td>Private keys</td><td><b>Not in the database.</b> Key tables hold public keys and a <code>keystore_ref</code> locator.</td><td>AES-256-GCM file keystore under <code>KEYSTORE_MASTER_KEY</code> (HKDF). No HSM: [[BE]]</td></tr>
+<tr><td>Signed artifacts</td><td>credentials, presentations, approval and JIT artifacts, A2A envelopes, checkpoints, audit MACs</td><td>Integrity by signature or MAC</td></tr>
+<tr><td>Customer PII (13a)</td><td><code>customers</code>: name, DOB, <b>PAN in plaintext</b> (unique), Aadhaar last 4 plus HMAC, phone, email, address, income. <code>kyc_documents.content</code>: <b>raw ID document bytes in PostgreSQL</b>.</td><td>No column encryption or object store. [[PI]]</td></tr>
+<tr><td>Staff identities</td><td><code>human_principals</code> (username, display name, email); approver usernames</td><td>Read access gated by role</td></tr>
+<tr><td>Network metadata</td><td><code>source_ip</code> in proof, attempt and session tables; MCP token <code>jti</code> (the token itself is not stored)</td><td>—</td></tr>
+<tr><td>Coupling</td><td>The Aadhaar HMAC key is derived from the master key. Rotating the master key would orphan every stored HMAC and its uniqueness check. With the published development key, the HMAC can be reproduced by anyone who has the repository.</td><td>Design gap [[PI]]</td></tr>
+</table>
+
+<h2>Migrations</h2>
+<table class="fixed dense" data-caption="Alembic migration chain (single head f13a2c7d9e41)">
+<colgroup><col style="width:5%"><col style="width:20%"><col style="width:16%"><col></colgroup>
+<tr><th>#</th><th>Revision</th><th>Phase</th><th>Creates / changes</th></tr>
+<tr><td>1</td><td>154273d0644b</td><td>1</td><td>agents, agent_keys, did_documents, agent_relationships, audit_events</td></tr>
+<tr><td>2</td><td>74a919455a7a</td><td>2</td><td>Issuers, credentials, status, presentations, verification events</td></tr>
+<tr><td>3</td><td>22709fe1158d</td><td>3</td><td>7 ANS tables; <code>audit_events.seq</code> identity</td></tr>
+<tr><td>4</td><td>d68a867f27cc</td><td>4</td><td>policies, authorization_decisions</td></tr>
+<tr><td>5</td><td>a65539c871a1</td><td>4.5</td><td>Control-plane principals and proofs</td></tr>
+<tr><td>6</td><td>f01a7fd3e257</td><td>5</td><td>human_principals, approval_requests</td></tr>
+<tr><td>7</td><td>b3f7c21a9d40</td><td>5.5</td><td>required_approvals, binding; approval_signoffs; authority keys</td></tr>
+<tr><td>8</td><td>c9e4b81f2a37</td><td>6</td><td>JIT grants, uses, authority keys</td></tr>
+<tr><td>9</td><td>e7d2a41c8b09</td><td>7</td><td>A2A transactions and attempts</td></tr>
+<tr><td>10</td><td>a4f19c7e5b22</td><td>8</td><td>MCP sessions and invocations</td></tr>
+<tr><td>11</td><td>b8c2e91a4d73</td><td>10</td><td>presentation_challenges</td></tr>
+<tr><td>12</td><td>9fdec14fe3da</td><td>10–11</td><td>Session states, trust, alerts, incidents, detector cursors</td></tr>
+<tr><td>13</td><td>d12a0c4e7b51</td><td>12</td><td>Audit MAC column, chain plus genesis, checkpoints, append-only trigger. Imports application code.</td></tr>
+<tr><td>14</td><td>e12c5f9a3d20</td><td>12</td><td>Durable loan workflow tables</td></tr>
+<tr><td>15</td><td>f13a2c7d9e41</td><td>13a (untracked)</td><td>Customers, KYC documents and reviews, sanctions lists, entries and screenings</td></tr>
+</table>
+
+<h2>API surfaces</h2>
+<table class="fixed dense" data-caption="HTTP surfaces and their protection">
+<colgroup><col style="width:18%"><col style="width:12%"><col style="width:36%"><col></colgroup>
+<tr><th>Surface</th><th>Routes</th><th>Authentication</th><th>Notes</th></tr>
+<tr><td>IAM API :8000</td><td>109 (64 GET, 42 POST, 2 PUT, 1 DELETE)</td><td>89 guarded by ControlPlaneGuard (45 operations). 20 are public by design, each with a written reason; 4 mutations are exempt (credential and identity verification, <code>/mcp</code>, which has its own OAuth).</td><td>Rate-limited in four tiers. <code>/docs</code> and <code>/openapi.json</code> are also served.</td></tr>
+<tr><td>ANS :8100</td><td>12</td><td>Registration is authenticated by a signed proof in the body. Heartbeat, sweep and deregister are guarded. <b>Reads and discovery are public.</b></td><td>No rate limiting. <code>/agents/{did}/health</code> lets an anonymous caller trigger outbound probes.</td></tr>
+<tr><td>Agents :9001–9009</td><td>15 each</td><td><b>Only <code>/work</code> authenticates</b> its caller</td><td>Bound to 0.0.0.0; no rate limiting (Chapter 10)</td></tr>
+<tr><td>MCP <code>/mcp</code></td><td>(within the IAM API)</td><td>OAuth 2.1 bearer, audience <code>agentic-iam-mcp</code></td><td>Chapter 15</td></tr>
+</table>
+<p>Error mapping (<code>api/errors.py</code>):</p>
+<ul>
+<li>401: missing or invalid credentials</li>
+<li>403: authenticated but denied (the Rego reason is in the body)</li>
+<li>404: not found</li>
+<li>409: state conflict</li>
+<li>422: validation</li>
+<li>429: rate-limited (503 when Redis is down under the fail_closed policy)</li>
+</ul>
+<p>Every route is listed with its guard operation in Appendix A (IAM API), Appendix B (ANS) and Appendix C (agents).</p>
+<p><code>test_route_security_inventory.py</code> fails the suite if any IAM API route is unguarded and not allow-listed. It does <b>not</b> inventory the ANS or agent apps.</p>
+
+<h2>Principal data flows</h2>
+<table class="fixed dense" data-caption="Where protected data moves">
+<colgroup><col style="width:26%"><col></colgroup>
+<tr><th>Flow</th><th>Path</th></tr>
+<tr><td>Protected resource read</td><td>Agent → IAM API <code>/enforce</code> → PIP (database plus in-memory resources) → OPA → AEM → tool → minimised result. Each specialist's findings are reduced before they return to the coordinator (<code>peer.py:156-176</code>).</td></tr>
+<tr><td>Decision record</td><td>PDP → <code>authorization_decisions</code> and <code>audit_events</code> (MAC) → sealer → <code>audit_chain</code> → checkpoint</td></tr>
+<tr><td>Containment</td><td>Console or detector → SessionAuthority → ledger and cascading tables (one transaction) → Redis push → agent local view</td></tr>
+<tr><td>Console reads</td><td>Browser → Vite proxy → IAM API (bearer) → guarded route. The browser calls the ANS directly and unauthenticated.</td></tr>
+<tr><td>Sanctions lists (13a)</td><td>UN / OFAC HTTPS download → size, DOCTYPE and record-count checks → <code>sanctions_lists</code>/<code>entries</code> → re-screen pending customers</td></tr>
+</table>
+</section>

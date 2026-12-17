@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/20-end-to-end-sequence/candidate.json",
+    "sha256": "448cebb76c0a8a094ef2fd031f6a6cba642cb4c4b04cece96cf72607cf002e8a",
+    "bytes": 13442
+  },
+  "artifact": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/20-end-to-end-sequence/20-end-to-end-sequence.html",
+    "sha256": "10318afcbfe4cca2af0c808a9db95cb098d1b43d3dc89b696d018c08c2fa316a",
+    "bytes": 964230
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/20-end-to-end-sequence/review-2/20-end-to-end-sequence.finalize.json",
+    "summaryReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/20-end-to-end-sequence/review-2/20-end-to-end-sequence.finalize-summary.json",
+    "browserCheckReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/20-end-to-end-sequence/review-2/20-end-to-end-sequence.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716",
+    "count": 22
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-11T16:50:31.568Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4915,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

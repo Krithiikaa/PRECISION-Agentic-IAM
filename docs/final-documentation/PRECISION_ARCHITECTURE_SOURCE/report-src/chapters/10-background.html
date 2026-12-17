@@ -1,0 +1,36 @@
+<section class="chapter" id="ch-background">
+<h1 id="project-background">Project Background</h1>
+<p class="lead">PRECISION is a working proof of concept (POC) that shows how an enterprise can give autonomous AI agents verifiable identities and govern what they are allowed to do. It demonstrates every control in a retail-banking loan workflow.</p>
+
+<h2>What PRECISION is</h2>
+<p>In PRECISION, an <b>agent</b> is a separately running operating-system process. It receives tasks over HTTP, can call a language model, keeps runtime state, holds its own Ed25519 private key and signs its own output. It is not a database row, a UI tile or a canned JSON response. The project's own definition, in <code>README.md</code>, is the yardstick used throughout this document: a mechanism counts as implemented only if it runs against the live system and is covered by tests.</p>
+<p>The system has five groups of components:</p>
+<ul>
+<li><b>Agent processes.</b> Independent FastAPI services, one per agent: coordinator, KYC, risk, fraud, decision, payments and the other specialists listed in Chapter 7. Each has its own decentralized identifier (DID) and key pair.</li>
+<li><b>The IAM API.</b> One FastAPI service (port 8000) hosting the identity registry, credential issuers and verifiers, the authorization pipeline (PIP, PDP, PAP and the enforcement middleware called the AEM), human approval, just-in-time access, A2A and MCP endpoints, the Session Authority, audit and the console's read API.</li>
+<li><b>The Agent Naming Service (ANS).</b> A separate FastAPI service (port 8100) where agents register with a signed payload and are discovered by capability and verified credentials.</li>
+<li><b>Infrastructure.</b> PostgreSQL holds the system of record. Redis carries rate-limit counters and pushes containment notices. Open Policy Agent (OPA) evaluates the Rego policies, and Keycloak provides OpenID Connect identity for human users.</li>
+<li><b>The Operations Console.</b> A React/TypeScript single-page application with 13 pages, plus the Live Agent Execution Command Center added in the current working tree.</li>
+</ul>
+
+<h2>How the project evolved</h2>
+<p>The project was built in numbered phases, each closed by a gate script that runs against the live system (Chapter 9). Phases 1–3 established identity, credentials and naming (2026-08-27 to 2026-08-30). Phases 4–8 added authorization, the authenticated control plane, human approval, just-in-time access, secure A2A transactions and an MCP gateway. Phases 9–10 were release validation and production-security hardening. A "framework completion" increment then traced the system against the CSA reference paper. It added trust scoring, anomaly detection, the Session Authority kill switch, delegated identities and the end-to-end loan workflow. Phase 11 delivered the Operations Console, and Phase 12 (2026-11-11) hardened containment, audit integrity and workflow durability.</p>
+<p>After the Phase 12 report declared it the "final numbered phase", the project owner decided on 2026-11-24 that simulated banking data must also be replaced by real-case data. That decision opened Phase 13, which is documented in <code>docs/PHASE_13_PLAN.md</code> and <code>docs/PHASE_13.md</code>. Sub-phase 13a (customers, KYC document handling, sanctions screening and a KYC officer role) is implemented in the uncommitted working tree. Sub-phases 13b and 13c are not yet built. This document reports Phase 13 exactly as it exists and does not extend it.</p>
+
+<h2>Reference framework</h2>
+<p>Requirements are traced against three sources, as recorded in <code>docs/REQUIREMENTS_TRACEABILITY.md</code>:</p>
+<ul>
+<li><b>R-nn</b>: Cloud Security Alliance (CSA), <i>Agentic AI Identity and Access Management: A New Approach</i>, 2025-08-11, 85 pages.</li>
+<li><b>P-nn</b>: the matching CSA presentation (29 slides).</li>
+<li><b>BP</b>: the <i>Agentic IAM Complete Workflow Blueprint</i> and its "Complete Architecture" image.</li>
+</ul>
+<p>This document does not re-read the CSA paper itself, which is not stored in the repository. It relies on the project's requirement extraction and checks each claimed implementation against the source code.</p>
+
+<h2>How to read this document</h2>
+<div class="two">
+<div class="callout simple"><span class="t">New to the subject</span>Read Chapters 2–5 for the problem and the idea. Then read Chapter 7 for the big picture, Chapter 19 for the loan example, and the Glossary (Chapter 29).</div>
+<div class="callout plain"><span class="t">Engineer or reviewer</span>Read Chapters 7–8 for the architecture and Chapters 10–17 for each mechanism, with file and line evidence. Then read Chapter 21 for the database and API, Chapter 24 for tests, and Chapter 25 for traceability.</div>
+<div class="callout risk"><span class="t">Security reviewer</span>Read Chapter 22 for the threat-to-control mapping and residual risk, Chapter 11 for the PDP and AEM separation, and Chapters 16–17 for containment and audit. Chapter 27 covers production blockers.</div>
+<div class="callout warn"><span class="t">New developer</span>Read Chapter 26 for installation and execution order, Chapter 6 for the technology stack and Chapter 24 for running tests. The appendices cover scripts and configuration.</div>
+</div>
+</section>

@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+    "sha256": "4a357d14824599366150e9ea7d87a6bb652798867bfb4f9b82700104e3d587d3",
+    "bytes": 33802
+  },
+  "artifact": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html"
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "workflow/sublabel-readability",
+      "severity": "error",
+      "message": "Sublabel \"PKCE · KYC_OFFICER (13a)\" needs a 9.6px minimum that stays readable on this 1482px canvas, above the supported 8px text row — compact the column spacing or node widths so the canvas is at most 1240px wide; preserve the sublabel's role or protocol.",
+      "subject": {
+        "diagramType": "workflow",
+        "node": "kyc_login",
+        "path": "/nodes/0/sublabel"
+      },
+      "evidence": {
+        "requiredFontPx": 9.6,
+        "maximumSlotFontPx": 8,
+        "canvasWidthPx": 1482,
+        "maximumCanvasWidthPx": 1240,
+        "requiredTextWidthPx": 138.23999999999998,
+        "availableTextWidthPx": 96,
+        "widthPx": 104
+      },
+      "supportedFixes": [
+        "compact column spacing or node widths until the implicit canvas is at most 1240px wide, preserving every node and relationship"
+      ]
+    },
+    {
+      "code": "workflow/sublabel-readability",
+      "severity": "error",
+      "message": "Sublabel \"sanctions_refresh\" needs a 9.6px minimum that stays readable on this 1482px canvas, above the supported 8px text row — compact the column spacing or node widths so the canvas is at most 1240px wide; preserve the sublabel's role or protocol.",
+      "subject": {
+        "diagramType": "workflow",
+        "node": "kyc_refresh",
+        "path": "/nodes/1/sublabel"
+      },
+      "evidence": {
+        "requiredFontPx": 9.6,
+        "maximumSlotFontPx": 8,
+        "canvasWidthPx": 1482,
+        "maximumCanvasWidthPx": 1240,
+        "requiredTextWidthPx": 97.91999999999999,
+        "availableTextWidthPx": 144,
+        "widthPx": 152
+      },
+      "supportedFixes": [
+        "compact column spacing or node widths until the implicit canvas is at most 1240px wide, preserving every node and relationship"
+      ]
+    },
+    {
+      "code": "workflow/sublabel-readability",
+      "severity": "error",
+      "message": "Sublabel \"kyc_document_read\" needs a 9.6px minimum that stays readable on this 1482px canvas, above the supported 8px text row — compact the column spacing or node widths so the canvas is at most 1240px wide; preserve the sublabel's role or protocol.",
+      "subject": {
+        "diagramType": "workflow",
+        "node": "kyc_docs",
+        "path": "/nodes/2/sublabel"
+      },
+      "evidence": {
+        "requiredFontPx": 9.6,
+        "maximumSlotFontPx": 8,
+        "canvasWidthPx": 1482,
+        "maximumCanvasWidthPx": 1240,
+        "requiredTextWidthPx": 97.91999999999999,
+        "availableTextWidthPx": 112,
+        "widthPx": 120
+      },
+      "supportedFixes": [
+        "compact column spacing or node widths until the implicit canvas is at most 1240px wide, preserving every node and relationship"
+      ]
+    },
+    {
+      "code": "workflow/sublabel-readability",
+      "severity": "error",
+      "message": "Sublabel \"kyc_review (checker)\" needs a 9.6px minimum that stays readable on this 1482px canvas, above the supported 8px text row — compact the column spacing or node widths so the canvas is at most 1240px wide; preserve the sublabel's role or protocol.",
+      "subject": {
+        "diagramType": "workflow",
+        "node": "kyc_screen",
+        "path": "/nodes/3/sublabel"
+      },
+      "evidence": {
+        "requiredFontPx": 9.6,
+        "maximumSlotFontPx": 8,
+        "canvasWidthPx": 1482,
+        "maximumCanvasWidthPx": 1240,
+        "requiredTextWidthPx": 115.19999999999999,
+        "availableTextWidthPx": 144,
+        "widthPx": 152
+      },
+      "supportedFixes": [
+        "compact column spacing or node widths until the implicit canvas is at most 1240px wide, preserving every node and relationship"
+      ]
+    },
+    {
+      "code": "workflow/sublabel-readability",
+      "severity": "error",
+      "message": "Sublabel \"kyc_review (checker)\" needs a 9.6px minimum that stays readable on this 1482px canvas, above the supported 8px text row — compact the column spacing or node widths so the canvas is at most 1240px wide; preserve the sublabel's role or protocol.",
+      "subject": {
+        "diagramType": "workflow",
+        "node": "kyc_verify",
+        "path": "/nodes/4/sublabel"
+      },
+      "evidence": {
+        "requiredFontPx": 9.6,
+        "maximumSlotFontPx": 8,
+        "canvasWidthPx": 1482,
+        "maximumCanvasWidthPx": 1240,
+        "requiredTextWidthPx": 115.19999999999999,
+        "availableTextWidthPx": 156,
+        "widthPx": 164
+      },
+      "supportedFixes": [
+        "compact column spacing or node widths until the implicit canvas is at most 1240px wide, preserving every node and relationship"
+      ]
+    },
+    {
+      "code": "workflow/sublabel-readability",
+      "severity": "error",
+      "message": "Sublabel \"KYC_MAKER_MAY_NOT_REVIEW\" needs a 9.6px minimum that stays readable on this 1482px canvas, above the supported 8px text row — compact the column spacing or node widths so the canvas is at most 1240px wide; preserve the sublabel's role or protocol.",
+      "subject": {
+        "diagramType": "workflow",
+        "node": "kyc_deny",
+        "path": "/nodes/5/sublabel"
+      },
+      "evidence": {
+        "requiredFontPx": 9.6,
+        "maximumSlotFontPx": 8,
+        "canvasWidthPx": 1482,
+        "maximumCanvasWidthPx": 1240,
+        "requiredTextWidthPx": 138.23999999999998,
+        "availableTextWidthPx": 116,
+        "widthPx": 124
+      },
+      "supportedFixes": [
+        "compact column spacing or node widths until the implicit canvas is at most 1240px wide, preserving every node and relationship"
+      ]
+    },
+    {
+      "code": "workflow/sublabel-readability",
+      "severity": "error",
+      "message": "Sublabel \"PKCE · LOAN_OFFICER\" needs a 9.6px minimum that stays readable on this 1482px canvas, above the supported 8px text row — compact the column spacing or node widths so the canvas is at most 1240px wide; preserve the sublabel's role or protocol.",
+      "subject": {
+        "diagramType": "workflow",
+        "node": "lo_login",
+        "path": "/nodes/6/sublabel"
+      },
+      "evidence": {
+        "requiredFontPx": 9.6,
+        "maximumSlotFontPx": 8,
+        "canvasWidthPx": 1482,
+        "maximumCanvasWidthPx": 1240,
+        "requiredTextWidthPx": 109.44,
+        "availableTextWidthPx": 96,
+        "widthPx": 104
+      },
+      "supportedFixes": [
+        "compact column spacing or node widths until the implicit canvas is at most 1240px wide, preserving every node and relationship"
+      ]
+    },
+    {
+      "code": "workflow/sublabel-readability",
+      "severity": "error",
+      "message": "Sublabel \"customer_onboard (13a)\" needs a 9.6px minimum that stays readable on this 1482px canvas, above the supported 8px text row — compact the column spacing or node widths so the canvas is at most 1240px wide; preserve the sublabel's role or protocol.",
+      "subject": {
+        "diagramType": "workflow",
+        "node": "lo_onboard",
+        "path": "/nodes/7/sublabel"
+      },
+      "evidence": {
+        "requiredFontPx": 9.6,
+        "maximumSlotFontPx": 8,
+        "canvasWidthPx": 1482,
+        "maximumCanvasWidthPx": 1240,
+        "requiredTextWidthPx": 126.71999999999998,
+        "availableTextWidthPx": 172,
+        "widthPx": 180
+      },
+      "supportedFixes": [
+        "compact column spacing or node widths until the implicit canvas is at most 1240px wide, preserving every node and relationship"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 34,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "workflow/sublabel-readability": 26
+    }
+  },
+  "evidence": {
+    "receipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/review-4/15-role-journeys.finalize.json",
+    "summaryReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/review-4/15-role-journeys.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-11T16:50:31.568Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2427,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

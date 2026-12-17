@@ -4,44 +4,56 @@
    ink, one deep green accent. Status colours are muted and always paired with
    a text label, never colour alone. */
 @theme {
-  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Editorial pairing: a confident geometric sans for everything, an
+     italic serif for the one emphasised phrase, a mono for identifiers. */
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "DM Serif Display", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-  --color-canvas: #f6f6f1;
+  /* Warm cream canvas, white surfaces, near-black ink, one deep green. */
+  --color-canvas: #f7f6ee;
   --color-surface: #ffffff;
-  --color-sunken: #f1f2ec;
-  --color-ink: #17201b;
-  --color-ink-2: #3a4540;
-  --color-muted: #66706a;
-  --color-faint: #8d958f;
-  --color-line: #e3e5dd;
-  --color-line-2: #d3d7cc;
+  --color-sunken: #f0efe4;
+  --color-ink: #1a1a1a;
+  --color-ink-2: #45453f;
+  --color-muted: #66655d;
+  --color-faint: #85847a;
+  --color-line: #e6e5d6;
+  --color-line-2: #d5d4c1;
 
-  --color-brand: #0d5537;
-  --color-brand-700: #0a4129;
-  --color-brand-500: #1f7a50;
-  --color-brand-100: #d6e9dd;
-  --color-brand-50: #ecf5ef;
+  --color-brand: #034f46;
+  --color-brand-700: #023a33;
+  --color-brand-500: #0b6b5d;
+  --color-brand-100: #cde4de;
+  --color-brand-50: #e9f2ef;
 
-  --color-ok: #1f7a50;
-  --color-ok-bg: #e7f3eb;
+  /* Accents, used sparingly: lilac for emphasis on dark, sun for highlight. */
+  --color-lilac: #d9c8ff;
+  --color-lilac-50: #f1ebff;
+  --color-lilac-ink: #4b2f7f;
+  --color-sun: #f4cf45;
+  --color-night: #0b1513;
+  --color-cream: #fffff2;
+
+  --color-ok: #17704f;
+  --color-ok-bg: #e5f2ea;
   --color-warn: #8a5300;
-  --color-warn-bg: #fbf0dc;
+  --color-warn-bg: #fbf0d9;
   --color-bad: #a3262c;
-  --color-bad-bg: #fbe9e9;
+  --color-bad-bg: #fbe8e7;
   --color-info: #2f4f6b;
-  --color-info-bg: #e9eff5;
+  --color-info-bg: #e8eef4;
 
-  --shadow-card: 0 1px 0 rgb(23 32 27 / 0.04), 0 1px 3px rgb(23 32 27 / 0.06);
-  --shadow-lift: 0 1px 0 rgb(23 32 27 / 0.04), 0 8px 24px -12px rgb(23 32 27 / 0.18);
+  --shadow-card: 0 1px 0 rgb(26 26 26 / 0.03), 0 1px 3px rgb(26 26 26 / 0.05);
+  --shadow-lift: 0 1px 0 rgb(26 26 26 / 0.04), 0 14px 32px -16px rgb(26 26 26 / 0.22);
+  --shadow-hard: 4px 4px 0 0 #1a1a1a;
 
-  --animate-rise: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-rise: rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-pulse-dot: pulse-dot 2.4s ease-in-out infinite;
   --animate-shimmer: shimmer 1.4s linear infinite;
-  /* Phase 12 */
-  --animate-step-in: step-in 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-status-in: status-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-step-in: step-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-status-in: status-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes step-in {
@@ -58,8 +70,12 @@
   to { opacity: 1; transform: none; }
 }
 @keyframes pulse-dot {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(31 122 80 / 0.35); }
-  50% { box-shadow: 0 0 0 5px rgb(31 122 80 / 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(23 112 79 / 0.35); }
+  50% { box-shadow: 0 0 0 5px rgb(23 112 79 / 0); }
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 @keyframes shimmer {
   from { background-position: -200px 0; }
@@ -80,7 +96,29 @@ body {
 }
 
 .mono { font-family: var(--font-mono); font-size: 0.92em; letter-spacing: -0.01em; }
-.display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.01em; }
+/* Big figures and headlines: heavy, tight. The serif is reserved for the
+   one italic phrase a headline emphasises. */
+.display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.035em; }
+.serif-it { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+
+/* Dark hero band (page headers): night green, a soft glow, a dot field. */
+.hero {
+  background:
+    radial-gradient(90% 130% at 88% -10%, rgb(16 120 100 / 0.55), transparent 58%),
+    radial-gradient(70% 120% at -5% 110%, rgb(140 110 220 / 0.16), transparent 60%),
+    linear-gradient(160deg, #0e211d 0%, #0b1513 55%, #0a0f0e 100%);
+}
+.hero-dots {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgb(255 255 235 / 0.11) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(ellipse 70% 90% at 78% 20%, black 15%, transparent 72%);
+}
+
+/* Ribbon of the platform's invariants (Overview). Pauses on hover/focus;
+   static under reduced motion. */
+.ribbon-track { display: flex; width: max-content; animation: marquee 48s linear infinite; }
+.ribbon:hover .ribbon-track, .ribbon:focus-within .ribbon-track { animation-play-state: paused; }
 
 :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; border-radius: 4px; }
 
@@ -105,4 +143,5 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .ribbon-track { animation: none !important; }
 }

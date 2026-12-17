@@ -1,0 +1,25 @@
+<section class="chapter" id="ch-feasibility">
+<h1 id="feasibility-assessment">Feasibility Assessment</h1>
+<p class="lead">Is this architecture a workable basis for governing AI agents in a regulated organisation? This chapter answers from the evidence, separating what has been shown from what has not. No benchmark was run for this report, and none is invented.</p>
+
+<table class="fixed dense" data-caption="Feasibility by dimension">
+<colgroup><col style="width:16%"><col style="width:52%"><col></colgroup>
+<tr><th>Dimension</th><th>Evidence</th><th>Assessment</th></tr>
+<tr><td>Technical</td><td>Every core mechanism is implemented on widely used open components: FastAPI, PostgreSQL, OPA, Keycloak, Redis and standard cryptography. About 1,540 test functions exercise them. The project records live attack gates passing for every phase.</td><td><b>Demonstrated at proof-of-concept scale.</b> The design converges every channel (direct API, MCP, A2A, JIT) on one enforcement point, which keeps reasoning about security tractable.</td></tr>
+<tr><td>Performance</td><td>Project-recorded measurements only, all on the development host:
+  <ul>
+  <li>OPA median 11.86 ms (Phase 4)</li>
+  <li>PIP latency cut from 2.37 s to 0.23 s per decision after a fix (Phase 10 closure)</li>
+  <li>kill switch 121–250 ms (FRAMEWORK §11)</li>
+  </ul>
+  The Command Center shows per-decision means (for example PDP ≈ 295 ms, OPA ≈ 24 ms in screenshot 72).</td><td><b>Not established.</b> These are single-host observations under development load. No load test, capacity plan or latency SLO exists (FINAL_DEMO §F: "NOT PERFORMED"). Each decision re-verifies credentials live, which costs latency by design.</td></tr>
+<tr><td>Scalability</td><td>Stateless API design. Durable state lives in PostgreSQL with <code>SKIP LOCKED</code> leases. The SSS uses Redis push.</td><td><b>Plausible but unproven.</b> Blockers for horizontal scale: enforcement grants and fixtures are held in process memory, there is a single coordinator, and the global SSE cursor skips late rows. Multi-instance operation was never tested.</td></tr>
+<tr><td>Operational</td><td>Runbook, production deployment guide, configuration validators, offline audit verifier, scripted setup.</td><td><b>Partial.</b> No metrics, tracing, alerting, backup/DR rehearsal or TLS terminator. Keycloak runs in dev mode. A 7 GiB host cannot run the LLM alongside the stack.</td></tr>
+<tr><td>Security assurance</td><td>Self-produced gates, tests and a MAESTRO self-assessment.</td><td><b>Insufficient for production.</b> No independent review, penetration test or red team has taken place ([[BE]]). This review found new High-severity issues on the agent HTTP surface (Chapter 22).</td></tr>
+<tr><td>Regulatory fit</td><td>Maker-checker, dual control, tamper-evident audit, sanctions screening and data minimisation address common banking control expectations.</td><td><b>Indicative only.</b> No DPIA, legal non-repudiation or regulator engagement. There are DPDP Act 2023 exposures (plaintext PAN, documents in the database) noted by the project itself.</td></tr>
+<tr><td>Business realism</td><td>The loan workflow runs end to end.</td><td><b>Simulated.</b> Credit, KYC (in the workflow), fraud and payments are fixtures; there is no disbursement or ledger. Phase 13 aims to replace them, and only 13a is done.</td></tr>
+</table>
+
+<h2>Verdict</h2>
+<p>The architecture is <b>feasible as a design</b>, and its core claim is <b>demonstrated in a working proof of concept</b>. The claim is that agent actions can be governed per request by policy over verifiable identity, with human approval, temporary authority, containment and tamper-evident audit. It is <b>not production-ready</b>. The gap is not one missing feature: it is the operational, assurance and real-data work listed in Chapter 27, much of which depends on decisions and infrastructure outside the code (HSM, PKI, independent review, regulated data sources).</p>
+</section>

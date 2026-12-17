@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "1165ea5f-b3e3-4972-aeb4-03af5f367b70",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/05-ans-discovery/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/05-ans-discovery/05-ans-discovery.html",
+  "specification": {
+    "sha256": "1711e3c053fce9a9a46950368e2c27a128c8c4eab600deb2b2b2fb952d552dbe",
+    "bytes": 19341
+  },
+  "artifact": {
+    "sha256": "351a44dd3728781a7535ee2b4fb5242684840bc0b9b4a51cc5bd412fc93be6f3",
+    "bytes": 977057
+  }
+}

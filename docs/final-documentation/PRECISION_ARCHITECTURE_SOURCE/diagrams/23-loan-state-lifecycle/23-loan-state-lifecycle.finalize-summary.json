@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "lifecycle",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/23-loan-state-lifecycle/candidate.json",
+    "sha256": "6787900312b87be91fbc1baf01cbc43a4aa25615968a85d5c399624a731091ad",
+    "bytes": 8629
+  },
+  "artifact": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/23-loan-state-lifecycle/23-loan-state-lifecycle.html",
+    "sha256": "0eebfd8a3dd59d277f695d9037acaee5c2fee85dbc9f211d54ebac0cda9ea924",
+    "bytes": 944262
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/23-loan-state-lifecycle/23-loan-state-lifecycle.finalize.json",
+    "summaryReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/23-loan-state-lifecycle/23-loan-state-lifecycle.finalize-summary.json",
+    "browserCheckReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/23-loan-state-lifecycle/23-loan-state-lifecycle.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716",
+    "count": 15
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-11T16:50:31.568Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4826,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

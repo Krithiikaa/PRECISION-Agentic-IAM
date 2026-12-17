@@ -47,6 +47,7 @@ from app.api.routes import (
     authorization,
     console,
     credentials,
+    customers,
     events,
     health,
     hitl,
@@ -55,6 +56,7 @@ from app.api.routes import (
     loan_workflows,
     loans,
     mcp,
+    sanctions,
     security,
 )
 from app.core.config import DEV_MASTER_KEY, get_settings
@@ -393,6 +395,8 @@ def create_app() -> FastAPI:
     app.include_router(mcp.router)
     app.include_router(security.router)
     app.include_router(loan_workflows.router)
+    app.include_router(customers.router)
+    app.include_router(sanctions.router)
     app.include_router(console.router)
     return app
 

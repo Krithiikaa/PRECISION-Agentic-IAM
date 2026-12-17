@@ -1,0 +1,553 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "29d34c012aa71a3a3753565ca0de5b69734a7716",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 30,
+    "snapshotId": "abe7197a9547def2c589f830964a0c321fa1528328c18eae6f580033012111a9"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": [],
+    "typescript": "nested-source-roots-v2"
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 0
+  },
+  "modules": [
+    {
+      "id": "frontend",
+      "label": "frontend",
+      "path": "frontend",
+      "files": 1,
+      "loc": 22,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "frontend/vite.config.ts"
+      ]
+    },
+    {
+      "id": "frontend-src",
+      "label": "frontend/src",
+      "path": "frontend/src",
+      "files": 2,
+      "loc": 70,
+      "fanIn": 0,
+      "fanOut": 3,
+      "instability": 1,
+      "entry": [
+        "frontend/src/main.tsx",
+        "frontend/src/App.tsx"
+      ]
+    },
+    {
+      "id": "frontend-src-api",
+      "label": "frontend/src/api",
+      "path": "frontend/src/api",
+      "files": 1,
+      "loc": 247,
+      "fanIn": 4,
+      "fanOut": 1,
+      "instability": 0.2,
+      "entry": [
+        "frontend/src/api/client.ts"
+      ]
+    },
+    {
+      "id": "frontend-src-auth",
+      "label": "frontend/src/auth",
+      "path": "frontend/src/auth",
+      "files": 1,
+      "loc": 192,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "frontend/src/auth/oidc.ts"
+      ]
+    },
+    {
+      "id": "frontend-src-components",
+      "label": "frontend/src/components",
+      "path": "frontend/src/components",
+      "files": 2,
+      "loc": 941,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "frontend/src/components/ds.tsx",
+        "frontend/src/components/CommandCenter.tsx"
+      ]
+    },
+    {
+      "id": "frontend-src-lib",
+      "label": "frontend/src/lib",
+      "path": "frontend/src/lib",
+      "files": 4,
+      "loc": 288,
+      "fanIn": 4,
+      "fanOut": 1,
+      "instability": 0.2,
+      "entry": [
+        "frontend/src/lib/useResource.ts",
+        "frontend/src/lib/format.ts",
+        "frontend/src/lib/motion.ts"
+      ]
+    },
+    {
+      "id": "frontend-src-pages",
+      "label": "frontend/src/pages",
+      "path": "frontend/src/pages",
+      "files": 13,
+      "loc": 1709,
+      "fanIn": 1,
+      "fanOut": 4,
+      "instability": 0.8,
+      "entry": [
+        "frontend/src/pages/A2a.tsx",
+        "frontend/src/pages/Agents.tsx",
+        "frontend/src/pages/Ans.tsx"
+      ]
+    },
+    {
+      "id": "frontend-src-shell",
+      "label": "frontend/src/shell",
+      "path": "frontend/src/shell",
+      "files": 1,
+      "loc": 219,
+      "fanIn": 2,
+      "fanOut": 3,
+      "instability": 0.6,
+      "entry": [
+        "frontend/src/shell/Shell.tsx"
+      ]
+    },
+    {
+      "id": "frontend-src-types",
+      "label": "frontend/src/types",
+      "path": "frontend/src/types",
+      "files": 1,
+      "loc": 273,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "frontend/src/types/index.ts"
+      ]
+    }
+  ],
+  "fileModules": {
+    "frontend/src/App.tsx": "frontend-src",
+    "frontend/src/api/client.ts": "frontend-src-api",
+    "frontend/src/auth/oidc.ts": "frontend-src-auth",
+    "frontend/src/components/CommandCenter.tsx": "frontend-src-components",
+    "frontend/src/components/ds.tsx": "frontend-src-components",
+    "frontend/src/lib/executionStream.ts": "frontend-src-lib",
+    "frontend/src/lib/format.ts": "frontend-src-lib",
+    "frontend/src/lib/motion.ts": "frontend-src-lib",
+    "frontend/src/lib/useResource.ts": "frontend-src-lib",
+    "frontend/src/main.tsx": "frontend-src",
+    "frontend/src/pages/A2a.tsx": "frontend-src-pages",
+    "frontend/src/pages/Agents.tsx": "frontend-src-pages",
+    "frontend/src/pages/Ans.tsx": "frontend-src-pages",
+    "frontend/src/pages/Approvals.tsx": "frontend-src-pages",
+    "frontend/src/pages/Audit.tsx": "frontend-src-pages",
+    "frontend/src/pages/Identity.tsx": "frontend-src-pages",
+    "frontend/src/pages/Jit.tsx": "frontend-src-pages",
+    "frontend/src/pages/Mcp.tsx": "frontend-src-pages",
+    "frontend/src/pages/Overview.tsx": "frontend-src-pages",
+    "frontend/src/pages/Policies.tsx": "frontend-src-pages",
+    "frontend/src/pages/System.tsx": "frontend-src-pages",
+    "frontend/src/pages/Threats.tsx": "frontend-src-pages",
+    "frontend/src/pages/Workflow.tsx": "frontend-src-pages",
+    "frontend/src/shell/Shell.tsx": "frontend-src-shell",
+    "frontend/src/types/index.ts": "frontend-src-types",
+    "frontend/vite.config.ts": "frontend"
+  },
+  "edges": [
+    {
+      "from": "frontend-src",
+      "to": "frontend-src-lib",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 2,
+          "to": "frontend/src/lib/motion.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src",
+      "to": "frontend-src-pages",
+      "weight": 13,
+      "kinds": {
+        "eager": 13,
+        "static": 13
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 3,
+          "to": "frontend/src/pages/A2a.tsx"
+        },
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 4,
+          "to": "frontend/src/pages/Agents.tsx"
+        },
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 5,
+          "to": "frontend/src/pages/Ans.tsx"
+        },
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 6,
+          "to": "frontend/src/pages/Approvals.tsx"
+        },
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 7,
+          "to": "frontend/src/pages/Audit.tsx"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src",
+      "to": "frontend-src-shell",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 16,
+          "to": "frontend/src/shell/Shell.tsx"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-api",
+      "to": "frontend-src-types",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/api/client.ts",
+          "line": 1,
+          "to": "frontend/src/types/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-components",
+      "to": "frontend-src-api",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/components/CommandCenter.tsx",
+          "line": 3,
+          "to": "frontend/src/api/client.ts"
+        },
+        {
+          "file": "frontend/src/components/ds.tsx",
+          "line": 3,
+          "to": "frontend/src/api/client.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-components",
+      "to": "frontend-src-lib",
+      "weight": 5,
+      "kinds": {
+        "eager": 4,
+        "static": 5,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/components/CommandCenter.tsx",
+          "line": 4,
+          "to": "frontend/src/lib/executionStream.ts"
+        },
+        {
+          "file": "frontend/src/components/CommandCenter.tsx",
+          "line": 5,
+          "to": "frontend/src/lib/motion.ts"
+        },
+        {
+          "file": "frontend/src/components/CommandCenter.tsx",
+          "line": 6,
+          "to": "frontend/src/lib/useResource.ts"
+        },
+        {
+          "file": "frontend/src/components/ds.tsx",
+          "line": 4,
+          "to": "frontend/src/lib/motion.ts"
+        },
+        {
+          "file": "frontend/src/components/ds.tsx",
+          "line": 5,
+          "to": "frontend/src/lib/useResource.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-lib",
+      "to": "frontend-src-api",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/lib/executionStream.ts",
+          "line": 2,
+          "to": "frontend/src/api/client.ts"
+        },
+        {
+          "file": "frontend/src/lib/useResource.ts",
+          "line": 2,
+          "to": "frontend/src/api/client.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-pages",
+      "to": "frontend-src-api",
+      "weight": 13,
+      "kinds": {
+        "eager": 13,
+        "static": 13
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/pages/A2a.tsx",
+          "line": 2,
+          "to": "frontend/src/api/client.ts"
+        },
+        {
+          "file": "frontend/src/pages/Agents.tsx",
+          "line": 2,
+          "to": "frontend/src/api/client.ts"
+        },
+        {
+          "file": "frontend/src/pages/Ans.tsx",
+          "line": 2,
+          "to": "frontend/src/api/client.ts"
+        },
+        {
+          "file": "frontend/src/pages/Approvals.tsx",
+          "line": 2,
+          "to": "frontend/src/api/client.ts"
+        },
+        {
+          "file": "frontend/src/pages/Audit.tsx",
+          "line": 2,
+          "to": "frontend/src/api/client.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-pages",
+      "to": "frontend-src-components",
+      "weight": 14,
+      "kinds": {
+        "eager": 14,
+        "static": 14
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/pages/A2a.tsx",
+          "line": 3,
+          "to": "frontend/src/components/ds.tsx"
+        },
+        {
+          "file": "frontend/src/pages/Agents.tsx",
+          "line": 3,
+          "to": "frontend/src/components/ds.tsx"
+        },
+        {
+          "file": "frontend/src/pages/Ans.tsx",
+          "line": 3,
+          "to": "frontend/src/components/ds.tsx"
+        },
+        {
+          "file": "frontend/src/pages/Approvals.tsx",
+          "line": 3,
+          "to": "frontend/src/components/ds.tsx"
+        },
+        {
+          "file": "frontend/src/pages/Audit.tsx",
+          "line": 3,
+          "to": "frontend/src/components/ds.tsx"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-pages",
+      "to": "frontend-src-lib",
+      "weight": 26,
+      "kinds": {
+        "eager": 26,
+        "static": 26
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/pages/A2a.tsx",
+          "line": 4,
+          "to": "frontend/src/lib/format.ts"
+        },
+        {
+          "file": "frontend/src/pages/A2a.tsx",
+          "line": 5,
+          "to": "frontend/src/lib/useResource.ts"
+        },
+        {
+          "file": "frontend/src/pages/Agents.tsx",
+          "line": 4,
+          "to": "frontend/src/lib/format.ts"
+        },
+        {
+          "file": "frontend/src/pages/Agents.tsx",
+          "line": 5,
+          "to": "frontend/src/lib/useResource.ts"
+        },
+        {
+          "file": "frontend/src/pages/Ans.tsx",
+          "line": 4,
+          "to": "frontend/src/lib/format.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-pages",
+      "to": "frontend-src-shell",
+      "weight": 13,
+      "kinds": {
+        "eager": 13,
+        "static": 13
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/pages/A2a.tsx",
+          "line": 6,
+          "to": "frontend/src/shell/Shell.tsx"
+        },
+        {
+          "file": "frontend/src/pages/Agents.tsx",
+          "line": 6,
+          "to": "frontend/src/shell/Shell.tsx"
+        },
+        {
+          "file": "frontend/src/pages/Ans.tsx",
+          "line": 6,
+          "to": "frontend/src/shell/Shell.tsx"
+        },
+        {
+          "file": "frontend/src/pages/Approvals.tsx",
+          "line": 6,
+          "to": "frontend/src/shell/Shell.tsx"
+        },
+        {
+          "file": "frontend/src/pages/Audit.tsx",
+          "line": 6,
+          "to": "frontend/src/shell/Shell.tsx"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-shell",
+      "to": "frontend-src-api",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/shell/Shell.tsx",
+          "line": 4,
+          "to": "frontend/src/api/client.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-shell",
+      "to": "frontend-src-auth",
+      "weight": 2,
+      "kinds": {
+        "eager": 1,
+        "static": 2,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/shell/Shell.tsx",
+          "line": 5,
+          "to": "frontend/src/auth/oidc.ts"
+        },
+        {
+          "file": "frontend/src/shell/Shell.tsx",
+          "line": 6,
+          "to": "frontend/src/auth/oidc.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-shell",
+      "to": "frontend-src-lib",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/shell/Shell.tsx",
+          "line": 3,
+          "to": "frontend/src/lib/motion.ts"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 24,
+    "outside": 0,
+    "unknown": 1,
+    "opaque": 0
+  }
+}

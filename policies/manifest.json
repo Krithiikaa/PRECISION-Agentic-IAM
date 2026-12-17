@@ -168,10 +168,10 @@
     },
     {
       "policy_id": "cp-administration",
-      "version": "v1",
+      "version": "v3",
       "module_id": "agentic_iam/control_plane/administration",
       "source": "control_plane/administration.rego",
-      "description": "Map each administrative control-plane operation to the single role it requires. Least privilege: the identity administrator cannot activate policy.",
+      "description": "Map each administrative control-plane operation to the single role it requires. Least privilege: the identity administrator cannot activate policy. v2 (Phase 12): loan_execution_read held by loan_admin. v3 (Phase 13a): loan_admin onboards and reads customers; sanctions_admin downloads the official sanctions lists; kyc_review and kyc_document_read are refused to every machine.",
       "purpose": "Close S-5 and S-6: policy administration and identity signing require an authorized administrator.",
       "scope": "principal.type=administrator",
       "owner": "platform-security",
@@ -201,13 +201,24 @@
     },
     {
       "policy_id": "cp-humans",
-      "version": "v1",
+      "version": "v2",
       "module_id": "agentic_iam/control_plane/humans",
       "source": "control_plane/humans.rego",
-      "description": "Human control-plane authority: IAM_ADMIN administers identity (S-7), LOAN_OFFICER approves loan decisions, AUDITOR reads. No role is a superset of another, and an agent may not approve.",
+      "description": "Human control-plane authority: IAM_ADMIN administers identity (S-7), LOAN_OFFICER approves loan decisions, AUDITOR reads. No role is a superset of another, and an agent may not approve. v2 (Phase 12): LOAN_OFFICER may read the execution trail (loan_execution_read) only of a workflow they submitted; AUDITOR reads all.",
       "purpose": "Close S-7 and authorize approvals, keeping human roles and agent capabilities in separate trust domains.",
       "scope": "principal.type=human, plus the agent self-approval refusal",
       "owner": "platform-security",
+      "status": "ACTIVE"
+    },
+    {
+      "policy_id": "cp-kyc",
+      "version": "v1",
+      "module_id": "agentic_iam/control_plane/kyc",
+      "source": "control_plane/kyc.rego",
+      "description": "Customer onboarding and KYC review (Phase 13a). LOAN_OFFICER onboards (maker); KYC_OFFICER opens documents, disposes of sanctions matches and verifies or rejects (checker), never for a customer they onboarded; AUDITOR reads and may re-open documents.",
+      "purpose": "Maker-checker over customer identity verification, decided on the server-resolved maker of record.",
+      "scope": "operation in {customer_onboard, customer_read, kyc_document_read, kyc_review, sanctions_read, sanctions_refresh}, principal.type=human",
+      "owner": "compliance",
       "status": "ACTIVE"
     },
     {

@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+    "sha256": "67d02bf6df00e09606b56289252d8ba4487953bd85337889e2a28bf86e3d4656",
+    "bytes": 34299
+  },
+  "artifact": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html"
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "workflow/route-preset-conflict",
+      "severity": "error",
+      "message": "Workflow edge \"ag_proof__ag_a2a\" cannot satisfy route preset \"bottom-channel\": candidate violates placed edge-label clearance.",
+      "subject": {
+        "diagramType": "workflow",
+        "edge": "ag_proof__ag_a2a",
+        "from": "ag_proof",
+        "to": "ag_a2a",
+        "route": "bottom-channel",
+        "path": "/edges/12/route"
+      },
+      "evidence": {
+        "invariant": "placed edge-label clearance",
+        "conflictType": "label-route",
+        "candidateEdge": {
+          "edge": "ag_proof__ag_a2a",
+          "from": "ag_proof",
+          "to": "ag_a2a",
+          "path": "/edges/12"
+        },
+        "otherEdge": {
+          "edge": "ag_loan__ch_view",
+          "from": "ag_loan",
+          "to": "ch_view",
+          "path": "/edges/14"
+        },
+        "candidateLabel": {
+          "label": "signed envelope",
+          "rect": {
+            "x": 557.4,
+            "y": 405,
+            "width": 82,
+            "height": 14
+          }
+        },
+        "segment": {
+          "edge": "other",
+          "index": 0,
+          "from": [
+            590.4,
+            393
+          ],
+          "to": [
+            590.4,
+            465
+          ]
+        },
+        "measuredClearancePx": 0,
+        "requiredClearancePx": 4,
+        "attemptedCandidateFamily": "bottom-channel",
+        "points": [
+          [
+            138,
+            393
+          ],
+          [
+            138,
+            425
+          ],
+          [
+            1058.8,
+            425
+          ],
+          [
+            1058.8,
+            393
+          ]
+        ],
+        "fromSide": "bottom",
+        "toSide": "bottom",
+        "requiredEndpointStubPx": 8,
+        "requiredInteriorSegmentPx": 16,
+        "requiredDirectClearancePx": 28
+      }
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/review-2/15-role-journeys.finalize.json",
+    "summaryReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/review-2/15-role-journeys.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-11T16:50:31.568Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5009,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

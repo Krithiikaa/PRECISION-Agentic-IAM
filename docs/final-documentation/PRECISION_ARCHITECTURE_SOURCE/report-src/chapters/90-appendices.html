@@ -1,0 +1,391 @@
+<section class="chapter appendix" id="ch-appendices">
+<h1 id="appendices">Appendices</h1>
+<p class="lead">Reference material generated from the review's evidence tables (<code>PRECISION_ARCHITECTURE_SOURCE/data/</code>) by <code>report-src/gen_appendices.py</code>. Route and column facts were read from source at commit 29d34c0 plus the working tree. The IAM API route count (109: 64 GET, 42 POST, 2 PUT, 1 DELETE) was re-confirmed in this review by enumerating <code>create_app().routes</code>.</p>
+
+<h2 id="appx-a-iam-api">Appendix A: IAM API route inventory</h2>
+<p class="small">"public" routes are allow-listed with a written reason in <code>backend/tests/test_route_security_inventory.py</code>. Each guard operation is decided in control-plane Rego (Chapter 11, Chapter 18). Routes in <code>customers.py</code> and <code>sanctions.py</code>, and the <code>/loan-workflows/{id}/events</code> routes, live in uncommitted (Phase 13a) files.</p>
+<table class="fixed dense api" data-caption="IAM API routes (backend/app/api/routes/*.py)">
+<colgroup><col style="width:6%"><col style="width:30%"><col style="width:15%"><col style="width:15%"><col></colgroup>
+<tr><th>M</th><th>Path</th><th>Handler file:line</th><th>Auth (op)</th><th>Purpose / notable codes</th></tr>
+<tr><td>GET</td><td>/health</td><td>health.py:29</td><td>public</td><td>DB/LLM/keystore status, dev-key flag; always 200</td></tr>
+<tr><td>GET</td><td>/ready</td><td>health.py:55</td><td>public</td><td>200 only if DB and LLM usable, else 503</td></tr>
+<tr><td>POST</td><td>/api/v1/agents</td><td>agents.py:65</td><td>agent_create</td><td>Register agent (DID, key, DID doc); 201, 409 dup slug</td></tr>
+<tr><td>GET</td><td>/api/v1/agents</td><td>agents.py:89</td><td>identity_read</td><td>List agents (status, type, capability filters)</td></tr>
+<tr><td>GET</td><td>/api/v1/agents/did/{did}</td><td>agents.py:109</td><td>identity_read</td><td>Agent by DID plus credentials</td></tr>
+<tr><td>GET</td><td>/api/v1/agents/did/{did}/credentials</td><td>agents.py:115</td><td>credential_read</td><td>Wallet inventory (<code>include_document</code>)</td></tr>
+<tr><td>GET</td><td>/api/v1/agents/did/{did}/did-document</td><td>agents.py:135</td><td>public</td><td>Resolve DID doc</td></tr>
+<tr><td>GET</td><td>/api/v1/agents/{agent_id}</td><td>agents.py:141</td><td>identity_read</td><td>Agent by UUID</td></tr>
+<tr><td>GET</td><td>/api/v1/agents/{agent_id}/credentials</td><td>agents.py:149</td><td>credential_read</td><td>Credential inventory</td></tr>
+<tr><td>GET</td><td>/api/v1/agents/{agent_id}/did-document</td><td>agents.py:158</td><td>public</td><td>DID doc by UUID</td></tr>
+<tr><td>POST</td><td>/api/v1/agents/{agent_id}/sign</td><td>agents.py:164</td><td>identity_sign</td><td>Sign with a registry-custodied key (S-6 fix)</td></tr>
+<tr><td>POST</td><td>/api/v1/agents/{agent_id}/status</td><td>agents.py:184</td><td>agent_status_change</td><td>Suspend, reactivate or terminate</td></tr>
+<tr><td>GET</td><td>/api/v1/agents/{agent_id}/audit</td><td>agents.py:197</td><td>audit_read</td><td>Agent&#x27;s audit events</td></tr>
+<tr><td>POST</td><td>/api/v1/agents/did/{did}/delegations</td><td>agents.py:221</td><td>agent_spawn</td><td>Spawn sub, ephemeral or fork agent (subset authority)</td></tr>
+<tr><td>GET</td><td>/api/v1/agents/did/{did}/lineage</td><td>agents.py:245</td><td>identity_read</td><td>Delegation chain up and down</td></tr>
+<tr><td>PUT</td><td>/api/v1/agents/did/{did}/profile</td><td>agents.py:266</td><td>agent_profile_publish</td><td>Publish Agent-ID profile into DID doc</td></tr>
+<tr><td>PUT</td><td>/api/v1/agents/did/{did}/endpoint</td><td>agents.py:292</td><td>agent_status_change</td><td>Set service endpoint in DID doc</td></tr>
+<tr><td>POST</td><td>/api/v1/identity/sign</td><td>identity.py:32</td><td>identity_sign</td><td>Sign by DID (registry keys)</td></tr>
+<tr><td>POST</td><td>/api/v1/identity/verify</td><td>identity.py:38</td><td>public (stateless)</td><td>Verify signature; 200 with valid:false</td></tr>
+<tr><td>GET</td><td>/api/v1/credentials/issuers</td><td>credentials.py:117</td><td>credential_read</td><td>Issuer trust roots (public keys)</td></tr>
+<tr><td>GET</td><td>/api/v1/credentials/issuers/{did}/did-document</td><td>credentials.py:137</td><td>public</td><td>Issuer DID doc</td></tr>
+<tr><td>POST</td><td>/api/v1/credentials/issue</td><td>credentials.py:143</td><td>credential_issue</td><td>Mint VC; 404 unknown issuer or subject</td></tr>
+<tr><td>POST</td><td>/api/v1/credentials/verify</td><td>credentials.py:166</td><td>public (stateless)</td><td>Verify VC; always 200</td></tr>
+<tr><td>POST</td><td>/api/v1/credentials/verify-presentation</td><td>credentials.py:180</td><td>public (stateless)</td><td>Verify VP, holder proof and challenge</td></tr>
+<tr><td>GET</td><td>/api/v1/credentials/challenge</td><td>credentials.py:194</td><td>public</td><td>Recorded single-use verifier nonce</td></tr>
+<tr><td>POST</td><td>/api/v1/credentials/present</td><td>credentials.py:225</td><td>credential_present</td><td>Build VP for a registry-custodied holder</td></tr>
+<tr><td>GET</td><td>/api/v1/credentials</td><td>credentials.py:240</td><td>credential_read</td><td>List VCs</td></tr>
+<tr><td>GET</td><td>/api/v1/credentials/{credential_id:path}/status</td><td>credentials.py:257</td><td>credential_read</td><td>Status, seconds remaining</td></tr>
+<tr><td>POST</td><td>/api/v1/credentials/{credential_id:path}/revoke</td><td>credentials.py:263</td><td>credential_revoke</td><td>Revoke; 409 if already revoked</td></tr>
+<tr><td>GET</td><td>/api/v1/credentials/{credential_id:path}/verifications</td><td>credentials.py:271</td><td>credential_read</td><td>Verification history</td></tr>
+<tr><td>GET</td><td>/api/v1/credentials/{credential_id:path}</td><td>credentials.py:292</td><td>credential_read</td><td>Signed VC plus summary</td></tr>
+<tr><td>GET</td><td>/api/v1/audit</td><td>audit.py:26</td><td>audit_read</td><td>Query audit trail</td></tr>
+<tr><td>POST</td><td>/api/v1/audit/events</td><td>audit.py:49</td><td>audit_ingest</td><td>Telemetry ingest from agents (signed; API.md is stale on this)</td></tr>
+<tr><td>GET</td><td>/api/v1/audit/integrity</td><td>audit.py:94</td><td>audit_read</td><td>Verify chain, MACs and checkpoints now</td></tr>
+<tr><td>GET</td><td>/api/v1/audit/integrity/checkpoints</td><td>audit.py:114</td><td>audit_read</td><td>Signed checkpoints and checkpoint public key</td></tr>
+<tr><td>GET</td><td>/api/v1/events/stream</td><td>events.py:67</td><td>audit_read</td><td><b>SSE</b>: tails audit_events by seq, <code>?replay=N</code>, keepalive</td></tr>
+<tr><td>POST</td><td>/api/v1/authorize</td><td>authorization.py:147</td><td>pdp_query</td><td>PDP evaluation</td></tr>
+<tr><td>POST</td><td>/api/v1/enforce</td><td>authorization.py:168</td><td>aem_enforce</td><td>Protected tool call through the AEM</td></tr>
+<tr><td>GET</td><td>/api/v1/enforce/tools</td><td>authorization.py:197</td><td>identity_read</td><td>Protected-tool catalogue</td></tr>
+<tr><td>GET</td><td>/api/v1/policies</td><td>authorization.py:209</td><td>policy_read</td><td>Policy lifecycle and drift</td></tr>
+<tr><td>POST</td><td>/api/v1/policies/reload</td><td>authorization.py:216</td><td>policy_reload</td><td>Push policy set to OPA</td></tr>
+<tr><td>POST</td><td>/api/v1/policies/{policy_id}/activate</td><td>authorization.py:227</td><td>policy_activate</td><td>Load one policy</td></tr>
+<tr><td>POST</td><td>/api/v1/policies/{policy_id}/deactivate</td><td>authorization.py:237</td><td>policy_deactivate</td><td>Remove from OPA</td></tr>
+<tr><td>GET</td><td>/api/v1/authorize/decisions</td><td>authorization.py:253</td><td>audit_read</td><td>Decision log</td></tr>
+<tr><td>GET</td><td>/api/v1/authorize/health</td><td>authorization.py:292</td><td>public</td><td>Is OPA reachable</td></tr>
+<tr><td>GET</td><td>/api/v1/hitl/config</td><td>hitl.py:189</td><td>public</td><td>OIDC PKCE bootstrap params (no secret)</td></tr>
+<tr><td>GET</td><td>/api/v1/hitl/health</td><td>hitl.py:222</td><td>public</td><td>IdP reachable, authority present</td></tr>
+<tr><td>GET</td><td>/api/v1/hitl/me</td><td>hitl.py:254</td><td>OIDC bearer checked in handler (no guard)</td><td>Caller identity; 400 IDENTITY_ERROR without a token</td></tr>
+<tr><td>GET</td><td>/api/v1/hitl/approvals</td><td>hitl.py:283</td><td>approval_read</td><td>Approval queue</td></tr>
+<tr><td>GET</td><td>/api/v1/hitl/approvals/{approval_id}</td><td>hitl.py:311</td><td>approval_view</td><td>One approval; records first view</td></tr>
+<tr><td>POST</td><td>/api/v1/hitl/approvals/{approval_id}/decide</td><td>hitl.py:347</td><td>approval_decide</td><td>Human decision, then signed artifact, then PDP re-evaluation</td></tr>
+<tr><td>POST</td><td>/api/v1/hitl/approvals/{approval_id}/cancel</td><td>hitl.py:400</td><td>approval_cancel</td><td>Withdraw pending</td></tr>
+<tr><td>GET</td><td>/api/v1/hitl/authority/keys</td><td>hitl.py:424</td><td>public</td><td>Approval authority public key register</td></tr>
+<tr><td>POST</td><td>/api/v1/hitl/authority/keys/rotate</td><td>hitl.py:463</td><td>approval_key_rotate</td><td>Rotate approval key</td></tr>
+<tr><td>GET</td><td>/api/v1/hitl/humans</td><td>hitl.py:493</td><td>approval_read</td><td>Humans who have authenticated</td></tr>
+<tr><td>GET</td><td>/api/v1/loans</td><td>loans.py:66</td><td>loan_read</td><td>Applications (synthetic labelled)</td></tr>
+<tr><td>GET</td><td>/api/v1/loans/{application_id}</td><td>loans.py:73</td><td>loan_read</td><td>One application</td></tr>
+<tr><td>POST</td><td>/api/v1/loans/{application_id}/amount</td><td>loans.py:82</td><td>loan_amend</td><td>Restate amount (core-banking principal)</td></tr>
+<tr><td>POST</td><td>/api/v1/jit/request</td><td>jit.py:101</td><td>jit_request</td><td>Request mandate (full PDP first)</td></tr>
+<tr><td>GET</td><td>/api/v1/jit</td><td>jit.py:135</td><td>grant_read</td><td>Mandates for an agent</td></tr>
+<tr><td>GET</td><td>/api/v1/jit/keys</td><td>jit.py:166</td><td>public</td><td>JIT authority public key register</td></tr>
+<tr><td>GET</td><td>/api/v1/jit/{grant_id}</td><td>jit.py:189</td><td>grant_read</td><td>Mandate, artifact and uses</td></tr>
+<tr><td>POST</td><td>/api/v1/jit/{grant_id}/revoke</td><td>jit.py:204</td><td>jit_revoke</td><td>Revoke one</td></tr>
+<tr><td>POST</td><td>/api/v1/jit/agents/{agent_did}/revoke</td><td>jit.py:231</td><td>jit_revoke</td><td>Revoke all for an agent</td></tr>
+<tr><td>POST</td><td>/api/v1/jit/keys/rotate</td><td>jit.py:261</td><td>jit_key_rotate</td><td>Rotate JIT key</td></tr>
+<tr><td>POST</td><td>/api/v1/jit/sweep</td><td>jit.py:279</td><td>jit_revoke</td><td>Expire overdue grants</td></tr>
+<tr><td>POST</td><td>/api/v1/a2a/transactions</td><td>a2a.py:112</td><td>a2a_submit (target = envelope receiver)</td><td>Submit signed envelope; refusal is 200 with accepted:false</td></tr>
+<tr><td>GET</td><td>/api/v1/a2a/transactions</td><td>a2a.py:141</td><td>grant_read</td><td>List by sender or receiver</td></tr>
+<tr><td>GET</td><td>/api/v1/a2a/instructions</td><td>a2a.py:173</td><td>grant_read</td><td>Demo payment instructions</td></tr>
+<tr><td>GET</td><td>/api/v1/a2a/health</td><td>a2a.py:180</td><td>public</td><td>A2A config and ledger counts</td></tr>
+<tr><td>GET</td><td>/api/v1/a2a/transactions/{transaction_id}</td><td>a2a.py:212</td><td>grant_read</td><td>One transaction plus attempts</td></tr>
+<tr><td>POST</td><td>/api/v1/a2a/instructions/{instruction_id}/amount</td><td>a2a.py:235</td><td>loan_amend</td><td>Amend instruction amount</td></tr>
+<tr><td>POST</td><td>/api/v1/a2a/sweep</td><td>a2a.py:314</td><td>a2a_administer</td><td>Expire overdue transactions</td></tr>
+<tr><td>GET</td><td>/.well-known/oauth-protected-resource</td><td>mcp.py:134</td><td>public</td><td>RFC 9728 metadata</td></tr>
+<tr><td>GET</td><td>/mcp</td><td>mcp.py:145</td><td>MCP</td><td>Always 405 (no server SSE stream)</td></tr>
+<tr><td>DELETE</td><td>/mcp</td><td>mcp.py:164</td><td>MCP bearer</td><td>Terminate session; 204, 403 Origin, 401</td></tr>
+<tr><td>POST</td><td>/mcp</td><td>mcp.py:213</td><td>MCP bearer</td><td>JSON-RPC (initialize, tools/list, tools/call); check order Origin(403) → Accept → token(401 + WWW-Authenticate) → MCP-Protocol-Version(400) → parse(400, batches refused) → session(400/404) → dispatch; 202 for notifications, 415, 500</td></tr>
+<tr><td>GET</td><td>/api/v1/security/trust</td><td>security.py:63</td><td>audit_read</td><td>Trust overview</td></tr>
+<tr><td>GET</td><td>/api/v1/security/trust/{did:path}</td><td>security.py:75</td><td>audit_read</td><td>Trust for one agent</td></tr>
+<tr><td>GET</td><td>/api/v1/security/alerts</td><td>security.py:85</td><td>audit_read</td><td>Alerts</td></tr>
+<tr><td>POST</td><td>/api/v1/security/detector/run</td><td>security.py:99</td><td>anomaly_scan</td><td>Run detector now</td></tr>
+<tr><td>GET</td><td>/api/v1/security/sessions/{did:path}</td><td>security.py:109</td><td>audit_read</td><td>Session state</td></tr>
+<tr><td>GET</td><td>/api/v1/security/impact/{did:path}</td><td>security.py:115</td><td>audit_read</td><td>Blast-radius preview</td></tr>
+<tr><td>GET</td><td>/api/v1/security/incidents</td><td>security.py:124</td><td>audit_read</td><td>Incidents</td></tr>
+<tr><td>GET</td><td>/api/v1/security/incidents/{incident_id}</td><td>security.py:131</td><td>audit_read</td><td>One incident</td></tr>
+<tr><td>POST</td><td>/api/v1/security/incidents</td><td>security.py:138</td><td>incident_contain</td><td>Contain agent (kill switch)</td></tr>
+<tr><td>POST</td><td>/api/v1/security/incidents/{incident_id}/reinstate</td><td>security.py:151</td><td>incident_reinstate</td><td>Reinstate after review; 409</td></tr>
+<tr><td>POST</td><td>/api/v1/loan-workflows</td><td>loan_workflows.py:70</td><td>loan_workflow_submit</td><td>Submit loan into agent workflow (Idempotency-Key)</td></tr>
+<tr><td>GET</td><td>/api/v1/loan-workflows</td><td>loan_workflows.py:101</td><td>loan_read</td><td>List workflows</td></tr>
+<tr><td>GET</td><td>/api/v1/loan-workflows/{workflow_id}</td><td>loan_workflows.py:107</td><td>loan_read</td><td>One workflow</td></tr>
+<tr><td>GET</td><td>/api/v1/loan-workflows/{workflow_id}/transitions</td><td>loan_workflows.py:116</td><td>loan_read</td><td>Transition history</td></tr>
+<tr><td>GET</td><td>/api/v1/loan-workflows/{workflow_id}/events</td><td>loan_workflows.py:144</td><td>loan_execution_read (EXECUTION_GUARD)</td><td>Persisted execution events (<code>after_seq</code>)</td></tr>
+<tr><td>GET</td><td>/api/v1/loan-workflows/{workflow_id}/events/stream</td><td>loan_workflows.py:157</td><td>loan_execution_read (EXECUTION_GUARD)</td><td><b>SSE</b>: <code>id:</code> = audit seq, Last-Event-ID resume, <code>event: workflow</code> on version change</td></tr>
+<tr><td>POST</td><td>/api/v1/customers</td><td>customers.py:106</td><td>customer_onboard</td><td>Onboard customer (maker)</td></tr>
+<tr><td>POST</td><td>/api/v1/customers/{customer_id}/documents</td><td>customers.py:118</td><td>customer_onboard</td><td>Upload KYC document</td></tr>
+<tr><td>GET</td><td>/api/v1/customers</td><td>customers.py:130</td><td>customer_read</td><td>List customers</td></tr>
+<tr><td>GET</td><td>/api/v1/customers/{customer_id}</td><td>customers.py:139</td><td>customer_read</td><td>Customer, KYC and screenings</td></tr>
+<tr><td>GET</td><td>/api/v1/customers/{customer_id}/documents/{document_id}/content</td><td>customers.py:145</td><td>kyc_document_read</td><td>Open document bytes (records opened_by)</td></tr>
+<tr><td>POST</td><td>/api/v1/customers/{customer_id}/documents/{document_id}/review</td><td>customers.py:163</td><td>kyc_review (REVIEW_GUARD)</td><td>Review a document (checker)</td></tr>
+<tr><td>POST</td><td>/api/v1/customers/{customer_id}/screenings</td><td>customers.py:173</td><td>kyc_review</td><td>Re-screen against sanctions</td></tr>
+<tr><td>POST</td><td>/api/v1/customers/{customer_id}/screenings/{screening_id}/disposition</td><td>customers.py:179</td><td>kyc_review</td><td>Dispose a POTENTIAL_MATCH</td></tr>
+<tr><td>POST</td><td>/api/v1/customers/{customer_id}/verify</td><td>customers.py:189</td><td>kyc_review</td><td>KYC_VERIFIED (maker ≠ checker)</td></tr>
+<tr><td>POST</td><td>/api/v1/customers/{customer_id}/reject</td><td>customers.py:199</td><td>kyc_review</td><td>KYC_REJECTED</td></tr>
+<tr><td>GET</td><td>/api/v1/sanctions/lists</td><td>sanctions.py:26</td><td>sanctions_read</td><td>Loaded UN/OFAC lists and provenance</td></tr>
+<tr><td>POST</td><td>/api/v1/sanctions/refresh</td><td>sanctions.py:36</td><td>sanctions_refresh</td><td>Download lists and re-screen open customers</td></tr>
+<tr><td>GET</td><td>/api/v1/console/overview</td><td>console.py:59</td><td>audit_read</td><td>Console dashboard aggregate</td></tr>
+<tr><td>GET</td><td>/api/v1/console/health</td><td>console.py:136</td><td>audit_read</td><td>Dependency health (DB, Redis, OPA, Keycloak, LLM)</td></tr>
+<tr><td>GET</td><td>/api/v1/console/mcp</td><td>console.py:220</td><td>audit_read</td><td>MCP activity</td></tr>
+<tr><td>GET</td><td>/api/v1/console/telemetry</td><td>console.py:262</td><td>audit_read</td><td>Measured host and process figures from /proc</td></tr>
+</table>
+
+<h2 id="appx-b-ans-api">Appendix B: ANS service routes</h2>
+<p class="small">The ANS is a separate FastAPI process on :8100. Its read routes are public, it has no rate limiting, and it is not covered by the route-security inventory test.</p>
+<table class="fixed dense api" data-caption="ANS routes (backend/app/ans/service.py)">
+<colgroup><col style="width:6%"><col style="width:28%"><col style="width:14%"><col style="width:26%"><col></colgroup>
+<tr><th>M</th><th>Path</th><th>file:line</th><th>Auth</th><th>Purpose / codes</th></tr>
+<tr><td>POST</td><td>/api/v1/ans/register</td><td>service.py:123</td><td><b>signed registration proof</b> in body (Ed25519 over the payload incl. endpoint and capabilities; nonce partial-UQ)</td><td>201 accepted / 403 with failing check</td></tr>
+<tr><td>POST</td><td>/api/v1/ans/heartbeat</td><td>service.py:136</td><td>ControlPlaneGuard ans_heartbeat</td><td>Liveness; 400 on endpoint change</td></tr>
+<tr><td>POST</td><td>/api/v1/ans/discover</td><td>service.py:162</td><td><b>public</b></td><td>Capability discovery, ranked with reasons</td></tr>
+<tr><td>GET</td><td>/api/v1/ans/resolve/{did}</td><td>service.py:171</td><td><b>public</b></td><td>Endpoint, status, capabilities, DID doc</td></tr>
+<tr><td>GET</td><td>/api/v1/ans/agents</td><td>service.py:176</td><td><b>public</b></td><td>Registry list</td></tr>
+<tr><td>GET</td><td>/api/v1/ans/capabilities</td><td>service.py:188</td><td><b>public</b></td><td>Capability catalogue</td></tr>
+<tr><td>GET</td><td>/api/v1/ans/agents/{did}/health</td><td>service.py:194</td><td><b>public</b></td><td>Probe agent endpoint now (outbound request)</td></tr>
+<tr><td>POST</td><td>/api/v1/ans/unregister/{did}</td><td>service.py:200</td><td>ans_deregister</td><td>Deregister</td></tr>
+<tr><td>GET</td><td>/api/v1/ans/discovery/{request_id}</td><td>service.py:219</td><td><b>public</b></td><td>Past query with reasons</td></tr>
+<tr><td>POST</td><td>/api/v1/ans/sweep</td><td>service.py:229</td><td>ans_sweep</td><td>Liveness sweep</td></tr>
+<tr><td>GET</td><td>/health</td><td>service.py:322</td><td>public</td><td>Registry stats and config</td></tr>
+<tr><td>GET</td><td>/ready</td><td>service.py:347</td><td>public</td><td>Readiness</td></tr>
+</table>
+
+<h2 id="appx-c-agent-api">Appendix C: Agent process routes</h2>
+<p>Each agent runs <code>python -m app.agents.service</code> and serves the same 15 routes (<code>backend/app/agents/service.py</code>):</p>
+<ul>
+<li>GET <code>/health</code>, <code>/ready</code>, <code>/identity</code>, <code>/did-document</code>, <code>/credentials</code>, <code>/ans</code>, <code>/events/stream</code></li>
+<li>POST <code>/task</code>, <code>/sign</code>, <code>/verify</code>, <code>/present</code>, <code>/coordinate</code>, <code>/work</code>, <code>/a2a/send</code>, <code>/a2a/inbound</code></li>
+</ul>
+<p>Only <code>/work</code> authenticates its caller (with a signed peer instruction). The default bind address is <code>0.0.0.0</code> (Chapter 10).</p>
+
+<h2 id="appx-d-columns">Appendix D: Database column inventory</h2>
+<p class="small">Notation: <code>+TS</code> = <code>created_at</code>/<code>updated_at</code> TIMESTAMPTZ; PK, FK→table.col, UQ (unique), IX (indexed), NN (not null). JSON columns are JSONB on PostgreSQL. Enums are VARCHAR(32) with CHECK constraints. Source: <code>backend/app/db/models/*.py</code> and <code>backend/alembic/versions/*.py</code>.</p>
+<h3 class="notoc">Identity</h3>
+<pre class="cols">agents  +TS
+  id UUID PK | slug VARCHAR(64) NN UQ | did VARCHAR(255) NN UQ IX | name VARCHAR(128) NN
+  agent_type VARCHAR(32)/enum{COORDINATOR,KYC,RISK,FRAUD,DECISION,HELPER,DOCUMENT_VERIFICATION} NN
+  purpose TEXT | controller_did VARCHAR(255) NN | owner VARCHAR(128)
+  status VARCHAR(32)/enum{PROVISIONING,ACTIVE,SUSPENDED,TERMINATED} NN IX default PROVISIONING
+  endpoint VARCHAR(512) | capabilities JSONB NN | agent_metadata JSONB NN
+  parent_agent_id UUID FK→agents.id ON DELETE SET NULL, IX
+  expires_at TIMESTAMPTZ | terminated_at TIMESTAMPTZ | last_activity_at TIMESTAMPTZ
+agent_keys  +TS        IX(agent_id,status)
+  id UUID PK | agent_id UUID NN FK→agents.id CASCADE | kid VARCHAR(320) NN UQ
+  algorithm VARCHAR(32) NN default Ed25519 | public_key_multibase VARCHAR(128) NN | public_key_b64 VARCHAR(128) NN
+  keystore_backend VARCHAR(32) NN | keystore_ref VARCHAR(512) NN (locator, not a secret)
+  status VARCHAR(32)/enum{ACTIVE,ROTATED,REVOKED} NN | rotated_at TIMESTAMPTZ
+did_documents  +TS
+  id UUID PK | agent_id UUID NN UQ FK→agents.id CASCADE (1:1) | did VARCHAR(255) NN UQ IX
+  document JSONB NN | version INTEGER NN default 1
+agent_relationships  +TS   UQ(parent_agent_id,child_agent_id,relationship_type)=uq_agent_relationship
+  id UUID PK | parent_agent_id UUID NN IX FK→agents.id CASCADE | child_agent_id UUID NN IX FK→agents.id CASCADE
+  relationship_type VARCHAR(32) NN default DELEGATES | expires_at TIMESTAMPTZ</pre>
+<h3 class="notoc">Credentials</h3>
+<pre class="cols">issuer_identities  +TS
+  id UUID PK | slug VARCHAR(64) NN UQ | did VARCHAR(255) NN UQ IX | name VARCHAR(128) NN | kid VARCHAR(320) NN UQ
+  algorithm VARCHAR(32) NN | public_key_multibase VARCHAR(128) NN | public_key_b64 VARCHAR(128) NN
+  keystore_backend VARCHAR(32) NN | keystore_ref VARCHAR(512) NN | did_document JSONB NN
+  status VARCHAR(32)/enum{ACTIVE,RETIRED} NN
+credentials  +TS     IX(subject_did,credential_type), IX(issuer_did)
+  id UUID PK | credential_id VARCHAR(128) NN UQ IX | issuer_did VARCHAR(255) NN | subject_did VARCHAR(255) NN IX
+  credential_type VARCHAR(64) NN | claims JSONB NN | document JSONB NN (full signed VC) | proof JSONB NN (signature)
+  issued_at TIMESTAMPTZ NN | expires_at TIMESTAMPTZ NN IX
+credential_status
+  credential_id VARCHAR(128) PK FK→credentials.credential_id CASCADE (1:1)
+  status VARCHAR(32)/enum{ACTIVE,REVOKED,EXPIRED} NN IX | revoked_at TIMESTAMPTZ | revocation_reason VARCHAR(256) | updated_at TIMESTAMPTZ NN
+credential_presentations
+  id UUID PK | presentation_id VARCHAR(128) NN UQ | holder_did VARCHAR(255) NN IX | credential_ids JSONB NN
+  challenge VARCHAR(128) | domain VARCHAR(255) | document JSONB NN (signed VP) | created_at TIMESTAMPTZ NN
+credential_verification_events      IX(credential_id,occurred_at)
+  id UUID PK | occurred_at TIMESTAMPTZ NN IX | credential_id VARCHAR(128) IX | presentation_id VARCHAR(128) IX
+  issuer_did VARCHAR(255) | subject_did VARCHAR(255) IX | credential_type VARCHAR(64) | verifier VARCHAR(128)
+  request_id VARCHAR(128) | valid BOOLEAN NN | reason VARCHAR(64) NN | detail TEXT | checks JSONB NN
+presentation_challenges  +TS   IX(expires_at,consumed_at)
+  id UUID PK | challenge VARCHAR(128) NN UQ IX | domain VARCHAR(128) IX | issued_at TIMESTAMPTZ NN
+  expires_at TIMESTAMPTZ NN | consumed_at TIMESTAMPTZ | consumed_by VARCHAR(255) | presentation_id VARCHAR(128)</pre>
+<h3 class="notoc">ANS</h3>
+<pre class="cols">ans_agents  +TS      IX(status,organization_did), IX(last_seen)
+  id UUID PK | did VARCHAR(255) NN UQ IX | name VARCHAR(128) NN | agent_type VARCHAR(32) | endpoint VARCHAR(512) NN
+  organization_did VARCHAR(255) IX
+  status VARCHAR(32)/enum{STARTING,ACTIVE,BUSY,DEGRADED,STALE,OFFLINE,DRAINING,REVOKED,TERMINATED} NN IX
+  purpose TEXT | last_seen TIMESTAMPTZ | registered_at TIMESTAMPTZ NN | active_tasks INTEGER NN
+  health_latency_ms FLOAT | last_health_ok BOOLEAN | last_health_at TIMESTAMPTZ | trust_score INTEGER | agent_metadata JSONB NN
+ans_capabilities     UQ(agent_did,capability), IX(capability)
+  id UUID PK | agent_did VARCHAR(255) NN IX FK→ans_agents.did CASCADE | capability VARCHAR(96) NN | created_at TIMESTAMPTZ NN
+ans_agent_credentials    UQ(agent_did,credential_id), IX(credential_type)
+  id UUID PK | agent_did VARCHAR(255) NN IX FK→ans_agents.did CASCADE | credential_id VARCHAR(128) NN
+  credential_type VARCHAR(64) NN | status VARCHAR(32) NN | expires_at TIMESTAMPTZ | indexed_at TIMESTAMPTZ NN
+ans_heartbeats       IX(agent_did,occurred_at)
+  id UUID PK | agent_did VARCHAR(255) NN IX | occurred_at TIMESTAMPTZ NN | status VARCHAR(32) NN
+  endpoint VARCHAR(512) | active_tasks INTEGER | latency_ms FLOAT
+ans_registration_proofs   PARTIAL UQ(agent_did,nonce) WHERE accepted = uq_ans_registration_nonce; IX(agent_did,created_at)
+  id UUID PK | agent_did VARCHAR(255) NN IX | nonce VARCHAR(128) NN | payload JSONB NN | signature VARCHAR(256) NN
+  verification_method VARCHAR(320) | accepted BOOLEAN NN | reason VARCHAR(64) NN | detail TEXT | source_ip VARCHAR(64)
+  created_at TIMESTAMPTZ NN
+ans_discovery_requests    IX(created_at)
+  id UUID PK | request_id VARCHAR(64) NN UQ IX | requester_did VARCHAR(255) IX | query JSONB NN
+  candidate_count INTEGER NN | matched_count INTEGER NN | selected_did VARCHAR(255) | reason VARCHAR(64) NN
+  latency_ms FLOAT NN | created_at TIMESTAMPTZ NN
+ans_discovery_results
+  id UUID PK | request_id VARCHAR(64) NN IX FK→ans_discovery_requests.request_id CASCADE | candidate_did VARCHAR(255) NN
+  matched BOOLEAN NN | rank INTEGER | score FLOAT | reasons JSONB NN | reason_code VARCHAR(64) NN</pre>
+<h3 class="notoc">Authorization / Control Plane</h3>
+<pre class="cols">policies  +TS        IX(status)
+  id UUID PK | policy_id VARCHAR(128) NN UQ IX | version VARCHAR(32) NN | module_id VARCHAR(128) NN
+  description TEXT | purpose TEXT | scope VARCHAR(256) | owner VARCHAR(128)
+  status VARCHAR(32)/enum{ACTIVE,INACTIVE} NN | source_path VARCHAR(512) NN | source_sha256 VARCHAR(64) NN | loaded_at TIMESTAMPTZ
+authorization_decisions   IX(subject_did,decided_at), IX(decision,decided_at), IX(policy_id)
+  id UUID PK | request_id VARCHAR(128) NN IX | subject_did VARCHAR(255) NN | subject_type VARCHAR(32) NN default agent
+  action VARCHAR(64) NN | resource_type VARCHAR(64) NN | resource_id VARCHAR(128) | purpose VARCHAR(64) NN
+  decision VARCHAR(32) NN | reason VARCHAR(64) NN | policy_id VARCHAR(128) | policy_version VARCHAR(32)
+  latency_ms FLOAT NN | stages JSONB NN | context_snapshot JSONB NN | decided_at TIMESTAMPTZ NN IX
+control_plane_principals  +TS
+  id UUID PK | slug VARCHAR(64) NN UQ | did VARCHAR(255) NN UQ IX | name VARCHAR(255) NN | kid VARCHAR(320) NN
+  algorithm VARCHAR(32) NN | public_key_multibase VARCHAR(128) NN | public_key_b64 VARCHAR(128) NN
+  keystore_backend VARCHAR(32) NN | keystore_ref VARCHAR(512) NN | did_document JSONB NN | roles JSONB NN
+  status VARCHAR(32)/enum{ACTIVE,SUSPENDED} NN
+control_plane_proofs   PARTIAL UQ(principal_did,nonce) WHERE accepted = uq_control_plane_nonce; IX(principal_did,created_at); IX(accepted,created_at)
+  id UUID PK | principal_did VARCHAR(255) NN IX | principal_type VARCHAR(32) NN | method VARCHAR(8) NN | path VARCHAR(512) NN
+  operation VARCHAR(64) NN | target VARCHAR(255) | nonce VARCHAR(128) NN | body_sha256 VARCHAR(64) NN | timestamp VARCHAR(64) NN
+  signature VARCHAR(256) NN | verification_method VARCHAR(320) | accepted BOOLEAN NN | stage VARCHAR(32) NN
+  reason VARCHAR(64) NN | detail TEXT | source_ip VARCHAR(64) | latency_ms FLOAT | created_at TIMESTAMPTZ NN</pre>
+<h3 class="notoc">Humans / HITL</h3>
+<pre class="cols">human_principals  +TS     UQ(issuer,subject)=uq_human_issuer_subject
+  id UUID PK | subject VARCHAR(255) NN IX | issuer VARCHAR(512) NN | provider VARCHAR(64) NN
+  username VARCHAR(255) [PII] | display_name VARCHAR(255) [PII] | email VARCHAR(255) [PII] | last_seen_roles JSONB NN
+  status VARCHAR(32)/enum{ACTIVE,SUSPENDED} NN | first_seen_at TIMESTAMPTZ NN | last_seen_at TIMESTAMPTZ NN | authentications INTEGER NN
+approval_requests  +TS    IX(status,expires_at), IX(request_id), IX(agent_did,created_at), UQ(nonce)=uq_approval_nonce
+  id UUID PK | approval_id VARCHAR(64) NN UQ IX | request_id VARCHAR(128) NN | agent_did VARCHAR(255) NN
+  action VARCHAR(64) NN | resource_type VARCHAR(64) NN | resource_id VARCHAR(128) | purpose VARCHAR(64) NN
+  binding_sha256 VARCHAR(64) NN | binding JSONB NN (5.5) | presentation JSONB NN | context JSONB NN | reason TEXT
+  required_approvals INTEGER NN default 1 (5.5)
+  status VARCHAR(32)/enum{PENDING,APPROVED,REJECTED,EXPIRED,CANCELLED,CONSUMED} NN IX
+  requested_at TIMESTAMPTZ NN | request_expires_at TIMESTAMPTZ NN | decided_at | expires_at | consumed_at | first_viewed_at (TIMESTAMPTZ)
+  consumed_by_request VARCHAR(128) | approver_subject VARCHAR(255) | approver_issuer VARCHAR(512) | approver_username VARCHAR(255) [PII]
+  approver_roles JSONB NN | decision VARCHAR(32)/enum{APPROVED,REJECTED} | nonce VARCHAR(128) NN | domain VARCHAR(128) NN
+  artifact JSONB (signed approval artifact) | artifact_signed_by VARCHAR(255) | session_id VARCHAR(128) | decision_latency_ms FLOAT
+approval_signoffs  +TS    UQ(approval_id,approver_issuer,approver_subject)=uq_approval_signoff_person (TWO-PERSON RULE); UQ(approval_id,sequence); IX(approval_id)
+  id UUID PK | approval_id VARCHAR(64) NN FK→approval_requests.approval_id CASCADE | sequence INTEGER NN
+  approver_subject VARCHAR(255) NN | approver_issuer VARCHAR(512) NN | approver_username VARCHAR(255) | approver_provider VARCHAR(64)
+  approver_roles JSONB NN | decision VARCHAR(32)/enum NN | decided_at TIMESTAMPTZ NN | note TEXT | decision_latency_ms FLOAT
+approval_authority_keys  +TS   UQ(did,generation); IX(did,status)
+  id UUID PK | did VARCHAR(255) NN IX | kid VARCHAR(255) NN UQ IX | generation INTEGER NN | algorithm VARCHAR(32) NN
+  public_key_multibase VARCHAR(128) NN | public_key_b64 VARCHAR(128) NN | keystore_backend VARCHAR(64) NN | keystore_ref VARCHAR(512) NN
+  status VARCHAR(32)/enum{ACTIVE,RETIRED,REVOKED} NN IX | not_before TIMESTAMPTZ NN | retired_at | revoked_at TIMESTAMPTZ | reason TEXT</pre>
+<h3 class="notoc">JIT</h3>
+<pre class="cols">jit_grants  +TS   UQ(nonce); CHECK uses&lt;=max_uses (ck_jit_uses_within_max); CHECK max_uses&gt;=1; IX(agent_did,status); IX(status,expires_at); IX(issuing_request_id); IX(approval_id)
+  id UUID PK | grant_id VARCHAR(64) NN UQ IX | agent_did VARCHAR(255) NN | action VARCHAR(64) NN | resource_type VARCHAR(64) NN
+  resource_ids JSONB NN | purpose VARCHAR(64) NN | constraints JSONB NN | binding_sha256 VARCHAR(64) NN | binding JSONB NN
+  justification JSONB NN | presentation JSONB NN | issued_at | not_before TIMESTAMPTZ NN | expires_at TIMESTAMPTZ NN IX
+  max_uses INTEGER NN default 1 | uses INTEGER NN default 0 | status VARCHAR(32)/enum{ACTIVE,EXPIRED,EXHAUSTED,REVOKED} NN IX
+  revoked_at TIMESTAMPTZ | revoked_by VARCHAR(255) | revocation_reason TEXT | exhausted_at | expired_at TIMESTAMPTZ
+  issuing_request_id VARCHAR(128) NN | approval_id VARCHAR(64) | nonce VARCHAR(128) NN | domain VARCHAR(128) NN
+  artifact JSONB (signed mandate) | signed_by_kid VARCHAR(255) | issuer_did VARCHAR(255) NN | session_id VARCHAR(128)
+jit_grant_uses  +TS   UQ(grant_id,sequence); UQ(grant_id,request_id); IX(grant_id,used_at)
+  id UUID PK | grant_id VARCHAR(64) NN IX FK→jit_grants.grant_id CASCADE | sequence INTEGER NN | request_id VARCHAR(128) NN
+  resource_id VARCHAR(128) | action VARCHAR(64) | decision VARCHAR(32) | used_at TIMESTAMPTZ NN
+jit_authority_keys  +TS   UQ(did,generation); IX(did,status)
+  (same shape as approval_authority_keys) id UUID PK | did IX | kid UQ IX | generation | algorithm | public_key_multibase | public_key_b64
+  keystore_backend | keystore_ref | status enum{ACTIVE,RETIRED,REVOKED} IX | not_before | retired_at | revoked_at | reason</pre>
+<h3 class="notoc">A2A</h3>
+<pre class="cols">a2a_transactions  +TS
+  UQ(sender_did,transaction_id)=uq_a2a_transaction_sender_id (EXACTLY-ONCE)
+  PARTIAL UQ(sender_did,nonce) WHERE signature_verified = uq_a2a_transaction_nonce
+  CHECK amount_inr/server_amount_inr/executed_amount_inr = abs(...) (non-negative); CHECK (amount_inr IS NULL)=(currency IS NULL)
+  IX(receiver_did,received_at), IX(sender_did,received_at), IX(status,expires_at), IX(authorization_request_id), IX(approval_id), IX(correlation_id)
+  id UUID PK | transaction_id VARCHAR(128) NN IX | sender_did VARCHAR(255) NN | receiver_did VARCHAR(255) NN | submitted_by VARCHAR(255) NN
+  protocol VARCHAR(32) NN | protocol_version VARCHAR(16) NN | action VARCHAR(64) NN | resource_type VARCHAR(64) NN | resource_id VARCHAR(128)
+  purpose VARCHAR(64) NN | amount_inr BIGINT | currency VARCHAR(3) | server_amount_inr BIGINT | authorized_amount_inr BIGINT
+  executed_amount_inr BIGINT | amount_reconciled BOOLEAN NN | payload_sha256 VARCHAR(64) NN | binding_sha256 VARCHAR(64) NN
+  nonce VARCHAR(128) NN | domain VARCHAR(128) NN | key_id VARCHAR(320) | signature VARCHAR(256) NN | signature_verified BOOLEAN NN
+  envelope JSONB NN | response_envelope JSONB | issued_at TIMESTAMPTZ NN | expires_at TIMESTAMPTZ NN IX | received_at TIMESTAMPTZ NN
+  status VARCHAR(32)/enum{RECEIVED,VERIFIED,PENDING_APPROVAL,AUTHORIZED,EXECUTING,EXECUTED,DENIED,REJECTED,FAILED,EXPIRED} NN IX
+  reason VARCHAR(64) | detail TEXT | decision VARCHAR(32) | decision_reason VARCHAR(64) | policy_id VARCHAR(128) | policy_version VARCHAR(32)
+  authorization_request_id VARCHAR(128) NN | approval_id VARCHAR(64) | jit_grant_id VARCHAR(64) | required_approvals INTEGER
+  execution_result JSONB | result_sha256 VARCHAR(64) | executing_at | executed_at | denied_at | failed_at | expired_at TIMESTAMPTZ
+  correlation_id VARCHAR(128) | session_id VARCHAR(128) | latency_ms FLOAT
+a2a_transaction_attempts   IX(claimed_sender_did,created_at), IX(accepted,created_at), IX(submitted_by,created_at), IX(claimed_transaction_id)
+  id UUID PK | claimed_transaction_id VARCHAR(128) | claimed_sender_did VARCHAR(255) | claimed_receiver_did VARCHAR(255)
+  submitted_by VARCHAR(255) NN | payload_sha256 VARCHAR(64) | nonce VARCHAR(128) | key_id VARCHAR(320) | signature VARCHAR(256)
+  accepted BOOLEAN NN | stage VARCHAR(32) NN | reason VARCHAR(64) NN | detail TEXT | source_ip VARCHAR(64) | latency_ms FLOAT | created_at TIMESTAMPTZ NN</pre>
+<h3 class="notoc">MCP</h3>
+<pre class="cols">mcp_sessions  +TS    IX(agent_did,status)
+  id UUID PK | session_id VARCHAR(128) NN UQ IX | agent_did VARCHAR(255) NN IX | protocol_version VARCHAR(32) NN
+  client_name VARCHAR(128) | client_version VARCHAR(64) | client_capabilities JSONB NN | token_jti VARCHAR(128) IX
+  token_expires_at TIMESTAMPTZ | status VARCHAR(32)/enum{ACTIVE,TERMINATED,EXPIRED,REVOKED} NN IX | initialized BOOLEAN NN
+  origin VARCHAR(512) | source_ip VARCHAR(64) | last_activity_at | terminated_at TIMESTAMPTZ | termination_reason VARCHAR(64)
+mcp_invocations  +TS   UQ(session_id,request_id)=uq_mcp_invocation_request (DEDUP); IX(agent_did,status); IX(tool_name,status)
+  id UUID PK | session_pk UUID NN IX FK→mcp_sessions.id CASCADE | session_id VARCHAR(128) NN IX | agent_did VARCHAR(255) NN IX
+  request_id VARCHAR(128) NN | tool_name VARCHAR(128) NN IX | action VARCHAR(64) | resource_type VARCHAR(64) | resource_id VARCHAR(128)
+  claimed_purpose VARCHAR(64) | claimed_arguments JSONB NN | authorized_arguments JSONB | executed_arguments JSONB | arguments_reconciled BOOLEAN NN
+  status VARCHAR(32)/enum{RECEIVED,PENDING_APPROVAL,EXECUTED,DENIED,REJECTED,FAILED} NN IX | reason VARCHAR(64) | detail TEXT
+  decision VARCHAR(32) | decision_reason VARCHAR(64) | policy_id VARCHAR(64) | policy_version VARCHAR(32)
+  authorization_request_id VARCHAR(128) IX | approval_id VARCHAR(128) IX | jit_grant_id VARCHAR(128) IX | required_approvals INTEGER
+  result_sha256 VARCHAR(64) | result JSONB | protocol_version VARCHAR(32) | received_at | decided_at | executed_at TIMESTAMPTZ | latency_ms FLOAT</pre>
+<h3 class="notoc">Sessions / Trust / Incidents</h3>
+<pre class="cols">agent_session_states  +TS
+  id UUID PK | agent_did VARCHAR(255) NN UQ IX
+  state VARCHAR(48)/enum{ACTIVE,REDUCED_TRUST,TERMINATED_IMMEDIATE_SECURITY_LOCKOUT} NN | reason VARCHAR(512) | incident_id VARCHAR(64)
+  version INTEGER NN | changed_by VARCHAR(255) | changed_at TIMESTAMPTZ
+trust_signals  +TS    IX(agent_did,expires_at)
+  id UUID PK | agent_did VARCHAR(255) NN | signal_type VARCHAR(64) NN | weight INTEGER NN | alert_id VARCHAR(64) IX
+  detail VARCHAR(512) | observed_at TIMESTAMPTZ NN | expires_at TIMESTAMPTZ NN
+agent_trust  +TS
+  id UUID PK | agent_did VARCHAR(255) NN UQ IX | score INTEGER NN | level VARCHAR(32)/enum{TRUSTED,REDUCED,UNTRUSTED} NN
+  active_signals INTEGER NN | computed_at TIMESTAMPTZ NN
+security_alerts  +TS   IX(agent_did,created_at)
+  id UUID PK | alert_id VARCHAR(64) NN UQ | agent_did VARCHAR(255) | rule VARCHAR(64) NN IX
+  severity VARCHAR(32)/enum{LOW,MEDIUM,HIGH,CRITICAL} NN | status VARCHAR(32)/enum{OPEN,CONTAINED,RESOLVED} NN
+  summary VARCHAR(512) NN | dedup_key VARCHAR(255) NN UQ | attributed BOOLEAN NN | evidence JSONB NN
+security_incidents  +TS
+  id UUID PK | incident_id VARCHAR(64) NN UQ | agent_did VARCHAR(255) NN IX | status VARCHAR(32)/enum{CONTAINED,REINSTATED} NN
+  trigger VARCHAR(32)/enum{MANUAL,AUTOMATED} NN | alert_id VARCHAR(64) | opened_by VARCHAR(255) NN | justification TEXT NN
+  containment JSONB NN | contained_at TIMESTAMPTZ NN | containment_ms FLOAT | reinstated_by VARCHAR(255) | reinstated_at TIMESTAMPTZ | review TEXT
+detector_cursors
+  name VARCHAR(64) PK | last_seq BIGINT NN | updated_at TIMESTAMPTZ</pre>
+<h3 class="notoc">Audit</h3>
+<pre class="cols">audit_events      IX(event_type,occurred_at), IX(agent_did,occurred_at)
+  id UUID PK | seq BIGINT IDENTITY NN UQ IX (added in phase3 migration) | occurred_at TIMESTAMPTZ NN IX server_default now()
+  event_type VARCHAR(64) NN | agent_did VARCHAR(255) | session_id VARCHAR(128) IX | request_id VARCHAR(128) IX
+  resource VARCHAR(128) | action VARCHAR(64) | decision VARCHAR(32) | reason VARCHAR(512) | event_metadata JSONB NN
+  integrity_mac VARCHAR(64) (HMAC-SHA256, nullable for legacy rows; Phase 12)
+audit_chain
+  chain_index BIGINT PK (no autoincrement; 0 = GENESIS) | kind VARCHAR(16) NN | event_id UUID UQ | event_seq BIGINT UQ
+  content_hash VARCHAR(64) NN | prev_hash VARCHAR(64) NN | entry_hash VARCHAR(64) NN UQ | sealed_at TIMESTAMPTZ NN | detail JSONB NN
+  (event_id/event_seq reference audit_events logically; there is NO FK)
+audit_checkpoints
+  id UUID PK | chain_index BIGINT NN IX | entry_hash VARCHAR(64) NN | signed_at TIMESTAMPTZ NN | kid VARCHAR(320) NN
+  public_key_b64 VARCHAR(128) NN | signature_b64 TEXT NN (Ed25519)</pre>
+<h3 class="notoc">Banking / Loan</h3>
+<pre class="cols">loan_applications
+  application_id VARCHAR(32) PK | customer_id VARCHAR(64) NN IX (NOT an FK to customers; width differs from customers.customer_id VARCHAR(32))
+  applicant_name VARCHAR(128) NN [PII] | amount_inr BIGINT NN | term_months INTEGER NN | product VARCHAR(48) NN
+  declared_monthly_income_inr BIGINT NN [PII] | status VARCHAR(32) NN | risk_band VARCHAR(32) NN default UNASSESSED
+  submitted_by VARCHAR(255) NN | submitted_at TIMESTAMPTZ NN | decision_note TEXT | decided_at TIMESTAMPTZ | decided_by_request VARCHAR(128)
+loan_documents     UQ(application_id,doc_type,sha256)
+  id UUID PK | application_id VARCHAR(32) NN IX FK→loan_applications.application_id CASCADE | doc_type VARCHAR(32) NN
+  sha256 VARCHAR(64) NN | stored_at TIMESTAMPTZ NN
+loan_workflows     UQ(submitted_by,idempotency_key)=uq_loan_workflows_officer_idempotency; IX(status,updated_at)
+  workflow_id VARCHAR(32) PK | application_id VARCHAR(32) NN UQ FK→loan_applications.application_id (no ON DELETE)
+  status VARCHAR(32) NN | submitted_by VARCHAR(255) NN | submitted_at | updated_at TIMESTAMPTZ NN | completed_at TIMESTAMPTZ
+  coordinator VARCHAR(255) | lease_token VARCHAR(64) | lease_expires_at TIMESTAMPTZ | last_lease_token VARCHAR(64) | resuming BOOLEAN NN
+  attempts INTEGER NN | version INTEGER NN (optimistic) | steps JSONB NN | decision JSONB | approval JSONB | customer_message TEXT NN
+  idempotency_key VARCHAR(128) | request_digest VARCHAR(64)
+loan_workflow_transitions
+  id BIGINT IDENTITY PK | workflow_id VARCHAR(32) NN IX FK→loan_workflows.workflow_id CASCADE | from_status VARCHAR(32)
+  to_status VARCHAR(32) NN | actor VARCHAR(255) | reason VARCHAR(512) | request_id VARCHAR(128) IX | occurred_at TIMESTAMPTZ NN | detail JSONB NN</pre>
+<h3 class="notoc">KYC / Sanctions</h3>
+<pre class="cols">customers     CHECK kyc_status IN (PENDING_KYC,KYC_VERIFIED,KYC_REJECTED)
+              CHECK verified_requires_checker: KYC_VERIFIED ⇒ verified_monthly_income_inr NOT NULL AND kyc_decided_by NOT NULL AND kyc_decided_by &lt;&gt; created_by (maker-checker in DB)
+  customer_id VARCHAR(32) PK | full_name VARCHAR(128) NN [PII] | name_normalised VARCHAR(128) NN | date_of_birth DATE NN [PII]
+  pan VARCHAR(10) NN UQ [PII, PLAINTEXT] | aadhaar_hmac VARCHAR(64) NN UQ [keyed HMAC-SHA256; key = HKDF(KEYSTORE_MASTER_KEY, info &quot;precision/aadhaar-hmac/v1&quot;)]
+  aadhaar_last4 VARCHAR(4) NN [PII] | phone VARCHAR(16) NN IX [PII] | email VARCHAR(254) NN IX [PII]
+  address_line VARCHAR(256) NN | city VARCHAR(64) NN | state VARCHAR(64) NN | pincode VARCHAR(6) NN [PII]
+  kyc_status VARCHAR(16) NN | verified_monthly_income_inr BIGINT | created_by VARCHAR(255) NN | created_at TIMESTAMPTZ NN
+  kyc_decided_by VARCHAR(255) | kyc_decided_at TIMESTAMPTZ | version INTEGER NN
+kyc_documents     IX(sha256); CHECK reviewer_is_not_uploader: reviewed_by IS NULL OR reviewed_by &lt;&gt; uploaded_by
+  id UUID PK | customer_id VARCHAR(32) NN IX FK→customers.customer_id CASCADE | doc_type VARCHAR(32) NN | filename VARCHAR(128) NN
+  media_type VARCHAR(32) NN | size_bytes INTEGER NN | sha256 VARCHAR(64) NN | content BYTEA NN [PII: raw ID documents in the DB]
+  uploaded_by VARCHAR(255) NN | uploaded_at TIMESTAMPTZ NN | review_status VARCHAR(16) NN | reviewed_by VARCHAR(255)
+  reviewed_at TIMESTAMPTZ | review_note VARCHAR(512) | opened_by JSONB NN (who opened the document)
+kyc_reviews
+  id BIGINT IDENTITY PK | customer_id VARCHAR(32) NN IX FK→customers.customer_id CASCADE | action VARCHAR(32) NN | actor VARCHAR(255) NN
+  note VARCHAR(512) | detail JSONB NN | request_id VARCHAR(128) | occurred_at TIMESTAMPTZ NN server_default now()
+sanctions_lists   PARTIAL UQ(source) WHERE status=&#x27;ACTIVE&#x27; = uq_sanctions_lists_active_source
+  id UUID PK | source VARCHAR(16) NN | url VARCHAR(512) NN | published VARCHAR(64) NN | sha256 VARCHAR(64) NN | size_bytes INTEGER NN
+  record_count INTEGER NN | individual_count INTEGER NN | fetched_at TIMESTAMPTZ NN | fetched_by VARCHAR(255) NN | status VARCHAR(16) NN IX
+sanctions_entries
+  id BIGINT IDENTITY PK | list_id UUID NN IX FK→sanctions_lists.id CASCADE | source_uid VARCHAR(32) NN | reference VARCHAR(64)
+  entry_type VARCHAR(16) NN | primary_name VARCHAR(512) NN | names JSONB NN | dates_of_birth JSONB NN | programs JSONB NN | nationalities JSONB NN
+sanctions_screenings   CHECK result IN (CLEAR,POTENTIAL_MATCH,UNAVAILABLE); CHECK disposition IS NULL OR result=&#x27;POTENTIAL_MATCH&#x27;
+  id UUID PK | customer_id VARCHAR(32) NN IX FK→customers.customer_id CASCADE | screened_at TIMESTAMPTZ NN | screened_by VARCHAR(255) NN
+  name_screened VARCHAR(128) NN | lists JSONB NN | result VARCHAR(16) NN | matches JSONB NN | disposition VARCHAR(16)
+  disposed_by VARCHAR(255) | disposed_at TIMESTAMPTZ | disposition_note VARCHAR(512) | threshold TEXT NN</pre>
+</section>

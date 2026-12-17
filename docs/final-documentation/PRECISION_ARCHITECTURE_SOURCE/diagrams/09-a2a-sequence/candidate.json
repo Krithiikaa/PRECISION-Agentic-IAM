@@ -1,0 +1,430 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Secure A2A payment transaction",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/09-a2a-sequence/09-a2a-sequence.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "legend": {
+      "entries": {
+        "default": {
+          "label": "Call"
+        },
+        "emphasis": {
+          "label": "Main path / state change"
+        },
+        "security": {
+          "label": "Policy decision or refusal"
+        },
+        "dashed": {
+          "label": "Only when policy escalates"
+        },
+        "return": {
+          "label": "Reply"
+        }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "sender",
+      "type": "backend",
+      "label": "Sender agent",
+      "sublabel": "e.g. risk-001",
+      "explanation": "The sender's runtime route POST /a2a/send resolves the receiver's endpoint through ANS (refusing an endpoint not published in the receiver's DID Document), then builds and signs the envelope with its own Ed25519 key, proofPurpose a2aTransaction. Signed fields: protocol agentic-iam-a2a v1.0, transactionId, senderDid, receiverDid, issuanceDate, expirationDate, transaction {action, resourceType, resourceId, purpose, amountInr (whole INR), currency, payload, payloadSha256, bindingHash}, offered {credentialIds, approvalId, jitGrantId} (claims only), correlationId, nonce and domain agentic-iam-a2a. The phase 7 gate uses risk-001 as sender.",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 710,
+          "end_line": 800,
+          "label": "POST /a2a/send"
+        },
+        {
+          "path": "backend/app/protocols/a2a/envelope.py",
+          "line": 272,
+          "end_line": 357,
+          "label": "envelope fields"
+        },
+        {
+          "path": "backend/app/protocols/a2a/client.py",
+          "line": 27,
+          "end_line": 84,
+          "label": "build_signed_transaction"
+        }
+      ]
+    },
+    {
+      "id": "receiver",
+      "type": "backend",
+      "label": "payments-001",
+      "sublabel": "receiver runtime",
+      "explanation": "POST /a2a/inbound on the receiving agent. It decides nothing (no PIP, PDP or database). It relays the envelope UNCHANGED to the IAM plane with a control-plane proof signed by its own key, which is how it proves it is the addressee. When the IAM answer comes back it signs an a2aResponse with its own key and returns it to the sender. The signed response lives only in this HTTP reply: the a2a_transactions.response_envelope column is never written.",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 806,
+          "end_line": 871,
+          "label": "POST /a2a/inbound relay"
+        }
+      ]
+    },
+    {
+      "id": "iam",
+      "type": "security",
+      "label": "IAM API · AEM",
+      "sublabel": "guard → enforce_a2a",
+      "explanation": "POST /api/v1/a2a/transactions is guarded by ControlPlaneGuard(a2a_submit) with the target read from envelope.receiverDid, so the authenticated principal must BE the receiver. Then AdapterEnforcementMiddleware.enforce_a2a runs: verify, register, reconcile, PDP with the SENDER as subject, optional HITL, reconcile again, spend prerequisites, claim execution, derive the tool from the signed (action, resource_type), execute with the expected amount. A refusal is a 200 with accepted/executed false and a reason. The AEM branches only on the PDP's verdict; it compares no amount bands itself.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/a2a.py",
+          "line": 112,
+          "end_line": 138,
+          "label": "guarded submit route"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 728,
+          "end_line": 797,
+          "label": "reconcile, then PDP"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 868,
+          "end_line": 1035,
+          "label": "check 3, claim, execute"
+        }
+      ]
+    },
+    {
+      "id": "ledger",
+      "type": "database",
+      "label": "A2A ledger",
+      "sublabel": "a2a_transactions",
+      "explanation": "A2ATransactionService over PostgreSQL. verify resolves the sender from did_documents (must be ACTIVE; key window with 120 s not_before tolerance) and checks shape, protocol, proofPurpose, receiverDid == submitter, signing key, signature, domain, issuance <= now+60 s, TTL <= 300 s, freshness 300 s, payload hash and bindingHash. A failed verification is written only to a2a_transaction_attempts, so a forged submission cannot burn a transaction id. register INSERTs under UNIQUE(sender_did, transaction_id); a partial unique index on (sender_did, nonce) WHERE signature_verified refuses nonce reuse. claim_execution is a conditional UPDATE AUTHORIZED → EXECUTING with expiry in the same condition.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/a2a/service.py",
+          "line": 456,
+          "end_line": 685,
+          "label": "verify, register, reconcile"
+        },
+        {
+          "path": "backend/app/protocols/a2a/service.py",
+          "line": 770,
+          "end_line": 803,
+          "label": "claim_execution"
+        },
+        {
+          "path": "backend/app/db/models/a2a.py",
+          "line": 113,
+          "end_line": 125,
+          "label": "UNIQUE sender+txid, nonce"
+        }
+      ]
+    },
+    {
+      "id": "pdp",
+      "type": "security",
+      "label": "PDP + PIP",
+      "sublabel": "subject = SENDER",
+      "explanation": "The authorization request is built entirely from the signed envelope with the SENDER as subject, the A2A fact (valid only if the envelope verified AND the amount reconciled) passed alongside, and the offered approval and mandate ids as claims the PIP verifies independently. The PIP reads the amount from server-side resource attributes; context from the submitter is untrusted.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 764,
+          "end_line": 797,
+          "label": "request from signed fields"
+        }
+      ]
+    },
+    {
+      "id": "opa",
+      "type": "external",
+      "label": "OPA",
+      "sublabel": "third-party Rego",
+      "explanation": "Control plane: agent_self.rego allows a2a_submit only when the principal acts on itself (target receiverDid == principal). Data plane: a2a/transaction.rego allows only execute_payment on payment_instructions (policies/data/a2a_policy.json), denies A2A_AMOUNT_MISMATCH when the fact is unreconciled, and reads bands ONLY from input.pip.resource.attributes.amount_inr: <= Rs 1,00,000 autonomous, <= Rs 10,00,000 one PAYMENT_OFFICER (A2A_PAYMENT_REQUIRES_HUMAN), above that two (DUAL_APPROVAL_REQUIRED).",
+      "sources": [
+        {
+          "path": "policies/control_plane/agent_self.rego",
+          "line": 60,
+          "end_line": 87,
+          "label": "a2a_submit is a self-op"
+        },
+        {
+          "path": "policies/a2a/transaction.rego",
+          "line": 146,
+          "end_line": 176,
+          "label": "bands on server amount"
+        },
+        {
+          "path": "policies/data/a2a_policy.json",
+          "line": 38,
+          "end_line": 42,
+          "label": "1L / 10L limits"
+        }
+      ]
+    },
+    {
+      "id": "hitl",
+      "type": "backend",
+      "label": "HITL service",
+      "sublabel": "PAYMENT_OFFICER",
+      "explanation": "Only on HUMAN_APPROVAL_REQUIRED. _open_approval_a2a reuses the Phase 5/5.5 ApprovalService verbatim (same binding, same signing authority, same maker-checker and two-person rule); only PAYMENT_OFFICER may decide execute_payment. The transaction is marked PENDING_APPROVAL; resubmitting the same envelope later resumes it, and the PDP is asked again with the approval. Before execution, _spend_prerequisites consumes the approval and spends any JIT use atomically.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 1105,
+          "end_line": 1174,
+          "label": "spend + open approval"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 112,
+          "end_line": 123,
+          "label": "PAYMENT_OFFICER decides"
+        }
+      ]
+    },
+    {
+      "id": "tool",
+      "type": "backend",
+      "label": "Payment tool",
+      "sublabel": "execute_payment",
+      "explanation": "The tool is looked up from the SIGNED (action, resource_type); the caller never names it (no path → A2A_NO_ENFORCEMENT_PATH). The AEM carries the authorized amount down as expected_amount_inr, and the handler refuses with AmountReconciliationError if the record no longer matches. Payment instructions are an in-process synthetic fixture dict at this revision, so 'money moved' is a dict mutation.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/resources.py",
+          "line": 526,
+          "end_line": 560,
+          "label": "handler checks amount"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 950,
+          "end_line": 1016,
+          "label": "derive tool, execute"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 145,
+      "to": 330,
+      "label": "1 · Sign and relay"
+    },
+    {
+      "from": 335,
+      "to": 588,
+      "label": "2 · Verify, register, reconcile"
+    },
+    {
+      "from": 593,
+      "to": 884,
+      "label": "3 · Decide (sender is the subject)"
+    },
+    {
+      "from": 889,
+      "to": 1184,
+      "label": "4 · Execute exactly once"
+    }
+  ],
+  "messages": [
+    {
+      "id": "a01",
+      "from": "sender",
+      "to": "receiver",
+      "y": 165,
+      "label": "sign envelope → POST /a2a/inbound",
+      "variant": "emphasis",
+      "note": "Ed25519 · a2aTransaction · receiverDid, amountInr, nonce signed"
+    },
+    {
+      "id": "a02",
+      "from": "receiver",
+      "to": "iam",
+      "y": 255,
+      "label": "POST /api/v1/a2a/transactions",
+      "variant": "emphasis",
+      "note": "envelope unchanged + receiver's own proof"
+    },
+    {
+      "id": "a03",
+      "from": "iam",
+      "to": "opa",
+      "y": 310,
+      "label": "a2a_submit: principal == receiverDid?",
+      "variant": "security"
+    },
+    {
+      "id": "a04",
+      "from": "iam",
+      "to": "ledger",
+      "y": 355,
+      "label": "verify envelope",
+      "note": "signature · receiver binding · freshness 300 s · TTL · nonce"
+    },
+    {
+      "id": "a05",
+      "from": "iam",
+      "to": "ledger",
+      "y": 434,
+      "label": "register: INSERT UNIQUE(sender, txid)",
+      "variant": "emphasis",
+      "note": "replay → recorded answer; other binding → ID_REUSE"
+    },
+    {
+      "id": "a06",
+      "from": "iam",
+      "to": "ledger",
+      "y": 513,
+      "label": "amount check 1: signed vs server",
+      "variant": "security",
+      "note": "mismatch → fact invalid + A2A_AMOUNT_MISMATCH event"
+    },
+    {
+      "id": "a07",
+      "from": "iam",
+      "to": "pdp",
+      "y": 613,
+      "label": "decide(subject = sender, a2a fact)"
+    },
+    {
+      "id": "a08",
+      "from": "pdp",
+      "to": "opa",
+      "y": 643,
+      "label": "evaluate",
+      "variant": "security"
+    },
+    {
+      "id": "a09",
+      "from": "opa",
+      "to": "pdp",
+      "y": 673,
+      "label": "amount check 2 + bands",
+      "variant": "return",
+      "note": "≤ ₹1L agent · ≤ ₹10L one officer · above: two"
+    },
+    {
+      "id": "a10",
+      "from": "pdp",
+      "to": "iam",
+      "y": 741,
+      "label": "ALLOW / HUMAN_APPROVAL_REQUIRED / DENY",
+      "variant": "return"
+    },
+    {
+      "id": "a11",
+      "from": "iam",
+      "to": "hitl",
+      "y": 771,
+      "label": "open approval → PENDING_APPROVAL",
+      "variant": "dashed",
+      "note": "resubmitting the same envelope resumes"
+    },
+    {
+      "id": "a12",
+      "from": "iam",
+      "to": "ledger",
+      "y": 839,
+      "label": "amount check 3: authorized vs signed",
+      "variant": "security",
+      "note": "differs → FAILED"
+    },
+    {
+      "id": "a13",
+      "from": "iam",
+      "to": "hitl",
+      "y": 909,
+      "label": "consume approval · spend JIT use",
+      "variant": "dashed"
+    },
+    {
+      "id": "a14",
+      "from": "iam",
+      "to": "ledger",
+      "y": 939,
+      "label": "claim_execution: AUTHORIZED → EXECUTING",
+      "variant": "emphasis",
+      "note": "conditional UPDATE; loser → REPLAY_BLOCKED"
+    },
+    {
+      "id": "a15",
+      "from": "iam",
+      "to": "tool",
+      "y": 999,
+      "label": "execute_payment(expected_amount_inr)",
+      "variant": "emphasis",
+      "note": "tool derived from signed (action, resource_type)"
+    },
+    {
+      "id": "a16",
+      "from": "tool",
+      "to": "iam",
+      "y": 1059,
+      "label": "amount check 4 in handler",
+      "variant": "return",
+      "note": "record ≠ expected → refuse, FAILED"
+    },
+    {
+      "id": "a17",
+      "from": "iam",
+      "to": "ledger",
+      "y": 1114,
+      "label": "mark_executed"
+    },
+    {
+      "id": "a18",
+      "from": "iam",
+      "to": "receiver",
+      "y": 1144,
+      "label": "outcome (200)",
+      "variant": "return"
+    },
+    {
+      "id": "a19",
+      "from": "receiver",
+      "to": "sender",
+      "y": 1169,
+      "label": "signed a2aResponse",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Four amount checkpoints",
+      "items": [
+        "1 AEM: signed amount vs server record before the PDP",
+        "2 Rego: A2A_AMOUNT_MISMATCH; bands read only the server amount",
+        "3 AEM: amount the PDP authorized vs amount signed",
+        "4 Handler: record vs expected_amount_inr at execution"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Exactly once",
+      "items": [
+        "UNIQUE(sender_did, transaction_id) on the verified INSERT",
+        "Partial unique (sender_did, nonce) WHERE signature_verified",
+        "claim_execution conditional UPDATE; approval consumed atomically"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Limits at this revision",
+      "items": [
+        "Payment instructions are an in-process synthetic fixture",
+        "response_envelope column is never written",
+        "No application code rotates agent keys"
+      ]
+    }
+  ]
+}

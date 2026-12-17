@@ -1,0 +1,994 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Backend package dependency map (static import graph)",
+    "subtitle": "Module-level import graph of backend/app at 29d34c0, from an AST walk. An import inside a function counts. Edge label = import statements.",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/24-backend-package-dependencies/24-backend-package-dependencies.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "app_main",
+      "type": "backend",
+      "label": "app.main",
+      "sublabel": "create_app, mounts routers",
+      "explanation": "The IAM API application factory. It imports 15 packages: api (routers), core, authorization, controlplane, hitl, jit, humans, credentials, db, agents, sessions, trust, audit, monitoring and ratelimit. Only the edge to api is drawn. Nothing imports app.main, so it sits above every layer.",
+      "sources": [
+        {
+          "path": "backend/app/main.py",
+          "line": 345,
+          "label": "create_app and include_router",
+          "end_line": 397
+        }
+      ],
+      "pos": [
+        280,
+        40
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "entry point"
+    },
+    {
+      "id": "app_cli",
+      "type": "backend",
+      "label": "app.cli",
+      "sublabel": "typer admin CLI",
+      "explanation": "Operator CLI (create-agent, list-agents, did-document, sign). It imports agents, core, credentials (4), db (4) and identity. Only the credentials edge is drawn. Nothing imports app.cli.",
+      "sources": [
+        {
+          "path": "backend/app/cli.py",
+          "line": 50,
+          "label": "typer commands",
+          "end_line": 124
+        }
+      ],
+      "pos": [
+        760,
+        40
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "entry point"
+    },
+    {
+      "id": "ans",
+      "type": "backend",
+      "label": "ans",
+      "sublabel": "8 out / 1 in",
+      "explanation": "Agent Naming Service, a separate process that reuses IAM API code. LAYER VIOLATION: ans/service.py imports app.api.deps (KeyStoreDep, SessionDep, SettingsDep, get_keystore) and app.api.errors (install_error_handlers), so a non-HTTP domain package depends on the HTTP layer. Other imports: controlplane, credentials, identity, core, db, audit, monitoring. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 48,
+          "label": "imports app.api (violation)",
+          "end_line": 49
+        },
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 280,
+          "label": "create_ans_app",
+          "end_line": 303
+        }
+      ],
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "api",
+      "sublabel": "HTTP routes, 18 out",
+      "explanation": "FastAPI routers, dependencies and schemas. Largest fan-out at HEAD: db 24, core 15, controlplane 18, enforcement 9, credentials 7, audit 7, authorization 6, protocols 6, monitoring 5, hitl 4 and others. Imported by app.main and, against the layering, by controlplane and ans. Its __init__.py is empty at HEAD; deps.py is cited. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/api/deps.py",
+          "line": 19,
+          "label": "shared dependencies",
+          "end_line": 30
+        },
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 33,
+          "label": "api imports controlplane"
+        }
+      ],
+      "pos": [
+        280,
+        180
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "controlplane",
+      "type": "backend",
+      "label": "controlplane",
+      "sublabel": "guard, principals",
+      "explanation": "Control-plane security: who may change how authorization is answered. LAYER VIOLATION: controlplane/guard.py imports app.api.deps (KeyStoreDep, SessionDep), so the guard depends on the HTTP layer that depends on it (api imports controlplane 18 times). It also imports authorization.pdp (PolicyDecisionPoint) at module level, while authorization imports controlplane.contracts lazily. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/controlplane/__init__.py",
+          "line": 1,
+          "label": "package docstring",
+          "end_line": 11
+        },
+        {
+          "path": "backend/app/controlplane/guard.py",
+          "line": 38,
+          "label": "imports app.api (violation)"
+        },
+        {
+          "path": "backend/app/controlplane/guard.py",
+          "line": 40,
+          "label": "imports authorization.pdp"
+        }
+      ],
+      "pos": [
+        520,
+        180
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "workflows",
+      "type": "backend",
+      "label": "workflows",
+      "sublabel": "loan runner, peer",
+      "explanation": "Loan workflow runner and peer-instruction verification. workflows/loan.py imports agents.coordinator; agents/service.py imports workflows.peer at module level and workflows elsewhere lazily (4 imports, 3 lazy). Also imports controlplane, identity and core. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/__init__.py",
+          "line": 1,
+          "label": "package docstring"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 39,
+          "label": "imports agents.coordinator"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 90,
+          "label": "LoanWorkflowRunner"
+        }
+      ],
+      "pos": [
+        1000,
+        180
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "agents",
+      "type": "backend",
+      "label": "agents",
+      "sublabel": "13 out / 6 in",
+      "explanation": "Agent processes and runtime. Imports 13 packages including workflows, sessions, controlplane, protocols, llm, ans, trust and credentials. agents/service.py imports sessions.subscriber inside a function (lazy); sessions/authority.py imports agents.registry lazily too, with a comment saying it avoids an import cycle. Its __init__.py is empty at HEAD; service.py is cited. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 45,
+          "label": "imports workflows.peer"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 392,
+          "label": "lazy import of sessions"
+        }
+      ],
+      "pos": [
+        760,
+        180
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "protocols",
+      "type": "backend",
+      "label": "protocols",
+      "sublabel": "A2A + MCP",
+      "explanation": "A2A messaging and the MCP gateway. protocols/mcp/protocol.py imports enforcement.aem (the MCP server dispatches through the AEM) and authorization.contracts. enforcement imports a2a envelope types; authorization.pip imports a2a.service. Its __init__.py docstring still says Empty by design, which is stale at HEAD. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 56,
+          "label": "imports authorization, enforcement",
+          "end_line": 61
+        },
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 122,
+          "label": "MCPServer"
+        }
+      ],
+      "pos": [
+        40,
+        320
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "authorization",
+      "type": "backend",
+      "label": "authorization",
+      "sublabel": "PDP / PIP",
+      "explanation": "PDP, PAP and PIP over OPA. Mutual with protocols (pip.py imports a2a.service), enforcement (pip.py imports enforcement.resources lazily; aem.py imports authorization.contracts) and controlplane (pdp.py imports controlplane.contracts lazily; guard.py imports pdp at module level). Its __init__.py docstring says Empty by design, which is stale at HEAD. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/authorization/pdp.py",
+          "line": 57,
+          "label": "PolicyDecisionPoint"
+        },
+        {
+          "path": "backend/app/authorization/pdp.py",
+          "line": 317,
+          "label": "lazy import of controlplane"
+        },
+        {
+          "path": "backend/app/authorization/pip.py",
+          "line": 63,
+          "label": "imports protocols.a2a"
+        }
+      ],
+      "pos": [
+        280,
+        320
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "banking",
+      "type": "backend",
+      "label": "banking",
+      "sublabel": "simulated adapters",
+      "explanation": "Simulated enterprise adapters for the loan workflow (every record is tagged simulated). banking imports enforcement 4 times (3 lazy, e.g. banking/store.py:80); enforcement/tools.py imports banking.adapters 3 times, all lazy. The lazy imports keep module loading working, but the packages still depend on each other. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/banking/__init__.py",
+          "line": 1,
+          "label": "package docstring",
+          "end_line": 6
+        },
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 80,
+          "label": "lazy import of enforcement"
+        }
+      ],
+      "pos": [
+        520,
+        320
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "trust",
+      "type": "backend",
+      "label": "trust",
+      "sublabel": "risk engine",
+      "explanation": "Trust and Risk Engine with anomaly detection. trust/detector.py imports sessions.authority (ContainmentReport, SessionAuthority) so it can auto-contain; sessions/authority.py imports trust.engine (TrustEngine). Both at module level. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/trust/engine.py",
+          "line": 63,
+          "label": "TrustEngine"
+        },
+        {
+          "path": "backend/app/trust/detector.py",
+          "line": 54,
+          "label": "imports sessions.authority"
+        }
+      ],
+      "pos": [
+        1000,
+        320
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "sessions",
+      "type": "backend",
+      "label": "sessions",
+      "sublabel": "authority, SSS",
+      "explanation": "Session Authority and the Redis session-state synchroniser. Imports 11 packages, including trust, agents (lazily), jit, hitl and protocols. Its __init__.py docstring says Empty by design, which is stale at HEAD. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 83,
+          "label": "imports trust.engine"
+        },
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 134,
+          "label": "SessionAuthority"
+        },
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 288,
+          "label": "lazy import of agents"
+        }
+      ],
+      "pos": [
+        760,
+        320
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "jit",
+      "type": "backend",
+      "label": "jit",
+      "sublabel": "JIT grants",
+      "explanation": "Just-in-time access grants. jit/presentation.py imports enforcement.resources; enforcement/aem.py imports jit.grant (JITBinding). Both at module level. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/jit/__init__.py",
+          "line": 1,
+          "label": "package docstring",
+          "end_line": 8
+        },
+        {
+          "path": "backend/app/jit/presentation.py",
+          "line": 16,
+          "label": "imports enforcement"
+        }
+      ],
+      "pos": [
+        40,
+        460
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "enforcement",
+      "type": "backend",
+      "label": "enforcement",
+      "sublabel": "AEM, 10 out / 6 in",
+      "explanation": "The Adapter Enforcement Middleware: the most entangled package. aem.py imports authorization.contracts, hitl.artifact, jit.grant and protocols.a2a.envelope at module level, so enforcement is mutual with five packages: authorization, hitl, jit, protocols and banking. Its __init__.py docstring says Empty by design, which is stale at HEAD. Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 88,
+          "label": "imports authorization, hitl, jit, protocols",
+          "end_line": 113
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 247,
+          "label": "AdapterEnforcementMiddleware"
+        }
+      ],
+      "pos": [
+        280,
+        460
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "hitl",
+      "type": "backend",
+      "label": "hitl",
+      "sublabel": "approvals",
+      "explanation": "Human-in-the-loop approvals. enforcement imports hitl 3 times at module level; hitl imports enforcement 3 times, 2 of them lazy (for example hitl/service.py:556). Member of the 13-package import cycle (one strongly connected component): every package in the box can reach every other through imports.",
+      "sources": [
+        {
+          "path": "backend/app/hitl/service.py",
+          "line": 228,
+          "label": "ApprovalService"
+        },
+        {
+          "path": "backend/app/hitl/service.py",
+          "line": 556,
+          "label": "lazy import of enforcement"
+        }
+      ],
+      "pos": [
+        520,
+        460
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "cycle"
+    },
+    {
+      "id": "credentials",
+      "type": "backend",
+      "label": "credentials",
+      "sublabel": "VCs, 11 in",
+      "explanation": "Verifiable credentials: issuer, verifier, status. Outside every cycle: it imports only core 11, db 12, identity 10, audit 4 and monitoring 4, and is imported by 11 packages. Its __init__.py docstring says Empty by design, which is stale at HEAD.",
+      "sources": [
+        {
+          "path": "backend/app/credentials/issuer.py",
+          "line": 51,
+          "label": "CredentialIssuer"
+        }
+      ],
+      "pos": [
+        40,
+        600
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "acyclic"
+    },
+    {
+      "id": "humans",
+      "type": "backend",
+      "label": "humans",
+      "sublabel": "Keycloak identity",
+      "explanation": "Human identity via Keycloak OIDC. Outside every cycle: it imports only core, db, audit and monitoring. Imported by app.main, api and controlplane. No edges are drawn for it.",
+      "sources": [
+        {
+          "path": "backend/app/humans/__init__.py",
+          "line": 1,
+          "label": "package docstring",
+          "end_line": 9
+        },
+        {
+          "path": "backend/app/humans/oidc.py",
+          "line": 81,
+          "label": "HumanIdentity"
+        }
+      ],
+      "pos": [
+        280,
+        600
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "acyclic"
+    },
+    {
+      "id": "llm",
+      "type": "backend",
+      "label": "llm",
+      "sublabel": "Ollama provider",
+      "explanation": "LLM provider abstraction and the Ollama client. It imports only core and is imported only by agents and api. No authorization package imports llm. Its __init__.py is empty at HEAD; provider.py is cited.",
+      "sources": [
+        {
+          "path": "backend/app/llm/provider.py",
+          "line": 39,
+          "label": "LLMProvider"
+        }
+      ],
+      "pos": [
+        520,
+        600
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "acyclic"
+    },
+    {
+      "id": "ratelimit",
+      "type": "backend",
+      "label": "ratelimit",
+      "sublabel": "Redis limiter",
+      "explanation": "Distributed rate limiting. It imports only core and is imported only by app.main.",
+      "sources": [
+        {
+          "path": "backend/app/ratelimit/__init__.py",
+          "line": 1,
+          "label": "package docstring and exports",
+          "end_line": 23
+        }
+      ],
+      "pos": [
+        760,
+        600
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "acyclic"
+    },
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "core",
+      "sublabel": "config, errors, 22 in",
+      "explanation": "Settings, errors and logging; imported by 22 packages. LAYER VIOLATION: core/config.py imports app.identity.did (build_service_did) inside two functions, so the bottom layer depends on identity, and identity imports core.errors. That makes {core, identity} a cycle. Both imports are lazy. Its __init__.py is empty at HEAD; config.py is cited.",
+      "sources": [
+        {
+          "path": "backend/app/core/config.py",
+          "line": 38,
+          "label": "Settings"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 749,
+          "label": "lazy import of identity (violation)",
+          "end_line": 755
+        }
+      ],
+      "pos": [
+        40,
+        740
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "foundation"
+    },
+    {
+      "id": "identity",
+      "type": "backend",
+      "label": "identity",
+      "sublabel": "DIDs, keys, 16 in",
+      "explanation": "DIDs, DID documents, signing and the key store. It imports only core (3 imports, for example identity/signer.py:14). Its __init__.py is empty at HEAD; did.py and keys.py are cited.",
+      "sources": [
+        {
+          "path": "backend/app/identity/did.py",
+          "line": 44,
+          "label": "build_agent_did"
+        },
+        {
+          "path": "backend/app/identity/keys.py",
+          "line": 57,
+          "label": "KeyStore"
+        },
+        {
+          "path": "backend/app/identity/signer.py",
+          "line": 14,
+          "label": "imports core.errors"
+        }
+      ],
+      "pos": [
+        280,
+        740
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "foundation"
+    },
+    {
+      "id": "db",
+      "type": "backend",
+      "label": "db",
+      "sublabel": "models, repos, 16 in",
+      "explanation": "SQLAlchemy engine, models and repositories. LAYER VIOLATION: db/repositories/audit.py imports app.audit.integrity (compute_mac, derive_mac_key), so the persistence layer depends on the audit domain package, which imports db 3 times. That makes {audit, db} a cycle. Its __init__.py is empty at HEAD; database.py is cited.",
+      "sources": [
+        {
+          "path": "backend/app/db/database.py",
+          "line": 27,
+          "label": "engine and sessionmaker",
+          "end_line": 41
+        },
+        {
+          "path": "backend/app/db/repositories/audit.py",
+          "line": 12,
+          "label": "imports audit (violation)"
+        }
+      ],
+      "pos": [
+        520,
+        740
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "foundation"
+    },
+    {
+      "id": "audit",
+      "type": "backend",
+      "label": "audit",
+      "sublabel": "hash chain, 16 in",
+      "explanation": "Append-only audit service, hash chain and MAC integrity. It imports db 3 times (1 lazy), plus monitoring, core and identity. Imported by 16 packages. Its __init__.py is empty at HEAD; service.py is cited.",
+      "sources": [
+        {
+          "path": "backend/app/audit/service.py",
+          "line": 8,
+          "label": "imports db.repositories"
+        },
+        {
+          "path": "backend/app/audit/service.py",
+          "line": 12,
+          "label": "AuditService"
+        }
+      ],
+      "pos": [
+        760,
+        740
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "foundation"
+    },
+    {
+      "id": "monitoring",
+      "type": "backend",
+      "label": "monitoring",
+      "sublabel": "event bus, 16 in",
+      "explanation": "In-process event bus and event types. It imports no other app package (fan-out 0) and is imported by 16 packages: the true bottom of the graph. Its __init__.py is empty at HEAD; events.py is cited.",
+      "sources": [
+        {
+          "path": "backend/app/monitoring/events.py",
+          "line": 326,
+          "label": "EventBus"
+        }
+      ],
+      "pos": [
+        1000,
+        740
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "foundation"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "One import cycle: 13 packages (SCC)",
+      "wraps": [
+        "ans",
+        "api",
+        "controlplane",
+        "workflows",
+        "agents",
+        "protocols",
+        "authorization",
+        "banking",
+        "trust",
+        "sessions",
+        "jit",
+        "enforcement",
+        "hitl"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Acyclic domain packages",
+      "wraps": [
+        "credentials",
+        "humans",
+        "llm",
+        "ratelimit"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Foundation (two 2-cycles)",
+      "wraps": [
+        "core",
+        "identity",
+        "db",
+        "audit",
+        "monitoring"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-app_main-api",
+      "from": "app_main",
+      "to": "api",
+      "label": "x3"
+    },
+    {
+      "id": "c-app_cli-credentials",
+      "from": "app_cli",
+      "to": "credentials",
+      "label": "x4"
+    },
+    {
+      "id": "c-ans-api",
+      "from": "ans",
+      "to": "api",
+      "label": "violation",
+      "variant": "security"
+    },
+    {
+      "id": "c-api-controlplane",
+      "from": "api",
+      "to": "controlplane",
+      "label": "x18"
+    },
+    {
+      "id": "c-controlplane-api",
+      "from": "controlplane",
+      "to": "api",
+      "label": "violation",
+      "variant": "security"
+    },
+    {
+      "id": "c-controlplane-authorization",
+      "from": "controlplane",
+      "to": "authorization",
+      "label": "x1"
+    },
+    {
+      "id": "c-authorization-controlplane",
+      "from": "authorization",
+      "to": "controlplane",
+      "label": "x1 lazy",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-authorization-protocols",
+      "from": "authorization",
+      "to": "protocols",
+      "label": "x2"
+    },
+    {
+      "id": "c-protocols-authorization",
+      "from": "protocols",
+      "to": "authorization",
+      "label": "x1"
+    },
+    {
+      "id": "c-authorization-enforcement",
+      "from": "authorization",
+      "to": "enforcement",
+      "label": "x1 lazy",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-enforcement-authorization",
+      "from": "enforcement",
+      "to": "authorization",
+      "label": "x3"
+    },
+    {
+      "id": "c-enforcement-protocols",
+      "from": "enforcement",
+      "to": "protocols",
+      "label": "x3"
+    },
+    {
+      "id": "c-protocols-enforcement",
+      "from": "protocols",
+      "to": "enforcement",
+      "label": "x2"
+    },
+    {
+      "id": "c-enforcement-jit",
+      "from": "enforcement",
+      "to": "jit",
+      "label": "x2"
+    },
+    {
+      "id": "c-jit-enforcement",
+      "from": "jit",
+      "to": "enforcement",
+      "label": "x1"
+    },
+    {
+      "id": "c-enforcement-hitl",
+      "from": "enforcement",
+      "to": "hitl",
+      "label": "x3"
+    },
+    {
+      "id": "c-hitl-enforcement",
+      "from": "hitl",
+      "to": "enforcement",
+      "label": "x3"
+    },
+    {
+      "id": "c-banking-enforcement",
+      "from": "banking",
+      "to": "enforcement",
+      "label": "x4"
+    },
+    {
+      "id": "c-enforcement-banking",
+      "from": "enforcement",
+      "to": "banking",
+      "label": "x3 lazy",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-api-agents",
+      "from": "api",
+      "to": "agents",
+      "label": "x3"
+    },
+    {
+      "id": "c-agents-controlplane",
+      "from": "agents",
+      "to": "controlplane",
+      "label": "x4"
+    },
+    {
+      "id": "c-agents-workflows",
+      "from": "agents",
+      "to": "workflows",
+      "label": "x4"
+    },
+    {
+      "id": "c-workflows-agents",
+      "from": "workflows",
+      "to": "agents",
+      "label": "x1"
+    },
+    {
+      "id": "c-agents-sessions",
+      "from": "agents",
+      "to": "sessions",
+      "label": "x2"
+    },
+    {
+      "id": "c-sessions-agents",
+      "from": "sessions",
+      "to": "agents",
+      "label": "x2 lazy",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-sessions-trust",
+      "from": "sessions",
+      "to": "trust",
+      "label": "x1"
+    },
+    {
+      "id": "c-trust-sessions",
+      "from": "trust",
+      "to": "sessions",
+      "label": "x2"
+    },
+    {
+      "id": "c-credentials-db",
+      "from": "credentials",
+      "to": "db",
+      "label": "x12"
+    },
+    {
+      "id": "c-llm-core",
+      "from": "llm",
+      "to": "core",
+      "label": "x1"
+    },
+    {
+      "id": "c-ratelimit-core",
+      "from": "ratelimit",
+      "to": "core",
+      "label": "x4"
+    },
+    {
+      "id": "c-identity-core",
+      "from": "identity",
+      "to": "core",
+      "label": "x3"
+    },
+    {
+      "id": "c-core-identity",
+      "from": "core",
+      "to": "identity",
+      "label": "violation",
+      "variant": "security"
+    },
+    {
+      "id": "c-audit-db",
+      "from": "audit",
+      "to": "db",
+      "label": "x3"
+    },
+    {
+      "id": "c-db-audit",
+      "from": "db",
+      "to": "audit",
+      "label": "violation",
+      "variant": "security"
+    },
+    {
+      "id": "c-audit-monitoring",
+      "from": "audit",
+      "to": "monitoring",
+      "label": "x2"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "How to read",
+      "items": [
+        "Static module-level imports at HEAD; lazy ones inside functions count",
+        "Label = import statements; dashed = all lazy",
+        "Red = layer violation (4)",
+        "Drawn: all 13 mutual pairs both ways, the violations, api -> agents -> controlplane (joins the cycle) and a few layer edges. Full graph: 158 package edges"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Layer violations",
+      "items": [
+        "controlplane -> api (guard.py:38)",
+        "ans -> api (ans/service.py:48-49)",
+        "core -> identity (config.py:749, 755, lazy)",
+        "db -> audit (repositories/audit.py:12)"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Not at HEAD",
+      "items": [
+        "kyc package and api -> kyc: Phase 13a, uncommitted",
+        "Working-tree graph also adds api -> workflows and workflows -> db"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "25eb4ee4-72f8-4d4c-8e63-17bb83cc7d7d",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16c-erd-authorization-controlplane-trust-audit/16c-erd-authorization-controlplane-trust-audit.html",
+  "specification": {
+    "sha256": "faeb5671bf05da423cc8a75fe1745a41582100026e3b0a29fdb0cc56be70ac79",
+    "bytes": 23606
+  },
+  "artifact": {
+    "sha256": "50363bd7d9f2c79f7184e97af7ca12ae3646f98876d2be033cb7d95328fb6d28",
+    "bytes": 1036550
+  }
+}

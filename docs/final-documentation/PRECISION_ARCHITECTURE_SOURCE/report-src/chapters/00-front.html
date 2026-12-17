@@ -1,0 +1,61 @@
+<section class="front cover-wrap">
+<div class="cover">
+  <div>
+    <div class="band"></div>
+    <div class="kicker">TECHNICAL DOCUMENTATION · VERSION 1.0</div>
+    <div class="title">PRECISION</div>
+    <div class="subtitle">A Comprehensive Technical Documentation of an Agentic AI Identity and Access Management Framework</div>
+    <div class="subsub">Architecture, Identity, Trust, Authorization, Enforcement, Multi-Agent Workflows, Security and Implementation</div>
+    <div class="mark"><span style="background:#1f4d3a"></span><span style="background:#2f6b52"></span><span style="background:#23262a"></span><span style="background:#d9d5c8"></span></div>
+  </div>
+  <div class="meta">
+    <b>Project</b><span>PRECISION — Agentic AI Identity and Access Management (proof of concept)</span>
+    <b>Repository</b><span>AGENTIC-IAM-V1-GPT (origin: github.com/Krithiikaa/PRECISION-Agentic-IAM)</span>
+    <b>Demonstration domain</b><span>Enterprise retail loan processing with autonomous multi-agent workflows</span>
+    <b>Evidence basis</b><span>Commit <code>29d34c0</code> (2026-11-11) plus the uncommitted working tree inspected on 2026-12-11 (Phase 13a KYC/sanctions, Live Agent Execution Command Center)</span>
+    <b>Reference framework</b><span>CSA, <i>Agentic AI Identity and Access Management: A New Approach</i> (2025-08-11), its presentation, and the Agentic IAM Complete Workflow Blueprint</span>
+    <b>Document date</b><span>2026-12-11</span>
+    <b>Status of system</b><span>Functionally complete proof of concept. <b>Not production-ready</b>: independent assurance, HSM/KMS, production TLS/mTLS, DPIA and production infrastructure are outstanding (Chapter 27).</span>
+  </div>
+</div>
+</section>
+
+<section class="front" id="sec-document-control">
+<h1 id="document-control">Document Control</h1>
+<table class="fixed" data-caption="Document identification">
+<colgroup><col style="width:28%"><col></colgroup>
+<tr><th>Field</th><th>Value</th></tr>
+<tr><td>Title</td><td>PRECISION — A Comprehensive Technical Documentation of an Agentic AI Identity and Access Management Framework</td></tr>
+<tr><td>Version</td><td>1.0 (first complete repository-backed edition)</td></tr>
+<tr><td>Date</td><td>2026-12-11</td></tr>
+<tr><td>Scope</td><td>Entire repository: backend (<code>backend/app</code>, 160 Python modules, ≈38,700 lines), Rego policies, Keycloak realm, React operations console, tests, scripts, configuration and all project documentation under <code>docs/</code>.</td></tr>
+<tr><td>Evidence baseline</td><td>Git <code>HEAD</code> = <code>29d34c012aa71a3a3753565ca0de5b69734a7716</code> (pushed to <code>origin/main</code>). The working tree additionally contains 25 modified tracked files (+647/−122 lines in code) and untracked Phase 13a sources. Where this document cites line numbers in the text and the evidence index, they refer to the <b>working tree</b> as inspected on 2026-12-11. Source links embedded in the interactive Archify diagrams are pinned to <code>HEAD</code>, because Archify verifies citations against committed bytes.</td></tr>
+<tr><td>Method</td><td>Direct reading of source code, policies, migrations, tests and documents; Archify Code Analysis (Python and TypeScript adapters); a source-level import-graph analysis of the backend packages; a fresh execution of the backend test suite on 2026-12-11; inspection of existing screenshots captured by the project's own browser end-to-end scripts.</td></tr>
+<tr><td>What was <i>not</i> done</td><td>The live phase gates (<code>scripts/phase*_gate.*</code>) were <b>not</b> re-run for this document: they need the complete multi-process live stack (PostgreSQL, Redis, OPA, Keycloak, IAM API, ANS and every agent process), and the host had ≈1 GiB of free memory. Gate figures are quoted from project records with their dates. No application code was modified.</td></tr>
+<tr><td>Companion files</td><td><code>PRECISION_REQUIREMENTS_TRACEABILITY.md</code>, <code>PRECISION_TECHNOLOGY_INVENTORY.md</code>, <code>PRECISION_DOCUMENTATION_EVIDENCE_INDEX.md</code>, <code>PRECISION_DOCUMENTATION_CHANGELOG.md</code>, and editable diagram sources in <code>PRECISION_ARCHITECTURE_SOURCE/</code>.</td></tr>
+<tr><td>Confidentiality</td><td>No secret values are reproduced. Configuration is described by variable name; the only secret-shaped literal in the repository (the documented development master-key placeholder) is referred to by name and is refused by the application when <code>ENV=production</code>.</td></tr>
+</table>
+
+<h2 class="nonum notoc">Evidence status vocabulary</h2>
+<p>Every capability claim in this document carries one of eight status labels. They are used consistently in tables and in the traceability matrix.</p>
+<table class="fixed" data-caption="Evidence status classification used throughout this document">
+<colgroup><col style="width:30%"><col></colgroup>
+<tr><th>Status</th><th>Meaning in this document</th></tr>
+<tr><td>[[IV]]</td><td>Code exists and an automated test (or recorded live gate) exercises the specific property.</td></tr>
+<tr><td>[[INV]]</td><td>Code exists, but no test isolates that specific property.</td></tr>
+<tr><td>[[PI]]</td><td>Only part of the described capability exists; the gap is stated.</td></tr>
+<tr><td>[[DO]]</td><td>Described in a document, not found in executable code.</td></tr>
+<tr><td>[[DF]]</td><td>Deliberately postponed by the project, with a recorded reason.</td></tr>
+<tr><td>[[BE]]</td><td>Needs a party, certificate, hardware, assessment or production service that the repository cannot supply.</td></tr>
+<tr><td>[[NI]]</td><td>No supporting implementation found.</td></tr>
+<tr><td>[[NA]]</td><td>Not relevant to this system's scope, with a reason.</td></tr>
+</table>
+<div class="callout warn"><span class="t">A passing test is not production readiness</span>A green test proves that a property holds in the test environment. It says nothing about key custody in an HSM, network-level transport security, independent penetration testing or data-protection assessment. Those are reported separately in Chapter 27.</div>
+
+<h2 class="nonum notoc">Revision history</h2>
+<table class="fixed" data-caption="Revision history">
+<colgroup><col style="width:12%"><col style="width:16%"><col></colgroup>
+<tr><th>Version</th><th>Date</th><th>Change</th></tr>
+<tr><td>1.0</td><td>2026-12-11</td><td>First complete edition: 31 chapters, Archify diagrams, requirements traceability, technology inventory, evidence index, fresh test execution.</td></tr>
+</table>
+</section>

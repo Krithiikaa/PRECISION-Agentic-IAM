@@ -4,6 +4,8 @@
     GET  /api/v1/loan-workflows          every workflow, newest first
     GET  /api/v1/loan-workflows/{id}     one workflow: steps, decision, message
     GET  /api/v1/loan-workflows/{id}/transitions   every state change, in order
+    GET  /api/v1/loan-workflows/{id}/events        execution trail (history)
+    GET  /api/v1/loan-workflows/{id}/events/stream execution trail, live (SSE)
 
 Phase 12: state is DURABLE (PostgreSQL, app/banking/store.py) and survives a
 restart. A submission may carry an `Idempotency-Key` header: a repeat by the
@@ -22,13 +24,21 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header, Request
+import asyncio
+import json
+
+from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi.responses import StreamingResponse
+from sqlalchemy import select
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import SessionDep
 from app.audit.service import AuditService
 from app.banking import store
-from app.controlplane.guard import ControlPlaneGuard, fixed, path_param
+from app.controlplane.guard import ControlPlaneGuard, attributes, fixed, path_param
+from app.db.database import session_scope
+from app.db.models.loan import LoanWorkflowRecord
+from app.workflows import execution
 from app.core.errors import ConflictError, NotFoundError
 from app.monitoring.events import Event, EventType
 
@@ -109,3 +119,84 @@ async def read_transitions(workflow_id: str, session: SessionDep) -> list[dict[s
     if await store.get_workflow(session, workflow_id) is None:
         raise NotFoundError(f"No loan workflow {workflow_id!r}")
     return await store.transitions(session, workflow_id)
+
+
+# --- Phase 12: the execution trail (Command Center) -----------------------
+async def _officer_of_record(request: Request, body: Any) -> str | None:
+    """The workflow's submitting officer, read from the DATABASE for policy.
+
+    Never from the request. An unknown workflow yields None, which no rule
+    matches for a loan officer: fail closed.
+    """
+    session = getattr(request.state, "control_plane_session", None)
+    workflow_id = request.path_params.get("workflow_id")
+    if session is None or not isinstance(workflow_id, str):
+        return None
+    return (await session.execute(select(LoanWorkflowRecord.submitted_by).where(
+        LoanWorkflowRecord.workflow_id == workflow_id))).scalar_one_or_none()
+
+
+EXECUTION_GUARD = ControlPlaneGuard(
+    "loan_execution_read",
+    target=attributes(id=path_param("workflow_id"), submitted_by=_officer_of_record))
+
+
+@router.get("/{workflow_id}/events", dependencies=[Depends(EXECUTION_GUARD)])
+async def execution_events(workflow_id: str, session: SessionDep,
+                           after_seq: int = Query(default=0, ge=0),
+                           limit: int = Query(default=500, ge=1, le=2000)) -> dict[str, Any]:
+    """Persisted execution history: survives a page refresh and an API restart."""
+    state = await execution.workflow_state(session, workflow_id)
+    if state is None:
+        raise NotFoundError(f"No loan workflow {workflow_id!r}")
+    rows = await execution.events(session, workflow_id, after_seq=after_seq, limit=limit)
+    return {"workflow": state, "events": [execution.serialise(e) for e in rows],
+            "last_seq": rows[-1].seq if rows else after_seq}
+
+
+@router.get("/{workflow_id}/events/stream", dependencies=[Depends(EXECUTION_GUARD)])
+async def execution_stream(workflow_id: str, request: Request, session: SessionDep,
+                           after_seq: int = Query(default=0, ge=0)) -> StreamingResponse:
+    """Live execution trail (SSE). Read-only; generates nothing.
+
+    `id:` is the audit seq, so a reconnecting client resumes with
+    `after_seq` (or `Last-Event-ID`). Each poll re-reads a look-back window
+    and suppresses what this connection already sent, so a row that commits
+    late is delivered late rather than skipped; the client de-duplicates by
+    seq across reconnections. A `workflow` event carries the server's status
+    whenever its version changes.
+    """
+    if await execution.workflow_state(session, workflow_id) is None:
+        raise NotFoundError(f"No loan workflow {workflow_id!r}")
+    header = request.headers.get("last-event-id", "")
+    cursor = max(after_seq, int(header) if header.isdigit() else 0)
+
+    async def generator():
+        nonlocal cursor
+        sent: set[int] = set()
+        version = None
+        idle = 0.0
+        yield "retry: 3000\n\n"
+        while True:
+            if await request.is_disconnected():
+                return
+            async with session_scope() as s:
+                fresh, state, cursor = await execution.poll(s, workflow_id, cursor=cursor, sent=sent)
+            for row in fresh:
+                yield f"id: {row.seq}\nevent: audit\ndata: {json.dumps(execution.serialise(row))}\n\n"
+            if state and state["version"] != version:
+                version = state["version"]
+                yield f"event: workflow\ndata: {json.dumps(state)}\n\n"
+            if len(sent) > 5000:
+                sent = {q for q in sent if q > cursor - execution.LOOKBACK_SEQ}
+            if fresh:
+                idle = 0.0
+            else:
+                idle += 0.5
+                if idle >= 15:
+                    idle = 0.0
+                    yield ": keepalive\n\n"
+            await asyncio.sleep(0.5)
+
+    return StreamingResponse(generator(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

@@ -1,26 +1,96 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { animate, motion, useReducedMotion } from "motion/react";
 import { ApiError } from "../api/client";
+import { DUR, EASE_OUT } from "../lib/motion";
 import type { ResourceState } from "../lib/useResource";
+
+/* --------------------------------------------------------------- motion */
+/** Headline words rise out of a mask, one after another. Text stays real
+ *  text (selectable, read by screen readers in order). */
+function WordReveal({ text, className = "", offset = 0 }: { text: string; className?: string; offset?: number }) {
+  const words = text.split(" ").filter(Boolean);
+  return (
+    <>
+      {words.map((w, i) => (
+        <Fragment key={`${w}-${i}`}>
+          {/* The space lives BETWEEN the masks: inside an inline-block it collapses. */}
+          {i > 0 && " "}
+          <span className="inline-block overflow-hidden pb-[0.12em] align-bottom">
+            <motion.span className={`inline-block ${className}`}
+                         initial={{ y: "105%" }} animate={{ y: "0%" }}
+                         transition={{ duration: DUR.slow, ease: EASE_OUT, delay: 0.08 + (offset + i) * 0.055 }}>
+              {w}
+            </motion.span>
+          </span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** Counts from the previous value to the new one. The number is always the
+ *  server's; only the transition is animated (and skipped under reduced motion). */
+function CountUp({ value }: { value: ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const from = useRef(0);
+  const reduce = useReducedMotion();
+  const numeric = typeof value === "number" && Number.isFinite(value);
+  useEffect(() => {
+    if (!numeric || !ref.current) return;
+    const target = value as number;
+    if (reduce || !Number.isInteger(target)) { ref.current.textContent = String(target); from.current = target; return; }
+    const controls = animate(from.current, target, {
+      duration: Math.min(0.9, 0.35 + Math.abs(target - from.current) / 400), ease: EASE_OUT,
+      onUpdate: (v) => { if (ref.current) ref.current.textContent = String(Math.round(v)); },
+      onComplete: () => { if (ref.current) ref.current.textContent = String(target); },
+    });
+    from.current = target;
+    return () => controls.stop();
+  }, [value, numeric, reduce]);
+  return numeric ? <span ref={ref}>{reduce ? String(value) : "0"}</span> : <>{value}</>;
+}
 
 /* ------------------------------------------------------------------ page */
 export function PageHeader({ index, eyebrow, title, emphasis, children, actions }: {
   index: string; eyebrow: string; title: string; emphasis?: string;
   children?: ReactNode; actions?: ReactNode;
 }) {
+  const titleWords = title.split(" ").filter(Boolean).length;
   return (
-    <header className="mb-7 flex flex-col gap-4 border-b border-line pb-6 md:flex-row md:items-end md:justify-between animate-rise">
-      <div className="max-w-3xl">
-        <div className="mb-2 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-muted">
-          <span className="mono text-brand">{index}</span>
-          <span className="h-px w-6 bg-line-2" />
-          {eyebrow}
+    <header className="hero relative mb-6 overflow-hidden rounded-[22px] px-5 py-7 text-cream shadow-lift sm:mb-8 sm:rounded-[28px] sm:px-8 sm:py-9 md:px-10 md:py-11">
+      <div className="hero-dots" aria-hidden />
+      <motion.div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-500/30 blur-3xl"
+                  animate={{ x: [0, -30, 0], y: [0, 20, 0] }}
+                  transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }} />
+      <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="max-w-3xl">
+          <motion.div className="mb-4 flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-cream/60"
+                      initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.base }}>
+            <span className="mono rounded-full border border-lilac/40 px-2 py-[1px] text-[10.5px] text-lilac">{index}</span>
+            <motion.span className="h-px w-8 origin-left bg-cream/30"
+                         initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: DUR.slow, ease: EASE_OUT }} />
+            {eyebrow}
+          </motion.div>
+          <h1 className="text-[30px] font-bold leading-[1.06] tracking-[-0.035em] text-cream sm:text-[38px] md:text-[46px]">
+            <WordReveal text={title} />
+            {emphasis && <>{" "}<WordReveal text={emphasis} offset={titleWords} className="serif-it pr-[0.04em] text-lilac" /></>}
+          </h1>
+          {children && (
+            <motion.p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-cream/68"
+                      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: DUR.slow, ease: EASE_OUT, delay: 0.25 }}>
+              {children}
+            </motion.p>
+          )}
         </div>
-        <h1 className="display text-[34px] leading-[1.05] text-ink md:text-[42px]">
-          {title}{emphasis && <> <em className="text-brand">{emphasis}</em></>}
-        </h1>
-        {children && <p className="mt-3 max-w-2xl text-[13.5px] leading-relaxed text-muted">{children}</p>}
+        {actions && (
+          <motion.div className="flex shrink-0 flex-wrap items-center gap-2 self-start rounded-full bg-cream/95 px-2 py-1.5 shadow-card md:self-end"
+                      initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: DUR.base, ease: EASE_OUT, delay: 0.35 }}>
+            {actions}
+          </motion.div>
+        )}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
     </header>
   );
 }
@@ -29,16 +99,18 @@ export function Section({ title, hint, actions, children, className = "" }: {
   title: string; hint?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
 }) {
   return (
-    <section className={`min-w-0 rounded-xl border border-line bg-surface shadow-card animate-rise ${className}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-3.5">
+    <motion.section className={`min-w-0 rounded-2xl border border-line bg-surface shadow-card transition-shadow duration-300 hover:shadow-lift ${className}`}
+                    initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: DUR.base, ease: EASE_OUT, delay: 0.12 }}>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5 sm:py-4">
         <div>
-          <h2 className="text-[13px] font-semibold text-ink">{title}</h2>
+          <h2 className="text-[14px] font-bold tracking-[-0.01em] text-ink">{title}</h2>
           {hint && <p className="mt-0.5 text-[12px] text-muted">{hint}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      <div className="p-5">{children}</div>
-    </section>
+      <div className="p-4 sm:p-5">{children}</div>
+    </motion.section>
   );
 }
 
@@ -46,13 +118,18 @@ export function Stat({ label, value, sub, tone = "neutral" }: {
   label: string; value: ReactNode; sub?: ReactNode; tone?: Tone;
 }) {
   const accent = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", info: "bg-info", neutral: "bg-line-2", brand: "bg-brand" }[tone];
+  // The hard ink outline marks the headline figure (and anything alarming),
+  // the way an editorial layout sets one card apart.
+  const hard = tone === "brand" || tone === "bad";
   return (
-    <div className="relative overflow-hidden rounded-xl border border-line bg-surface px-5 py-4 shadow-card transition hover:shadow-lift animate-rise">
+    <motion.div className={`relative min-w-0 overflow-hidden rounded-2xl border bg-surface px-4 py-3.5 sm:px-5 sm:py-4 ${hard ? "border-ink shadow-hard" : "border-line shadow-card"}`}
+                initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+                whileHover={{ y: -3 }} transition={{ duration: DUR.base, ease: EASE_OUT }}>
       <span className={`absolute left-0 top-4 h-6 w-[3px] rounded-r ${accent}`} />
-      <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">{label}</div>
-      <div className="display mt-1.5 text-[34px] leading-none text-ink">{value}</div>
-      {sub && <div className="mt-2 text-[12px] text-muted">{sub}</div>}
-    </div>
+      <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted sm:text-[10.5px] sm:tracking-[0.16em]">{label}</div>
+      <div className="display mt-2 text-[28px] leading-none text-ink sm:text-[36px]"><CountUp value={value} /></div>
+      {sub && <div className="mt-2 text-[11.5px] leading-snug text-muted sm:mt-2.5 sm:text-[12px]">{sub}</div>}
+    </motion.div>
   );
 }
 
@@ -84,10 +161,14 @@ const STATUS_TONE: Record<string, Tone> = {
 
 export function Badge({ children, tone }: { children: ReactNode; tone?: Tone }) {
   const t = tone ?? STATUS_TONE[String(children)] ?? "neutral";
+  // Keyed by its text: a status that CHANGES settles in visibly; one that
+  // stays the same across a poll does not re-animate.
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-[1px] text-[11px] font-medium ${TONES[t]}`}>
+    <motion.span key={String(children)} initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }}
+                 transition={{ duration: 0.28, ease: EASE_OUT }}
+                 className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-[1px] text-[11px] font-semibold tracking-[0.01em] ${TONES[t]}`}>
       {children}
-    </span>
+    </motion.span>
   );
 }
 
@@ -137,18 +218,18 @@ export function Table<T>({ rows, columns, rowKey, empty = "Nothing to show.", on
 }) {
   if (!rows.length) return <Empty>{empty}</Empty>;
   return (
-    <div className="-mx-5 overflow-x-auto">
+    <div className="-mx-4 overflow-x-auto overscroll-x-contain sm:-mx-5">
       <table className="w-full min-w-[640px] border-collapse text-[13px]">
         <thead>
           <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.1em] text-muted">
-            {columns.map((c) => <th key={c.key} className={`px-5 pb-2 font-medium ${c.className ?? ""}`}>{c.label}</th>)}
+            {columns.map((c) => <th key={c.key} className={`px-4 pb-2 font-semibold tracking-[0.12em] sm:px-5 ${c.className ?? ""}`}>{c.label}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={rowKey(row)} onClick={onRow ? () => onRow(row) : undefined}
                 className={`border-b border-line/70 align-top transition last:border-0 ${onRow ? "cursor-pointer hover:bg-brand-50/50" : "hover:bg-sunken/60"}`}>
-              {columns.map((c) => <td key={c.key} className={`px-5 py-2.5 ${c.className ?? ""}`}>{c.render(row)}</td>)}
+              {columns.map((c) => <td key={c.key} className={`px-4 py-2.5 sm:px-5 ${c.className ?? ""}`}>{c.render(row)}</td>)}
             </tr>
           ))}
         </tbody>
@@ -163,27 +244,38 @@ export function Button({ children, onClick, variant = "secondary", disabled, typ
   disabled?: boolean; type?: "button" | "submit"; title?: string;
 }) {
   const v = {
-    primary: "bg-brand text-white hover:bg-brand-700 border-brand",
-    secondary: "bg-surface text-ink border-line-2 hover:border-brand hover:text-brand",
-    danger: "bg-bad text-white border-bad hover:brightness-95",
+    primary: "bg-brand text-cream border-brand hover:bg-brand-700 shadow-card",
+    secondary: "bg-surface text-ink border-line-2 hover:border-ink",
+    danger: "bg-bad text-white border-bad hover:brightness-95 shadow-card",
     ghost: "border-transparent text-muted hover:text-brand",
   }[variant];
   return (
-    <button type={type} onClick={onClick} disabled={disabled} title={title}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-[13px] font-medium transition hover:shadow-card active:translate-y-px active:shadow-none disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:shadow-none ${v}`}>
+    <motion.button type={type} onClick={onClick} disabled={disabled} title={title}
+                   whileHover={disabled ? undefined : { y: -1 }} whileTap={disabled ? undefined : { scale: 0.97 }}
+                   transition={{ duration: 0.18, ease: EASE_OUT }}
+                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${v}`}>
       {children}
-    </button>
+    </motion.button>
   );
 }
 
-const fieldCls = "w-full rounded-lg border border-line-2 bg-surface px-3 py-2 text-[13px] text-ink placeholder:text-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-100";
+const fieldCls = "w-full rounded-xl border border-line-2 bg-surface px-3 py-2 text-[13px] text-ink placeholder:text-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-100";
+// Same field, error colours swapped in (not appended: two border colours in one
+// class list resolve by stylesheet order, not by the order written here).
+const fieldErrorCls = fieldCls
+  .replace("border-line-2", "border-bad")
+  .replace("focus:border-brand", "focus:border-bad")
+  .replace("focus:ring-brand-100", "focus:ring-bad-bg");
 
-export function Input(props: React.InputHTMLAttributes<HTMLInputElement> & { label?: string }) {
-  const { label, ...rest } = props;
+export function Input(props: React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string | null }) {
+  const { label, error, ...rest } = props;
+  const errorId = useId();
   return (
     <label className="block text-[12px] font-medium text-ink-2">
       {label && <span className="mb-1 block">{label}</span>}
-      <input {...rest} className={fieldCls} />
+      <input {...rest} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
+        className={error ? fieldErrorCls : fieldCls} />
+      {error && <span id={errorId} className="mt-1 block text-[11.5px] font-normal text-bad">{error}</span>}
     </label>
   );
 }

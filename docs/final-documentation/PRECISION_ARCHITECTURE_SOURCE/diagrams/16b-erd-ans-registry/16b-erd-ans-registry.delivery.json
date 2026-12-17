@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "45db2ecb-c31c-4218-b4db-a992cd43125b",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16b-erd-ans-registry/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16b-erd-ans-registry/16b-erd-ans-registry.html",
+  "specification": {
+    "sha256": "edcb014912ea4a92c491ae7396338e85216ac1e266a492f4a07a45ea4521df5f",
+    "bytes": 11918
+  },
+  "artifact": {
+    "sha256": "6ae07365f629a18b9dd11f18172a63c22d757d9f29b0f85f7157b0cb9e64ce9e",
+    "bytes": 980624
+  }
+}

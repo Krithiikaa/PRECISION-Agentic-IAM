@@ -1,0 +1,92 @@
+<section class="chapter" id="ch-console">
+<h1 id="operations-console">Operations Console</h1>
+<p class="lead">The Operations Console is a React single-page application that shows the agent estate and allows a small set of human actions: submitting loans, deciding approvals, revoking credentials, containing agents and reinstating them. It reads and acts through the same guarded API as everything else, so it holds no privilege of its own.</p>
+
+<div class="callout plain"><span class="t">About the screenshots in this chapter</span>Every image is an <b>actual capture of the running console</b>, produced by the project's own end-to-end scripts (<code>frontend/e2e/console_e2e.py</code>, <code>phase12_ui_e2e.py</code>, <code>command_center_e2e.py</code>) on 2026-11-11 and stored in <code>docs/console/</code>. They were <b>not re-captured in this review</b>, because the full live stack (Keycloak, IAM API, ANS, nine agents, frontend) was not running on the 7 GiB host. The report embeds cropped, compressed copies (top 1,500 px); the original file is named under each image. Images 01–13 show the AUDITOR view at 1,440 px.</div>
+
+<h2>Architecture of the console</h2>
+<table class="fixed dense" data-caption="Console implementation facts">
+<colgroup><col style="width:22%"><col></colgroup>
+<tr><th>Stack</th><td>React 19, TypeScript 5.7 (strict build), Vite 6, Tailwind 4, <code>motion</code> 14.7.1 (added in uncommitted work). Hash router with 13 routes (<code>src/shell/Shell.tsx</code>).</td></tr>
+<tr><th>Login</th><td>OIDC Authorization Code + PKCE S256 against the public client <code>agentic-iam-console</code>; <code>state</code> is checked before code exchange (<code>auth/oidc.ts:116-159</code>). The access token lives in a module variable only, so a reload signs the user out. The refresh token is deliberately not used, so after 15 minutes calls return 401. The project notes that in-memory storage is <b>not</b> XSS protection.</td></tr>
+<tr><th>Authorization model</th><td><b>There is no client-side permission model.</b> All 13 pages render for every visitor, including anonymous ones. The server refuses what a role may not see, and the page shows "Sign in required" (401) or "Your role may not read this" (403) (<code>components/ds.tsx:311-360</code>). Action buttons are offered to any signed-in user, and the API refuses with a reason such as <code>HUMAN_MAY_NOT_APPROVE_THIS</code>.</td></tr>
+<tr><th>Live data</th><td>Polling every 3–30 s, paused when the tab is hidden (<code>lib/useResource.ts</code>). Server-Sent Events are read through <code>fetch</code> with a bearer token on the Audit page and in the Command Center. There are no WebSockets.</td></tr>
+<tr><th>Cross-origin calls</th><td>The ANS (<code>http://localhost:8100</code>, three hard-coded copies) is called directly and <b>unauthenticated</b>. The rest goes through the Vite proxy to the IAM API.</td></tr>
+</table>
+
+<figure class="diagram" data-src="17-frontend-backend">Console to backend. Pages call the IAM API through the proxy. Every route has a ControlPlaneGuard operation decided in control-plane Rego. The ANS is called directly. SSE streams are read through fetch.</figure>
+
+<h2>The thirteen pages</h2>
+<table class="fixed dense" data-caption="Console pages, endpoints and guard operations">
+<colgroup><col style="width:15%"><col style="width:33%"><col style="width:28%"><col></colgroup>
+<tr><th>Page</th><th>Shows</th><th>Endpoints → guard</th><th>Actions / who</th></tr>
+<tr><td>Overview</td><td>Agents by status, contained agents, decisions in 24 h, alerts, credentials, approvals, JIT, MCP/A2A, recent audit events, service health, workflows by status. Also a static "invariants" ribbon, labelled as design statements rather than data.</td><td><code>/console/overview</code>, <code>/console/health</code> → audit_read</td><td>None. LOAN_OFFICER and PAYMENT_OFFICER land here and get 403.</td></tr>
+<tr><td>Loan workflow</td><td>Submit form, workflow table, per-workflow timeline, authorization trace, state history and the Command Center</td><td><code>/loan-workflows</code> → loan_read / loan_workflow_submit; trace → audit_read; Command Center → loan_execution_read</td><td>Submit: LOAN_OFFICER (idempotency key)</td></tr>
+<tr><td>Human approvals</td><td>Pending and history; binding digest, officer of record, sign-offs, signed artifact JSON</td><td><code>/hitl/approvals</code> → approval_read</td><td>Approve or reject → approval_decide (Chapter 12)</td></tr>
+<tr><td>Agent registry</td><td>Identity status, ANS status, trust, Agent ID profile, credentials, delegation lineage</td><td><code>/agents</code> → identity_read; trust/sessions → audit_read; ANS (public)</td><td>None (no registration UI, by design)</td></tr>
+<tr><td>Identity &amp; credentials</td><td>Issuers; credential inventory; claims; verification verdicts and history</td><td><code>/credentials*</code> → credential_read</td><td>Verify (public route); Revoke → credential_revoke (IAM_ADMIN)</td></tr>
+<tr><td>Naming service</td><td>ANS registry; capability discovery runner ("This result authorises nothing"); discovery history</td><td>ANS routes (unauthenticated); audit → audit_read</td><td>Discover (read-only)</td></tr>
+<tr><td>Policies &amp; decisions</td><td>OPA status, manifest, modules LOADED or ABSENT, drift, data documents; PDP decision log with stages and timings</td><td><code>/policies</code> → policy_read; <code>/authorize/decisions</code> → audit_read</td><td>None (activation is machine-only)</td></tr>
+<tr><td>JIT access</td><td>Mandates with uses, expiry and status</td><td><code>/jit</code> → grant_read</td><td>Revoke → jit_revoke: <b>refused to every human</b> (Chapter 13)</td></tr>
+<tr><td>A2A transactions</td><td>Ledger with the four amounts and reconciliation badge</td><td><code>/a2a/transactions</code> → grant_read</td><td>None</td></tr>
+<tr><td>MCP security</td><td>Tool catalogue (eligible or not exposed), sessions, invocations</td><td><code>/console/mcp</code> → audit_read</td><td>None</td></tr>
+<tr><td>Threat monitoring</td><td>Trust scores, kill switch with blast-radius preview, incidents, reinstatement with revalidation checklist, alerts</td><td><code>/security/*</code> → audit_read</td><td>Contain → incident_contain; Reinstate → incident_reinstate (IAM_ADMIN, different person)</td></tr>
+<tr><td>Audit &amp; compliance</td><td>Integrity verdict with the legacy (outside coverage) block, checkpoints, live stream, query, CSV/JSON export</td><td><code>/audit*</code>, <code>/events/stream</code> → audit_read</td><td>Verify now (read-only); export (client-side)</td></tr>
+<tr><td>System &amp; integrations</td><td>One card per dependency, with latency; "not deployed" list</td><td><code>/console/health</code> → audit_read</td><td>None</td></tr>
+</table>
+
+<figure class="shot" data-img="docs/console/00-anonymous.png">Anonymous visitor: the Overview shows "Sign in required" and no data, because navigation is not hidden.</figure>
+<figure class="shot" data-img="docs/console/01-overview.png">Overview (AUDITOR).</figure>
+<figure class="shot" data-img="docs/console/02-workflow.png">Loan workflow page (AUDITOR view).</figure>
+<figure class="shot" data-img="docs/console/03-approvals.png">Human approvals.</figure>
+<figure class="shot" data-img="docs/console/04-agents.png">Agent registry.</figure>
+<figure class="shot" data-img="docs/console/05-identity.png">Identity and credentials.</figure>
+<figure class="shot" data-img="docs/console/06-ans.png">Naming service (ANS).</figure>
+<figure class="shot" data-img="docs/console/07-policies.png">Policies and decisions.</figure>
+<figure class="shot" data-img="docs/console/08-jit.png">JIT access.</figure>
+<figure class="shot" data-img="docs/console/09-a2a.png">A2A transactions.</figure>
+<figure class="shot" data-img="docs/console/10-mcp.png">MCP security.</figure>
+<figure class="shot" data-img="docs/console/11-threats.png">Threat monitoring and kill switch.</figure>
+<figure class="shot" data-img="docs/console/12-audit.png">Audit and compliance.</figure>
+<figure class="shot" data-img="docs/console/13-system.png">System and integrations.</figure>
+
+<h2>Phase 12 operator views</h2>
+<figure class="shot" data-img="docs/console/20-workflow-approved.png">Loan officer view: a ₹4,00,000 workflow submitted through the UI and APPROVED, with the step timeline.</figure>
+<figure class="shot" data-img="docs/console/40-audit-integrity.png">Audit integrity verdict. Covered events are shown separately from legacy rows outside coverage; signed checkpoints are listed.</figure>
+<figure class="shot" data-img="docs/console/41-audit-integrity-error.png">Integrity check error state. The 503 here was <b>injected</b> by the test script to prove the error rendering; it is not a real outage.</figure>
+<figure class="shot" data-img="docs/console/42-workflow-transitions.png">Persisted workflow state history.</figure>
+<figure class="shot" data-img="docs/console/45-containment-approvals-cancelled.png">An IAM_ADMIN contains <code>decision-001</code>, and its pending approval is cancelled.</figure>
+<figure class="shot" data-img="docs/console/46-reinstate-refused.png">Reinstatement by the same principal who contained the agent is refused, and revalidation is not run.</figure>
+<figure class="shot" data-img="docs/console/47-reinstate-revalidation.png">Reinstatement by a different principal succeeds with four revalidation checks PASSED.</figure>
+
+<h2>Live Agent Execution Command Center (uncommitted)</h2>
+<p>The Command Center mounts on the Loan workflow page. It is read-only. It loads a workflow's audit history, then follows <code>/loan-workflows/{id}/events/stream</code>, de-duplicating by audit sequence and reconnecting with back-off. Events are grouped into cards (submission, coordinator, six steps), each with ANS selection, PDP decision and latency, OPA policy, AEM outcome and HITL state. There are also metrics, host telemetry (AUDITOR only) and a terminal-style event log.</p>
+<ul>
+<li>Access is restricted to the officer of record and AUDITOR (<code>loan_execution_read</code>, <code>humans.rego</code> v2).</li>
+<li>It lives entirely in uncommitted work: <code>CommandCenter.tsx</code>, <code>executionStream.ts</code>, <code>workflows/execution.py</code>.</li>
+<li><b>No project document describes it.</b></li>
+<li>Its end-to-end script <code>command_center_e2e.py</code> has <b>no recorded result</b>.</li>
+</ul>
+<figure class="shot" data-img="docs/console/72-command-center-containment.png">Command Center for a ₹25,00,000 workflow (<code>wf-cb2e50dff5</code>) during execution, at "8/9 complete", showing per-step ANS, PDP, OPA and AEM facts. Only the upper part is reproduced.</figure>
+<div class="callout warn"><span class="t">Screenshots that contradict their filenames</span>The images were inspected in this review:
+<ul>
+<li><code>70-command-center-approved.png</code> shows workflow <code>wf-7fc16fb83f</code> <b>FAILED</b>: "decision refused: NO_MATCHING_AGENT", with the approval "cancelled by containment".</li>
+<li><code>71-command-center-awaiting.png</code> shows a ₹25L workflow <b>FAILED</b> with the decision step "Not run", not awaiting approval.</li>
+</ul>
+The last capture run therefore did not reach the states its filenames describe. This is consistent with <code>decision-001</code> being contained (Chapter 19). These two images are not reproduced as evidence of approval behaviour.</div>
+
+<h2>Console findings</h2>
+<table class="fixed dense" data-caption="Console defects and gaps (static reading unless stated)">
+<colgroup><col style="width:32%"><col style="width:50%"><col></colgroup>
+<tr><th>Finding</th><th>Evidence</th><th>Status</th></tr>
+<tr><td>No KYC, customer, sanctions or ledger pages</td><td>The Phase 13a routes exist; pages are planned for 13d (not started)</td><td>[[DF]]</td></tr>
+<tr><td>JIT Revoke button cannot succeed for a human</td><td><code>administration.rego:66</code>; <code>humans.rego:67-83</code></td><td>[[PI]]</td></tr>
+<tr><td>Audit live stream does not reconnect after a drop</td><td><code>Audit.tsx</code> LiveStream sets ERROR</td><td>[[PI]]</td></tr>
+<tr><td>CSV export does not neutralise formula prefixes (CSV injection)</td><td><code>lib/format.ts</code> <code>downloadCsv</code></td><td>[[PI]]</td></tr>
+<tr><td>Command Center telemetry and history show an endless skeleton on non-403 errors</td><td><code>CommandCenter.tsx:413-435</code></td><td>[[PI]]</td></tr>
+<tr><td>Header still shows the user as signed in after the token expires</td><td>No expiry handling in <code>Shell.tsx</code></td><td>[[PI]]</td></tr>
+<tr><td>Dead API helpers (including <code>coordinate</code>); no linter</td><td><code>api/client.ts</code>; <code>OPERATIONS_CONSOLE.md:126</code></td><td>Maintenance</td></tr>
+<tr><td>Documentation drift</td><td><code>OPERATIONS_CONSOLE.md</code> omits the telemetry and event-stream endpoints and the Command Center, lists 4 of 9 demo users, and claims "Revoke (IAM_ADMIN)" for JIT. <code>FINAL_DEMO_GUIDE</code> refers to an "ask the coordinator" control that does not exist.</td><td>Documentation issue</td></tr>
+</table>
+<p class="small">Frontend end-to-end results recorded by the project: <code>console_e2e.py</code> 31/31 (Phases 11–12), then 41/41 after the redesign (uncommitted text); <code>phase12_ui_e2e.py</code> 57/57 (2026-11-11). These were not re-run in this review.</p>
+</section>

@@ -32,7 +32,10 @@ Then give the agents credentials and OAuth clients. Credentials expire after 1 h
 cd backend
 .venv/bin/python ../scripts/seed_credentials.py
 .venv/bin/python ../scripts/provision_mcp_clients.py
+.venv/bin/python ../scripts/refresh_sanctions.py     # official UN + OFAC lists (Phase 13a)
 ```
+
+Customers are screened against the sanctions lists as they are onboarded. If no list has been downloaded, every screening is UNAVAILABLE and KYC verification is blocked. Refresh the lists regularly; both publishers update them without notice.
 
 ## 4. See the results
 
@@ -52,6 +55,8 @@ Demo human logins (Keycloak realm `agentic-iam`):
 | `iam.admin` | `iam-admin-demo` | IAM_ADMIN |
 | `auditor` | `auditor-demo` | AUDITOR |
 | `payment.officer` | `payment-officer-demo` | PAYMENT_OFFICER |
+| `kyc.officer` | `kyc-officer-demo` | KYC_OFFICER |
+| `kyc.officer.2` | `kyc-officer-2-demo` | KYC_OFFICER |
 
 ### Every phase, verified against the live system
 

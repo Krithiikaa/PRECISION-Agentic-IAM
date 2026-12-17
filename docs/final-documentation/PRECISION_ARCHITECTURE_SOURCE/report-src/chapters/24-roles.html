@@ -1,0 +1,218 @@
+<section class="chapter" id="ch-roles">
+<h1 id="roles-and-role-based-workflows">Roles and Role-Based Workflows</h1>
+<p class="lead">This chapter lists every actor that exists in the code, the Keycloak realm and the policies, and what each may and may not do. It then walks through workflows A–S as implemented.</p>
+
+<h2>Roles that exist, and roles that do not</h2>
+<p>The master prompt asked about several role names. Each was checked against <code>keycloak/realm-agentic-iam.json</code>, <code>backend/app/controlplane/principals.py:49-64</code>, <code>policies/control_plane/*.rego</code> and the frontend.</p>
+<table class="fixed dense" data-caption="Role verification against the source">
+<colgroup><col style="width:22%"><col style="width:14%"><col></colgroup>
+<tr><th>Role named in the brief</th><th>Exists?</th><th>What actually exists</th></tr>
+<tr><td>System Administrator</td><td>No</td><td>No such role. IAM administration is the realm role <b>IAM_ADMIN</b>. Platform administration (policies, ANS housekeeping) is the <b>machine</b> principal <code>platform-security</code>. Neither is a superuser.</td></tr>
+<tr><td>Security Administrator</td><td>No</td><td>No <code>SECURITY_*</code> role exists. Containment and reinstatement belong to IAM_ADMIN (human) or <code>identity-authority</code> (machine).</td></tr>
+<tr><td>Agent Operator</td><td>No (as a human role)</td><td>Agent provisioning is done by the <code>identity-authority</code> machine principal (<code>identity_admin</code>) through scripts, or by an IAM_ADMIN through the API.</td></tr>
+<tr><td>Loan Officer</td><td><b>Yes</b></td><td>Realm role <b>LOAN_OFFICER</b> (users <code>loan.officer</code>, <code>loan.officer.2</code>).</td></tr>
+<tr><td>Loan Applicant</td><td>No</td><td>There is no applicant-facing interface or identity. An officer submits on a customer's behalf, and customers are records, not principals.</td></tr>
+<tr><td>Approver</td><td>Yes, split by action</td><td>LOAN_OFFICER approves loan actions; <b>PAYMENT_OFFICER</b> approves A2A payments. Neither can approve the other's actions.</td></tr>
+<tr><td>Risk Analyst</td><td>No</td><td>Risk is assessed by agents (<code>risk-001/002/003</code>); no human risk role exists.</td></tr>
+<tr><td>Auditor</td><td><b>Yes</b></td><td>Realm role <b>AUDITOR</b>: reads everything and changes nothing.</td></tr>
+<tr><td>KYC officer</td><td><b>Yes</b> (Phase 13a, uncommitted)</td><td>Realm role <b>KYC_OFFICER</b>, the checker in KYC maker-checker. It has no IAM, loan or payment authority.</td></tr>
+<tr><td>Agents</td><td><b>Yes</b> (9)</td><td>coordinator-001, kyc-001, risk-001, risk-002, risk-003, fraud-001, docs-001, decision-001 and payments-001, plus spawned helpers (Chapter 10). Agents carry <code>roles=()</code> and may act only as themselves.</td></tr>
+</table>
+
+<h2>Actor catalogue</h2>
+<table class="fixed dense" data-caption="Actors, authentication and governing policy">
+<colgroup><col style="width:17%"><col style="width:23%"><col style="width:25%"><col></colgroup>
+<tr><th>Actor</th><th>Represents / purpose</th><th>Authentication and identity</th><th>Governing policy</th></tr>
+<tr><td>IAM_ADMIN (human)</td><td>Manages agent identities, credentials and containment. "Does NOT approve loans."</td><td>Keycloak OIDC (Authorization Code + PKCE in the console). RS256 bearer with audience <code>agentic-iam-api</code>; roles from <code>realm_access.roles</code>.</td><td><code>humans.rego:67-90</code> (<code>iam_admin_operations</code>); read domains <code>:329-341</code></td></tr>
+<tr><td>LOAN_OFFICER</td><td>Submits loans (becomes officer of record) and approves loan decisions it did not submit.</td><td>As above</td><td><code>humans.rego:56-61, 95-121, 135-218</code></td></tr>
+<tr><td>PAYMENT_OFFICER</td><td>Approves A2A payment instructions; cannot approve loans.</td><td>As above</td><td><code>humans.rego:101, 116-123, 197-202</code></td></tr>
+<tr><td>AUDITOR</td><td>Reads every domain; approves nothing.</td><td>As above</td><td><code>humans.rego:329-334</code></td></tr>
+<tr><td>KYC_OFFICER (13a)</td><td>KYC checker: opens documents, accepts or rejects, disposes sanctions matches, verifies.</td><td>As above</td><td><code>control_plane/kyc.rego:25-88</code></td></tr>
+<tr><td><code>no.roles</code> user</td><td>Test identity: authenticated, permitted nothing.</td><td>As above</td><td>Default deny</td></tr>
+<tr><td><code>platform-security</code> (machine)</td><td>Policy administration (reload, activate, deactivate) and ANS sweep/deregister.</td><td>Ed25519 control-plane proof (<code>X-CP-*</code>); principal configured in <code>config.py:125-137</code></td><td><code>administration.rego:28-32, 118</code></td></tr>
+<tr><td><code>identity-authority</code> (machine)</td><td>Agent and credential lifecycle, key rotation, JIT revoke, A2A administration, containment.</td><td>As above</td><td><code>administration.rego:33-134</code></td></tr>
+<tr><td><code>enforcement-gateway</code> (machine)</td><td>May call PDP/AEM for any subject (gateway role).</td><td>As above</td><td><code>administration.rego:34-35, 78</code></td></tr>
+<tr><td><code>core-banking</code> (machine)</td><td>Loan amendments, workflow submission, customer onboarding.</td><td>As above</td><td><code>administration.rego:59, 124-143</code></td></tr>
+<tr><td><code>sanctions-list-service</code> (machine, 13a)</td><td>Downloads and loads UN/OFAC lists.</td><td>As above</td><td><code>administration.rego:145-146</code></td></tr>
+<tr><td>Agents</td><td>Specialist workers and the coordinator (Chapter 10).</td><td>Their own Ed25519 key (machine proof); <code>did:poc:agent:&lt;slug&gt;</code>; MCP uses OAuth <code>private_key_jwt</code></td><td><code>agent_self.rego</code> (self only), plus data-plane Rego for every tool</td></tr>
+</table>
+
+<figure class="diagram" data-src="15-role-journeys">Role journeys. What each human role and the machine principals can reach in the console and API, with the main refusals and the policy that issues them.</figure>
+
+<h2>Role-permission matrix</h2>
+<p class="small">✔ allowed · ✘ explicit deny · · default deny · "self" = only where the target is the caller's own DID. Source: control-plane Rego (h = <code>humans.rego</code>, a = <code>administration.rego</code>, k = <code>kyc.rego</code>, as = <code>agent_self.rego</code>), dossier B §4. KYC rows are Phase 13a (uncommitted).</p>
+<table class="fixed dense matrix" data-caption="Control-plane role-permission matrix">
+<colgroup><col style="width:22%"><col><col><col><col><col><col><col><col><col><col></colgroup>
+<tr><th>Operation</th><th>IAM ADMIN</th><th>LOAN OFF.</th><th>PAYM. OFF.</th><th>KYC OFF.</th><th>AUDI&shy;TOR</th><th>platf.-sec.</th><th>ident.-auth.</th><th>enf.-gw</th><th>core-bank.</th><th>agent</th></tr>
+<tr><td>identity_read</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>✔</td></tr>
+<tr><td>credential / audit read</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>self (cred.)</td></tr>
+<tr><td>grant_read</td><td>✔</td><td>✘</td><td>✔</td><td>✘</td><td>✔</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td></tr>
+<tr><td>approval_read</td><td>✔</td><td>✔</td><td>✔</td><td>✘</td><td>✔</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td></tr>
+<tr><td>policy_read</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td></tr>
+<tr><td>loan_read</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td></tr>
+<tr><td>loan_execution_read</td><td>✘</td><td>own only</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td></tr>
+<tr><td>approval_view</td><td>✔</td><td>✔</td><td>✔</td><td>·</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td></tr>
+<tr><td>approval_decide (loan)</td><td>✘</td><td>✔ not own / not twice</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td></tr>
+<tr><td>approval_decide (payment)</td><td>✘</td><td>✘</td><td>✔ same SoD</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td></tr>
+<tr><td>agent / credential admin; contain / reinstate; spawn</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>spawn self</td></tr>
+<tr><td>loan_workflow_submit</td><td>·</td><td>✔</td><td>·</td><td>·</td><td>·</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td></tr>
+<tr><td>customer_onboard (13a)</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td></tr>
+<tr><td>kyc_document_read / kyc_review (13a)</td><td>✘</td><td>✘</td><td>✘</td><td>✔ not own</td><td>read</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td></tr>
+<tr><td>sanctions_refresh (13a)</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td></tr>
+<tr><td>policy reload / activate / deactivate</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td></tr>
+<tr><td>pdp_query / aem_enforce / jit_request</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✔ any</td><td>✘</td><td>self</td></tr>
+<tr><td>key rotation; jit_revoke; a2a_administer</td><td>✘ / ·</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td><td>✘</td><td>✘</td></tr>
+<tr><td>loan_amend</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✔</td><td>✘</td></tr>
+<tr><td>a2a_submit</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>✘</td><td>·</td><td>·</td><td>·</td><td>·</td><td>self = receiver</td></tr>
+</table>
+<p class="small">The <code>sanctions-list-service</code> column is omitted for width. It may only read and refresh sanctions lists. The console does <b>not</b> hide navigation by role: every signed-in user sees all 13 pages, and the API refuses what the role may not do (Chapter 20). Denials return 401 (authentication) or 403 with the Rego reason, and are audited as <code>CONTROL_PLANE_REJECTED</code> (authentication) or <code>CONTROL_PLANE_DENIED</code> (authorization) with the reason (<code>monitoring/events.py:96-107</code>).</p>
+
+<h2>Workflows A–S</h2>
+<p>Each workflow below is described as implemented, with its trigger, actor, checks, failure branches and audit evidence. Workflows that have their own chapter are summarised and cross-referenced.</p>
+
+<h3>A. Human login and session creation</h3>
+<table class="fixed dense wf"><colgroup><col style="width:18%"><col></colgroup>
+<tr><th>Trigger / actor</th><td>A person opens the console (any human role).</td></tr>
+<tr><th>Steps</th><td>
+  <ol>
+  <li>The console redirects to Keycloak (Authorization Code + PKCE, public client <code>agentic-iam-console</code>).</li>
+  <li>The user authenticates with username and password. There is no MFA.</li>
+  <li>The code is exchanged for an RS256 access token, held <b>in memory</b> only.</li>
+  <li>Every API call sends <code>Authorization: Bearer</code>.</li>
+  <li>The API verifies signature (JWKS), issuer, audience <code>agentic-iam-api</code>, exp, nbf and <code>realm_access.roles</code> (<code>humans/oidc.py:172-250</code>).</li>
+  </ol></td></tr>
+<tr><th>Session</th><td>There is no server-side session for humans. Each request is authenticated independently. Tokens last 15 minutes and there is no refresh, so after expiry the user signs in again.</td></tr>
+<tr><th>Failure</th><td>A bad, expired or wrong-audience token gives 401 <code>HUMAN_TOKEN_*</code>. Sending both a bearer token and a machine proof gives 401. HS256 confusion is refused (<code>test_oidc_human_identity.py::test_hs256_key_confusion_is_refused</code>).</td></tr>
+<tr><th>Gaps</th><td>The realm has <code>sslRequired: none</code>, direct access grants enabled on the console client, and no brute-force protection or password policy. Role removal takes effect only for new tokens. [[PI]]</td></tr>
+</table>
+
+<h3>B. Agent registration and cryptographic identity</h3>
+<table class="fixed dense wf"><colgroup><col style="width:18%"><col></colgroup>
+<tr><th>Trigger / actor</th><td>The operator runs <code>scripts/provision_agents.py</code> as <code>identity-authority</code>, or an IAM_ADMIN calls <code>POST /api/v1/agents</code>.</td></tr>
+<tr><th>Steps</th><td>
+  <ol>
+  <li>The agent's Ed25519 key is generated in the agent keystore (AES-256-GCM, with keys derived by HKDF from the master key).</li>
+  <li>Only the public key is registered. The registry builds the DID, <code>#key-1</code> and the DID Document, sets the agent ACTIVE, and audits 5 events.</li>
+  <li>At boot, the agent fetches its DID Document and refuses to start if the published key differs (<code>agents/service.py:261-310</code>).</li>
+  </ol></td></tr>
+<tr><th>Failure</th><td>Guard refusal (403). A duplicate DID gives 409. A key mismatch stops the agent at boot.</td></tr>
+<tr><th>Evidence</th><td>Chapter 10, [[fig:03]]. [[IV]]</td></tr>
+</table>
+
+<h3>C. Credential issuance, presentation and verification</h3>
+<table class="fixed dense wf"><colgroup><col style="width:18%"><col></colgroup>
+<tr><th>Trigger / actor</th><td>An IAM_ADMIN or <code>identity-authority</code> issues; a verifier requests a presentation.</td></tr>
+<tr><th>Steps</th><td>
+  <ol>
+  <li>The issuer (bank-demo or compliance-authority) signs a VC over JCS bytes.</li>
+  <li>The verifier obtains a single-use challenge (300 s, bound to a domain).</li>
+  <li>The agent wallet signs a VP.</li>
+  <li><code>verify-presentation</code> checks the holder proof, the challenge and the domain, then checks every VC (issuer key, signature, subject = holder, dates, DB status, claims).</li>
+  </ol></td></tr>
+<tr><th>Failure</th><td>Each check has a typed failure, recorded in <code>credential_verification_events</code>. A revoked VC fails at the status check.</td></tr>
+<tr><th>Evidence</th><td>Chapter 10, [[fig:04]]. [[IV]]</td></tr>
+</table>
+
+<h3>D. Agent discovery through ANS</h3>
+<table class="fixed dense wf"><colgroup><col style="width:18%"><col></colgroup>
+<tr><th>Trigger / actor</th><td>The coordinator needs a capability.</td></tr>
+<tr><th>Steps</th><td>
+  <ol>
+  <li>The coordinator calls <code>POST /api/v1/ans/discover</code>.</li>
+  <li>The ANS applies nine per-candidate checks, including live VC verification, trust and health, then scores the candidates.</li>
+  <li>The coordinator cross-checks the selected agent's identity (ACTIVE) and DID Document (the endpoint must be in <code>service[]</code>).</li>
+  </ol></td></tr>
+<tr><th>Failure</th><td>No match gives <code>NOT_DISCOVERED</code> and the workflow step FAILS. Endpoint substitution gives <code>VERIFICATION_FAILED</code>. An ANS outage is not caught and is recovered only by lease expiry.</td></tr>
+<tr><th>Evidence</th><td>Chapter 10, [[fig:05]]. [[IV]] (ANS trust score [[NI]])</td></tr>
+</table>
+
+<h3>E. Agent-to-agent task delegation</h3>
+<table class="fixed dense wf"><colgroup><col style="width:18%"><col></colgroup>
+<tr><th>Trigger / actor</th><td>The coordinator assigns a workflow step to a specialist.</td></tr>
+<tr><th>Steps</th><td>
+  <ol>
+  <li>The coordinator signs an instruction (machine proof; the body names the specialist as <code>audience</code>) and sends it to <code>POST {endpoint}/work</code>.</li>
+  <li>The specialist checks its local lockout (423 if locked out).</li>
+  <li>It checks freshness (120 s), the nonce, the audience, that the sender is ACTIVE, and the Ed25519 signature.</li>
+  <li>It checks that the tool is in its own <code>planned_tools</code>, then calls the AEM <b>as itself</b>.</li>
+  </ol></td></tr>
+<tr><th>Distinct from</th><td>The Phase 7 A2A protocol (L), which the loan workflow does not use. Spawned delegation (child identities) is covered in Chapter 10.</td></tr>
+<tr><th>Failure</th><td>401 <code>INSTRUCTION_REFUSED</code>, so the step FAILS. Tests: <code>test_loan_workflow.py::TestPeerInstructions</code>. [[IV]]</td></tr>
+</table>
+
+<h3>F. Protected tool access (PIP → PDP/OPA → AEM)</h3>
+<p>See Chapter 11 and [[fig:06]]. Every protected action, from any channel, ends in <code>AEM.enforce</code>. [[IV]]</p>
+
+<h3>G. Loan application submission</h3>
+<table class="fixed dense wf"><colgroup><col style="width:18%"><col></colgroup>
+<tr><th>Trigger / actor</th><td>A LOAN_OFFICER submits through the console Workflow page, or <code>core-banking</code> submits through the API.</td></tr>
+<tr><th>Steps</th><td>
+  <ol>
+  <li><code>POST /api/v1/loan-workflows</code> (guard <code>loan_workflow_submit</code>) with <code>customer_id</code> matching <code>^customer-…</code>, amount, term, declared income and document contents. An optional <code>Idempotency-Key</code> may be sent.</li>
+  <li>The rows <code>loan_applications</code> (AWAITING_DECISION), <code>loan_documents</code> (SHA-256 digests only), <code>loan_workflows</code> (SUBMITTED) and the first transition are written.</li>
+  <li>The submitting officer becomes the <b>officer of record</b>.</li>
+  </ol></td></tr>
+<tr><th>Failure</th><td>403 for the wrong role. 409 when the same idempotency key arrives with a different body. 422 for an invalid body.</td></tr>
+<tr><th>Audit</th><td><code>LOAN_WORKFLOW_SUBMITTED</code>, <code>LOAN_WORKFLOW_TRANSITION</code>. [[IV]]</td></tr>
+</table>
+
+<h3>H. KYC verification</h3>
+<table class="fixed dense wf"><colgroup><col style="width:18%"><col></colgroup>
+<tr><th>In the loan workflow</th><td><code>kyc-001</code> calls <code>get_kyc_record</code> through the AEM. That tool still reads the <b>simulated</b> fixture <code>_KYC</code> (customer-007/042/666 only; <code>adapters.py:54-70</code>). [[PI]] (simulated)</td></tr>
+<tr><th>Phase 13a KYC (uncommitted)</th><td>
+  <ol>
+  <li>A LOAN_OFFICER onboards a customer (PAN format, Aadhaar Verhoeff stored as an HMAC) and uploads documents (magic-byte checks, ≤ 5 MB).</li>
+  <li>The customer is screened against UN and OFAC lists (Jaro-Winkler ≥ 0.88). With no list loaded the result is UNAVAILABLE, never CLEAR.</li>
+  <li>A <i>different</i> KYC_OFFICER opens each document, accepts or rejects it, disposes any matches, and verifies or rejects the customer.</li>
+  </ol>
+  Maker-checker is enforced at three layers: Rego <code>KYC_MAKER_MAY_NOT_REVIEW</code>, the service, and a database CHECK constraint.</td></tr>
+<tr><th>Gap</th><td>Phase 13a KYC is <b>not wired</b> into the workflow (Phase 13c, not started). The customer id formats (<code>customer-</code> and <code>cust-</code>) are incompatible. There are no KYC console pages. Live gate 43/43 on 2026-11-24 (<code>docs/PHASE_13.md</code>). [[INV]] (uncommitted)</td></tr>
+</table>
+
+<h3>I. Credit and risk assessment</h3>
+<table class="fixed dense wf"><colgroup><col style="width:18%"><col></colgroup>
+<tr><th>Steps</th><td>
+  <ol>
+  <li><code>risk-002</code>, the only holder of <code>affordability_assessment</code>, runs <code>assess_loan_risk</code>: a flat 11% EMI on <i>declared</i> income.</li>
+  <li>A credit agent chosen by the ANS from risk-001/002/003 runs <code>get_credit_profile</code> on simulated <code>_CREDIT_RECORDS</code> (742, 588, 701).</li>
+  <li>Each agent may reach only its own resource row (<code>loan/workflow.rego</code>).</li>
+  </ol></td></tr>
+<tr><th>Decision rule</th><td>Screening is a business rule, not authorization: decline if credit &lt; 620 or affordability is HIGH or UNASSESSABLE (<code>workflows/loan.py:72-87</code>).</td></tr>
+<tr><th>Status</th><td>Mechanism [[IV]]; data simulated [[PI]].</td></tr>
+</table>
+
+<h3>J. Human approval and maker-checker</h3><p>See Chapter 12 and [[fig:07]] and [[fig:22]]. [[IV]]</p>
+<h3>K. JIT mandate issuance and usage</h3><p>See Chapter 13 and [[fig:08]]. The mechanism is [[IV]], but a mandate contributes no ALLOW [[PI]], and humans cannot revoke from the console [[PI]].</p>
+<h3>L. A2A transaction processing</h3><p>See Chapter 14 and [[fig:09]]. [[IV]]; payment instructions are in-memory fixtures [[PI]].</p>
+<h3>M. MCP tool discovery and invocation</h3><p>See Chapter 15 and [[fig:10]]. The subset is [[IV]]; scopes, resource indicators and SSE are [[NI]].</p>
+
+<h3>N. Threat detection and containment</h3>
+<table class="fixed dense wf"><colgroup><col style="width:18%"><col></colgroup>
+<tr><th>Trigger / actor</th><td>Automated: the anomaly detector, when trust falls below 40. Manual: an IAM_ADMIN on the Threats page, or <code>identity-authority</code> through <code>POST /api/v1/security/incidents</code>.</td></tr>
+<tr><th>Steps</th><td>Chapter 16 and [[fig:11]].</td></tr>
+<tr><th>Audit</th><td><code>ANOMALY_DETECTED</code>, <code>TRUST_UPDATED</code>, <code>SSS_UPDATED</code>, <code>INCIDENT_CONTAINED</code>, <code>ANS_AGENT_REVOKED</code>. [[IV]]</td></tr>
+</table>
+<h3>O. Recursive agent containment</h3><p>See Chapter 16 and [[fig:12]]. Depth &lt; 8, with one incident per descendant. [[IV]]</p>
+<h3>P. Approval cancellation and reinstatement</h3>
+<table class="fixed dense wf"><colgroup><col style="width:18%"><col></colgroup>
+<tr><th>Cancellation</th><td>Explicit: a LOAN_OFFICER or PAYMENT_OFFICER with <code>approval_cancel</code>. Automatic: containment cancels every PENDING or APPROVED-unspent approval of the contained agent.</td></tr>
+<tr><th>Reinstatement</th><td>Requires a different principal, a review of at least 20 characters and revalidation. The ANS entry must be re-registered. Children are reinstated separately.</td></tr>
+<tr><th>Evidence</th><td><code>test_phase12_containment.py</code>. [[IV]] Screenshots 45–47 in Chapter 20 show these states as recorded by the project.</td></tr>
+</table>
+<h3>Q. Audit recording, sealing and offline verification</h3><p>See Chapter 17 and [[fig:13]]. [[IV]]; external anchoring [[PI]]; HSM [[BE]].</p>
+<h3>R. Operations Console monitoring and administration</h3><p>See Chapter 20. The console reads through the same guarded API. Administrative actions (contain, reinstate, revoke credential, decide approval) go through the same guard operations listed in the matrix above.</p>
+
+<h3>S. Failure, retry, revocation and recovery</h3>
+<table class="fixed dense" data-caption="Cross-cutting failure and recovery behaviour">
+<colgroup><col style="width:26%"><col style="width:48%"><col></colgroup>
+<tr><th>Scenario</th><th>Behaviour</th><th>Evidence</th></tr>
+<tr><td>OPA unreachable or slow (&gt; 5 s)</td><td>DENY <code>AUTHORIZATION_UNAVAILABLE</code> (fail closed)</td><td><code>test_session_trust_sync.py::TestFailClosed::test_an_unreachable_policy_engine_denies</code></td></tr>
+<tr><td>OPA restarted (policies lost)</td><td>The PAP reconciler reloads modules every 15 s; until then the result is <code>NO_MATCHING_POLICY</code> (deny)</td><td><code>pap.py</code>; <code>main.py:76</code></td></tr>
+<tr><td>Redis down</td><td>The rate limiter fails closed in production (503). The SSS push is lost but the ledger still enforces.</td><td><code>test_rate_limiting.py</code>; containment tests</td></tr>
+<tr><td>Credential revoked mid-flight</td><td>The next decision re-verifies live and denies. A JIT mandate and an MCP session stop at the next call.</td><td><code>test_mcp_authorization.py::test_revoking_the_credential_stops_the_next_call</code></td></tr>
+<tr><td>Coordinator crash</td><td>The 120 s lease expires, the workflow is reclaimed and all steps re-run. The decision is made at most once; a stale run is fenced off.</td><td><code>test_durable_loan_workflow.py::TestRecovery</code></td></tr>
+<tr><td>API restart</td><td>A paused approval survives and resumes. In-memory resources (payment instructions, credit fixtures) are reset.</td><td><code>::TestRestart</code>; live RT12 18/18 (project record)</td></tr>
+<tr><td>Rate limited (429)</td><td>Agents retry with back-off. Coordinator refusals back off exponentially to stay below DENIAL_BURST.</td><td><code>TestRefusalBackoff</code></td></tr>
+<tr><td>Expired approval or JIT</td><td>Expiry is applied lazily and atomically at use. There are no background sweeps (manual routes only).</td><td>Chapters 12–13</td></tr>
+</table>
+</section>

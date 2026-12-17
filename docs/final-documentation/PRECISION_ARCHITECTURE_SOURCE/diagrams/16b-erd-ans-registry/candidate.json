@@ -1,0 +1,500 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "PostgreSQL schema (2/6): Agent Naming Service registry and discovery",
+    "locale": "en",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16b-erd-ans-registry/16b-erd-ans-registry.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "ans_capabilities",
+      "label": "ans_capabilities",
+      "tag": "ANS registry",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)",
+          "key": "fk",
+          "references": "ans_agents.did"
+        },
+        {
+          "name": "capability",
+          "type": "VARCHAR(96)"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "ANSCapability \u00b7 ans.py:114",
+      "sources": [
+        {
+          "path": "backend/app/db/models/ans.py",
+          "line": 114,
+          "end_line": 128,
+          "label": "ANSCapability"
+        }
+      ]
+    },
+    {
+      "id": "ans_agents",
+      "label": "ans_agents",
+      "tag": "ANS registry",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "did",
+          "type": "VARCHAR(255)",
+          "key": "uk"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "agent_type",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "endpoint",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "organization_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "purpose",
+          "type": "TEXT"
+        },
+        {
+          "name": "last_seen",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "registered_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "active_tasks",
+          "type": "INTEGER"
+        },
+        {
+          "name": "health_latency_ms",
+          "type": "FLOAT"
+        },
+        {
+          "name": "last_health_ok",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "last_health_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "trust_score",
+          "type": "INTEGER"
+        },
+        {
+          "name": "agent_metadata",
+          "type": "JSONB"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "ANSAgent \u00b7 ans.py:67",
+      "sources": [
+        {
+          "path": "backend/app/db/models/ans.py",
+          "line": 67,
+          "end_line": 111,
+          "label": "ANSAgent"
+        }
+      ]
+    },
+    {
+      "id": "ans_heartbeats",
+      "label": "ans_heartbeats",
+      "tag": "ANS registry",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "endpoint",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "active_tasks",
+          "type": "INTEGER"
+        },
+        {
+          "name": "latency_ms",
+          "type": "FLOAT"
+        }
+      ],
+      "sublabel": "ANSHeartbeat \u00b7 ans.py:154",
+      "sources": [
+        {
+          "path": "backend/app/db/models/ans.py",
+          "line": 154,
+          "end_line": 164,
+          "label": "ANSHeartbeat"
+        }
+      ]
+    },
+    {
+      "id": "ans_agent_credentials",
+      "label": "ans_agent_credentials",
+      "tag": "ANS registry",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)",
+          "key": "fk",
+          "references": "ans_agents.did"
+        },
+        {
+          "name": "credential_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "credential_type",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "indexed_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "ANSAgentCredential \u00b7 ans.py:131",
+      "sources": [
+        {
+          "path": "backend/app/db/models/ans.py",
+          "line": 131,
+          "end_line": 151,
+          "label": "ANSAgentCredential"
+        }
+      ]
+    },
+    {
+      "id": "ans_registration_proofs",
+      "label": "ans_registration_proofs",
+      "tag": "Registration proofs",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "nonce",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "payload",
+          "type": "JSONB"
+        },
+        {
+          "name": "signature",
+          "type": "VARCHAR(256)"
+        },
+        {
+          "name": "verification_method",
+          "type": "VARCHAR(320)"
+        },
+        {
+          "name": "accepted",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "detail",
+          "type": "TEXT"
+        },
+        {
+          "name": "source_ip",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "ANSRegistrationProof \u00b7 ans.py:167",
+      "sources": [
+        {
+          "path": "backend/app/db/models/ans.py",
+          "line": 167,
+          "end_line": 196,
+          "label": "ANSRegistrationProof"
+        }
+      ]
+    },
+    {
+      "id": "ans_discovery_requests",
+      "label": "ans_discovery_requests",
+      "tag": "Discovery log",
+      "row": 0,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "request_id",
+          "type": "VARCHAR(64)",
+          "key": "uk"
+        },
+        {
+          "name": "requester_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "query",
+          "type": "JSONB"
+        },
+        {
+          "name": "candidate_count",
+          "type": "INTEGER"
+        },
+        {
+          "name": "matched_count",
+          "type": "INTEGER"
+        },
+        {
+          "name": "selected_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "latency_ms",
+          "type": "FLOAT"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "ANSDiscoveryRequest \u00b7 ans.py:199",
+      "sources": [
+        {
+          "path": "backend/app/db/models/ans.py",
+          "line": 199,
+          "end_line": 216,
+          "label": "ANSDiscoveryRequest"
+        }
+      ]
+    },
+    {
+      "id": "ans_discovery_results",
+      "label": "ans_discovery_results",
+      "tag": "Discovery log",
+      "row": 1,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "request_id",
+          "type": "VARCHAR(64)",
+          "key": "fk",
+          "references": "ans_discovery_requests.request_id"
+        },
+        {
+          "name": "candidate_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "matched",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "rank",
+          "type": "INTEGER"
+        },
+        {
+          "name": "score",
+          "type": "FLOAT"
+        },
+        {
+          "name": "reasons",
+          "type": "JSONB"
+        },
+        {
+          "name": "reason_code",
+          "type": "VARCHAR(64)"
+        }
+      ],
+      "sublabel": "ANSDiscoveryResult \u00b7 ans.py:219",
+      "sources": [
+        {
+          "path": "backend/app/db/models/ans.py",
+          "line": 219,
+          "end_line": 235,
+          "label": "ANSDiscoveryResult"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "cap_agent",
+      "from": "ans_capabilities",
+      "to": "ans_agents",
+      "label": "agent_did",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "cred_agent",
+      "from": "ans_agent_credentials",
+      "to": "ans_agents",
+      "label": "agent_did",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "hb_agent",
+      "from": "ans_heartbeats",
+      "to": "ans_agents",
+      "label": "agent_did",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "proof_agent",
+      "from": "ans_registration_proofs",
+      "to": "ans_agents",
+      "label": "agent_did",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "result_req",
+      "from": "ans_discovery_results",
+      "to": "ans_discovery_requests",
+      "label": "request_id",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "How to read",
+      "items": [
+        "Solid line = physical FOREIGN KEY declared in the model and migration.",
+        "Dashed line = logical reference by value (string id/DID) with NO FK constraint.",
+        "Every column is listed with its PostgreSQL type; 'enum' = VARCHAR + CHECK (native_enum=False), JSON columns are JSONB.",
+        "created_at / updated_at come from TimestampMixin (TIMESTAMPTZ NOT NULL, server_default now())."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Keys and uniqueness",
+      "items": [
+        "ans_capabilities and ans_agent_credentials reference ans_agents.did (a UNIQUE string), not the UUID id; both cascade on delete.",
+        "UNIQUE(agent_did, capability) and UNIQUE(agent_did, credential_id) prevent duplicate index rows.",
+        "ans_registration_proofs: partial UNIQUE(agent_did, nonce) WHERE accepted \u2014 a nonce can be accepted once (replay defence)."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Across the service boundary",
+      "items": [
+        "These tables are written by the separate ANS service (:8100). ans_agents.did mirrors agents.did by value; there is no FK into the identity tables.",
+        "ans_agent_credentials is an index of what the agent claimed at registration, not a verification verdict.",
+        "ans_discovery_results stores the per-candidate rank, score and reason codes for each discovery query."
+      ]
+    }
+  ]
+}

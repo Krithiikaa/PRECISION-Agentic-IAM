@@ -255,6 +255,7 @@ class InProcessRunner(LoanWorkflowRunner):
         return {"step": step.name, "capability": step.capability, "tool": step.tool,
                 "agent_did": agent.did, "executed": result.executed,
                 "decision": decision["decision"], "reason": decision["reason"],
+                "error": None if result.executed else result.error,
                 "policy": decision["policy"],
                 "result": minimise(step.tool, result.result) if result.executed else None,
                 "approval_request": (decision.get("evaluation") or {}).get("approval_request")}
@@ -315,6 +316,28 @@ class TestRunner:
         assert done["status"] == "FAILED"
         assert done["decision"]["failed_step"] == "fraud_detection"
         assert done["steps"][-1]["reason"] == "CREDENTIAL_REVOKED"
+
+    async def test_an_unknown_customer_fails_at_kyc_with_the_tools_error(self, session, aem, crew):
+        """ALLOWED by policy, then the tool finds no record. The workflow and
+        the audit trail must say so, not end at the policy's own reason."""
+        from sqlalchemy import select
+        from app.db.models.audit import AuditEvent
+        workflow = await submit(session, customer="customer-011")
+        await InProcessRunner(aem, crew).run_once()
+        done = await store.get_workflow(session, workflow["workflow_id"])
+        assert done["status"] == "FAILED"
+        assert done["decision"]["failed_step"] == "kyc"
+        step = done["steps"][-1]
+        assert step["decision"] == "ALLOW" and step["executed"] is False
+        assert step["error"] == "ResourceNotFoundError: No KYC record for 'customer-011'"
+        assert done["decision"]["summary"] == (
+            "step kyc did not complete: ResourceNotFoundError: No KYC record for 'customer-011'")
+        failed = (await session.execute(select(AuditEvent).where(
+            AuditEvent.event_type == "TOOL_FAILED",
+            AuditEvent.request_id == f"{workflow['workflow_id']}-kyc"))).scalars().all()
+        assert len(failed) == 1
+        assert failed[0].agent_did == crew["wf-kyc"].did and failed[0].decision == "FAILED"
+        assert failed[0].event_metadata["error"] == step["error"]
 
     async def test_without_a_coordinator_credential_nothing_is_claimed(
         self, session, aem, crew

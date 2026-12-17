@@ -1,0 +1,130 @@
+<section class="chapter" id="ch-identity">
+<h1 id="identity-and-trust">Identity and Trust</h1>
+<p class="lead">This chapter explains how an agent obtains a provable identity, how claims about it are issued and verified, how agents find each other, and how behaviour feeds a trust level. Source paths are relative to <code>backend/app/</code> unless stated otherwise. Line numbers refer to the working tree on 2026-12-11.</p>
+
+<figure class="diagram" data-src="03-identity-trust">Identity and trust architecture. It shows where keys are held, which component issues and verifies credentials, and where trust is computed. Dashed boundaries separate the agent process, the IAM API and PostgreSQL.</figure>
+
+<h2>Decentralized identifiers and keys</h2>
+<div class="defn"><div><span class="t">In simple terms</span>A DID is a permanent name for an agent, like an account number, whose owner can prove control with a private key. The DID Document is the public "business card": it lists the public key and where to reach the agent.</div><div><span class="t">Precisely</span>A URI of the form <code>did:poc:agent:&lt;slug&gt;</code>. It resolves (here: by registry lookup) to a JSON-LD DID Document with an <code>Ed25519VerificationKey2020</code> verification method, the <code>authentication</code> and <code>assertionMethod</code> relationships, and an <code>AgentService</code> endpoint.</div></div>
+<table class="fixed dense" data-caption="Identity mechanisms">
+<colgroup><col style="width:18%"><col style="width:46%"><col style="width:20%"><col style="width:16%"></colgroup>
+<tr><th>Mechanism</th><th>Implementation</th><th>Evidence</th><th>Status</th></tr>
+<tr><td>DID format</td><td><code>did:{method}:{kind}:{slug}</code>, where kind is one of agent, organization, administrator or service. The slug must be 3–64 lowercase characters. The method defaults to <code>poc</code>. Example: <code>did:poc:agent:risk-001</code>, key id <code>did:poc:agent:risk-001#key-1</code>.</td><td><code>identity/did.py:21-25,44-105</code>; <code>tests/test_did.py</code></td><td>[[IV]]</td></tr>
+<tr><td>DID Document</td><td>Has a controller (the organisation DID), one Ed25519 verification method with <code>publicKeyMultibase</code>, <code>authentication</code>, <code>assertionMethod</code>, a service endpoint, and <code>agentMetadata</code> (type, capabilities, status, <code>delegatedBy</code>, profile). It never contains private material.</td><td><code>identity/did_document.py:13-135</code>; <code>test_did.py::test_document_never_carries_private_material</code></td><td>[[IV]]</td></tr>
+<tr><td>Key generation and custody</td><td>Ed25519 keys come from the <code>cryptography</code> library. Each private key is sealed with AES-256-GCM under a per-key data key derived by HKDF-SHA256 from <code>KEYSTORE_MASTER_KEY</code>, with the key id as associated data. Files are written exclusively with mode 0600 in a 0700 directory, and overwrites are refused. The keystore signs on request and never exports keys.</td><td><code>identity/keys.py:38,117-190</code>; <code>test_identity_crypto.py::TestKeyAtRest</code></td><td>[[IV]]</td></tr>
+<tr><td>Development master-key guard</td><td>A readable development placeholder is used when the variable is unset. It is <b>refused when <code>ENV=production</code></b>.</td><td><code>core/config.py:420-427</code>; <code>test_production_configuration.py</code></td><td>[[IV]]</td></tr>
+<tr><td>Signing and verification</td><td><code>Signer.sign</code> goes through the keystore. <code>verify_signature</code> never raises and returns a reason code (INVALID_PUBLIC_KEY, MALFORMED_SIGNATURE, SIGNATURE_MISMATCH, SIGNATURE_VALID).</td><td><code>identity/signer.py:35-84</code>; <code>test_identity_crypto.py::TestSigningAndVerification</code></td><td>[[IV]]</td></tr>
+<tr><td>Provisioning (no self-registration)</td><td>Since the S-7 fix, an agent can no longer create its own identity. <code>scripts/provision_agents.py</code> (machine principal <code>identity-authority</code>) generates the key in the agent's keystore and registers only the public half. At start-up the agent process <i>confirms</i> its identity and refuses to start on <code>NOT PROVISIONED</code> or <code>IDENTITY CONFLICT</code>.</td><td><code>agents/service.py:186-310</code>; <code>agents/registry.py:105-121</code></td><td>[[INV]] (bootstrap function has no unit test)</td></tr>
+<tr><td>Termination</td><td>Keys are marked REVOKED and destroyed in the keystore, and the status becomes TERMINATED. Old signatures still verify against the published public key, which preserves history.</td><td><code>agents/registry.py:334-347</code>; <code>test_registry.py::test_termination_destroys_the_key</code></td><td>[[IV]]</td></tr>
+<tr><td>Agent ID profile</td><td>A SHA3-256 "model hash" over the model name, the runtime-reported model digest, the software version and the system-prompt hash. It does <i>not</i> hash the model weights.</td><td><code>identity/profile.py:43-52</code>; <code>test_delegated_identities.py::TestAgentIdProfile</code></td><td>[[IV]]</td></tr>
+<tr><td>HSM/KMS custody, key rotation</td><td>The KMS backend exists only as a comment. <code>KeyStatus.ROTATED</code> exists, but no rotation path uses it. DID Documents carry one key.</td><td><code>identity/keys.py:249</code>; <code>agents/registry.py:394-398</code></td><td>HSM [[BE]]; rotation [[NI]]</td></tr>
+</table>
+
+<h2>Agent catalogue</h2>
+<p>All agents run the same program, <code>python -m app.agents.service</code>, parameterised by slug and port, each with its own keystore subdirectory. The catalogue is defined in <code>agents/definitions.py:35-205</code>.</p>
+<table class="fixed dense" data-caption="Implemented agents (agents/definitions.py)">
+<colgroup><col style="width:15%"><col style="width:12%"><col style="width:7%"><col style="width:30%"><col></colgroup>
+<tr><th>Agent</th><th>Type</th><th>Port</th><th>Declared capabilities</th><th>What it actually does</th></tr>
+<tr><td>coordinator-001</td><td>COORDINATOR</td><td>9001</td><td>loan_workflow_coordination, agent_discovery, specialist_delegation</td><td>Runs the loan workflow runner. It discovers specialists through the ANS with an explicit capability (no LLM call) and cross-checks the DID Document. <code>/coordinate</code> can use the LLM to choose a capability.</td></tr>
+<tr><td>kyc-001</td><td>KYC</td><td>9002</td><td>kyc_verification, kyc_record_read</td><td>Workflow step: reads the KYC record through the AEM. This is a simulated adapter until Phase 13c.</td></tr>
+<tr><td>risk-001</td><td>RISK</td><td>9003</td><td>credit_analysis, financial_data_read, risk_analysis</td><td>Credit-analysis candidate. It is also the agent the security gates deliberately attack.</td></tr>
+<tr><td>fraud-001</td><td>FRAUD</td><td>9004</td><td>fraud_detection, transaction_pattern_analysis</td><td>Workflow step: reads fraud signals (simulated).</td></tr>
+<tr><td>decision-001</td><td>DECISION</td><td>9005</td><td>loan_decision, risk_result_evaluation</td><td>Records the loan outcome through the AEM, where policy may escalate to a human. It never decides on its own authority.</td></tr>
+<tr><td>risk-002</td><td>RISK</td><td>9006</td><td>credit_analysis, financial_data_read, risk_analysis, affordability_assessment</td><td>The only affordability provider (workflow step 2).</td></tr>
+<tr><td>risk-003</td><td>RISK</td><td>9007</td><td>credit_analysis, risk_analysis</td><td>A competing credit provider that exercises ANS ranking.</td></tr>
+<tr><td>payments-001</td><td>DECISION (as declared)</td><td>9008</td><td>payment_execution, settlement</td><td>A2A receiver. It relays signed envelopes to the IAM and decides nothing.</td></tr>
+<tr><td>docs-001</td><td>DOCUMENT_VERIFICATION</td><td>9009</td><td>document_verification</td><td>Workflow step: document check. It is started by <code>run_local.sh</code> but <b>absent from <code>docker-compose.yml</code></b>.</td></tr>
+<tr><td>(spawned children)</td><td>HELPER</td><td>—</td><td>Only the delegated capabilities</td><td>Registry-held key and no process of their own. They expire automatically (see Delegation below).</td></tr>
+</table>
+<div class="callout warn"><span class="t">Documentation discrepancy</span>Several documents describe "five" or "seven" agents. The code defines nine identities, eight of which are in <code>docker-compose.yml</code>. A compose deployment therefore cannot complete the document-verification step, because discovery returns no match for <code>document_verification</code>.</div>
+
+<h2>Verifiable credentials and presentations</h2>
+<div class="defn"><div><span class="t">In simple terms</span>A Verifiable Credential is a digitally signed certificate, for example "risk-001 may read credit records for loan assessment". A Verifiable Presentation is the agent showing that certificate, signed with its own key, so a stolen certificate is useless to anyone else.</div><div><span class="t">Precisely</span>W3C-style JSON credential documents with a POC-specific proof suite (<code>PocEd25519Signature2026</code>, cryptosuite <code>poc-jcs-eddsa-2026</code>) over JCS-style canonical JSON. Status (ACTIVE/REVOKED/EXPIRED) is held server-side. Presentations carry an <code>authentication</code> proof bound to a single-use challenge and an audience domain.</div></div>
+<p><b>Issuers.</b> Two issuers are bootstrapped at start-up, each with its own DID and key: <code>did:poc:organization:bank-demo</code> and <code>did:poc:organization:compliance-authority</code> (<code>core/config.py:70-73</code>, <code>credentials/issuer_registry.py:96-112</code>). Issuance is guarded by the <code>credential_issue</code> control-plane operation, which allows only the identity administrator.</p>
+<p><b>Credential types</b> (<code>credentials/vc.py:60-67</code>):</p>
+<ul>
+<li><code>AgentCapability</code>: capability, allowedActions, allowedResources, purpose.</li>
+<li><code>Compliance</code>.</li>
+<li><code>AgentRole</code>.</li>
+<li><code>AgentProvenance</code>: spawnedBy, relationship, depth.</li>
+</ul>
+<p>The default lifetime is 3,600 seconds, so live gates must re-seed credentials before each sweep (<code>docs/PHASE_STATUS.md</code>).</p>
+<h3>The eight ordered verification checks</h3>
+<table class="fixed dense" data-caption="Credential verifier check order (credentials/verifier.py:67-365)">
+<colgroup><col style="width:5%"><col style="width:16%"><col></colgroup>
+<tr><th>#</th><th>Check</th><th>What fails it</th></tr>
+<tr><td>1</td><td>structure</td><td>Missing fields; wrong proof type; <code>proofPurpose ≠ assertionMethod</code> (fix for finding S-1). A failure here returns early as MALFORMED.</td></tr>
+<tr><td>2</td><td>issuer</td><td>The issuer is not in the registry, or the proof's verification method is not the issuer's key.</td></tr>
+<tr><td>3</td><td>signature</td><td>The Ed25519 signature over the re-canonicalised document fails.</td></tr>
+<tr><td>4</td><td>subject</td><td><code>credentialSubject.id</code> differs from the expected subject. This is the defence against using another agent's credential.</td></tr>
+<tr><td>5</td><td>not_before</td><td>The issuance date is in the future.</td></tr>
+<tr><td>6</td><td>expiration</td><td>Wall-clock expiry (it does not depend on the expiry sweep).</td></tr>
+<tr><td>7</td><td>status</td><td>The database status is REVOKED or EXPIRED, or the credential is not registered.</td></tr>
+<tr><td>8</td><td>claims</td><td>Required claims for the type or the verifier are missing.</td></tr>
+</table>
+<p>Every verification writes a <code>credential_verification_events</code> row and an audit event. Evidence: <code>tests/test_credential_verification.py</code> (34 tests, including tampering, key redirection, self-issuance, expiry over real elapsed time, revocation and <code>TestProofPurpose</code>). Status: [[IV]].</p>
+<h3>Presentations, holder proof and replay protection</h3>
+<ol>
+<li>The verifier obtains a challenge from <code>GET /api/v1/credentials/challenge?domain=…</code>. The challenge is a recorded, 300-second, domain-bound value (<code>credentials/challenge.py:70-89</code>).</li>
+<li>The agent's wallet builds the presentation and signs it with the agent's <b>own</b> key (<code>agents/wallet.py:172-190</code>). The IAM API cannot do this for agent-held keys.</li>
+<li><code>PresentationVerifier.verify</code> checks the following, in order: structure, the holder's DID-Document key, the holder signature, challenge equality, domain equality (fix for S-2), then <b>spends</b> the challenge atomically (<code>UPDATE … WHERE consumed_at IS NULL</code>). Finally each credential goes through the eight checks with <code>expected_subject = holder</code> (<code>credentials/presenter.py:204-438</code>).</li>
+</ol>
+<p>Evidence: <code>test_presentation_replay.py::test_twenty_concurrent_presentations_spend_it_once</code> and <code>test_credential_presentation.py::test_stolen_credential_cannot_be_presented_by_another_agent</code>. Status: [[IV]].</p>
+<table class="fixed dense" data-caption="Credential limitations found in code">
+<colgroup><col style="width:32%"><col style="width:48%"><col></colgroup>
+<tr><th>Limitation</th><th>Detail</th><th>Status</th></tr>
+<tr><td>Not a W3C Data Integrity suite</td><td>The proof suite is POC-specific; contexts are not dereferenceable; floats are rejected.</td><td>[[PI]]</td></tr>
+<tr><td>No public status list</td><td><code>credentialStatus.id</code> points to an endpoint guarded by <code>credential_read</code>. There is no StatusList2021 or Bitstring status list.</td><td>[[NI]]</td></tr>
+<tr><td>Holder status not checked in presentation verification</td><td>A suspended agent holding its own key could still produce a presentation that verifies, provided its credentials are ACTIVE. The kill switch does stop it acting (Chapter 16).</td><td>[[PI]]</td></tr>
+<tr><td>Issuer retirement</td><td><code>IssuerStatus.RETIRED</code> exists, but no code sets or checks it.</td><td>[[NI]]</td></tr>
+<tr><td>Stale comments</td><td><code>credentials/presentation.py:16-20</code> and <code>presenter.py:245-247</code> still say challenges are not recorded. The Phase 10 code records them.</td><td>Documentation issue</td></tr>
+</table>
+
+<figure class="diagram" data-src="04-did-vc-verification">DID and verifiable-credential lifecycle: provisioning, issuance, wallet retrieval, challenge, holder-signed presentation, the eight-check verification, and revocation. Read top to bottom; each message is labelled with the API route or function that carries it.</figure>
+
+<h2>Agent Naming Service (ANS)</h2>
+<p>The ANS is a separate FastAPI process on port 8100 (<code>ans/service.py</code>). It answers "which agents <i>can</i> provide capability X now?" and never answers "may they?".</p>
+<ul>
+<li><b>Registration</b> requires an Ed25519 proof over {did, endpoint, sorted capabilities, organisation, nonce, timestamp, <code>proofPurpose: ansRegistration</code>}. The server runs nine checks in order: DID format, DID registered, identity eligible, DID Document resolves, endpoint valid, capabilities valid, timestamp fresh (±300 s), nonce unused, signature valid (<code>ans/registry.py:200-277</code>). Every attempt is persisted in <code>ans_registration_proofs</code>. Tests: <code>test_ans_registration.py</code> (23 tests, including endpoint substitution and capability escalation). [[IV]]</li>
+<li><b>Heartbeats</b> every 15 s carry a signed control-plane proof and are authorised in Rego (<code>agent_self.rego</code>: only the agent itself). They cannot move the endpoint (S-4 fix). [[IV]]</li>
+<li><b>Liveness sweeps</b> every 10 s mark agents STALE after 45 s and OFFLINE after 120 s, and mirror identity suspension or termination. [[IV]]</li>
+<li><b>Health probing</b> every 30 s calls <code>GET {endpoint}/health</code> and marks a failing agent DEGRADED. <i>Caveat:</i> the next heartbeat overwrites the status with the agent-asserted value, so DEGRADED lasts at most one heartbeat interval. Only <code>last_health_ok</code> persists. [[INV]]</li>
+<li><b>Discovery</b> narrows candidates in SQL, then applies nine per-candidate checks: capability, status, identity ACTIVE, heartbeat age, organisation, purpose, <b>live verification of each required credential with the full verifier</b>, minimum trust score, and healthy endpoint. Candidates are ranked deterministically, and every query and verdict is persisted (<code>ans/discovery.py:170-456</code>). [[IV]]</li>
+</ul>
+<div class="callout warn"><span class="t">Partial: ANS trust filter</span>The ANS column <code>trust_score</code> is never written by the trust engine; only reads exist. A <code>min_trust_score</code> filter therefore excludes every agent, and the trust term in ranking is always zero. Status [[PI]]. Discovery, resolution, listing and health-probe routes on the ANS are deliberately unauthenticated, and the discovery <code>requester_did</code> is self-asserted.</div>
+<figure class="diagram" data-src="05-ans-discovery">ANS registration, liveness and capability-aware discovery, ending in the coordinator's DID-Document cross-check and the signed hand-off to the selected specialist.</figure>
+
+<h2>Trust engine and anomaly detection</h2>
+<p>The trust score is <code>max(0, 100 − Σ weights of unexpired signals)</code>. A score of 70 or more is TRUSTED, 40–69 is REDUCED and below 40 is UNTRUSTED (<code>trust/engine.py:69-108</code>; bands in <code>core/config.py:333-334</code>). Signals expire 24 hours after the behaviour that caused them.</p>
+<p>The rule-based anomaly detector (<code>trust/detector.py</code>) tails <code>audit_events</code> every 2 seconds with <code>FOR UPDATE SKIP LOCKED</code>.</p>
+<table class="fixed dense" data-caption="Anomaly detector rules (trust/detector.py:98-106)">
+<colgroup><col style="width:28%"><col style="width:9%"><col style="width:43%"><col></colgroup>
+<tr><th>Rule</th><th>Weight</th><th>Trigger</th><th>Test evidence</th></tr>
+<tr><td>SCOPE_VIOLATION</td><td>15</td><td>AEM or MCP denial for a scope reason (10-minute bucket)</td><td>[[IV]]</td></tr>
+<tr><td>DENIAL_BURST</td><td>25</td><td>≥5 authenticated denials in 60 s</td><td>[[IV]]</td></tr>
+<tr><td>CREDENTIAL_REPLAY</td><td>35</td><td>Approval, JIT or MCP replay, or MCP session-binding violation</td><td>[[IV]]</td></tr>
+<tr><td>JIT_ESCALATION</td><td>20</td><td>≥3 JIT denials in 600 s</td><td>[[INV]]</td></tr>
+<tr><td>RATE_SPIKE</td><td>20</td><td>≥40 AEM or MCP requests in 60 s</td><td>[[INV]]</td></tr>
+<tr><td>SPAWN_BURST</td><td>25</td><td>≥5 spawns per parent in 60 s</td><td>[[INV]]</td></tr>
+<tr><td>DELEGATION_ESCALATION</td><td>30</td><td>Spawn refused for a delegation reason</td><td>[[IV]]</td></tr>
+<tr><td>UNVERIFIED_IDENTITY_CLAIM</td><td>0</td><td>Invalid signature or forged claim. It alerts only and never moves trust, because the actor is unproven.</td><td>[[IV]]</td></tr>
+</table>
+<p>A drop to REDUCED sets the session state to <code>REDUCED_TRUST</code>, and policy then escalates sensitive actions to a human (<code>policies/security/trust.rego</code>). A drop to UNTRUSTED raises a CRITICAL <code>TRUST_COLLAPSE</code> alert and, if <code>auto_containment_enabled</code>, contains the agent automatically (Chapter 16).</p>
+<p class="small">A code comment claims that one kind of misbehaviour degrades an agent to REDUCED. With a band of 70, only a CREDENTIAL_REPLAY signal (35) achieves that alone; the others need to be combined. Presentation-challenge replays are not counted as replay signals. Machine-learning anomaly detection is [[NI]] (<code>detector.py:9-11</code>).</p>
+
+<h2>Delegated identities</h2>
+<p>An agent or the identity administrator can spawn a <b>sub-agent</b>, an <b>ephemeral</b> agent or a <b>fork</b> through <code>POST /api/v1/agents/did/{did}/delegations</code> (guard operation <code>agent_spawn</code>). <code>agents/delegation.py:153-246</code> enforces the following:</p>
+<ul>
+<li>The parent must be ACTIVE, unexpired, not locked out and TRUSTED.</li>
+<li>Depth may not exceed 2, and a parent may spawn at most 10 children per 60 seconds.</li>
+<li>Every requested scope must be a non-empty subset of one of the parent's <i>currently verified</i> capability credentials, otherwise <code>DELEGATION_EXCEEDS_PARENT</code>.</li>
+<li>The child's lifetime is the minimum of the request, 24 hours, the parent's expiry and every source credential's expiry. The ephemeral default is 900 s.</li>
+<li>The child receives an <code>AgentProvenanceCredential</code> plus narrowed capability credentials.</li>
+<li>Containing a parent cascades to its children (Chapter 16).</li>
+</ul>
+<p>Evidence: <code>test_delegated_identities.py</code> (25 tests, including <code>test_re_delegation_depth_is_bounded</code>, <code>test_spawn_rate_is_bounded</code> and <code>test_a_degraded_parent_cannot_spawn</code>). Status: [[IV]]. Limitation: the spawn-rate check counts committed audit rows and is not atomic under concurrency.</p>
+
+<h2>Identity-layer security findings from this review</h2>
+<div class="callout risk"><span class="t">High: agent HTTP surface is unauthenticated</span>Each agent process exposes <code>POST /sign</code>, <code>/present</code>, <code>/task</code>, <code>/coordinate</code> and <code>/a2a/send</code> with no caller authentication (<code>agents/service.py:533-760</code>). Only <code>/work</code> checks a signed instruction. Agents bind to <code>0.0.0.0</code> by default (<code>AGENT_HOST</code>, <code>agents/service.py:73</code>). Anyone who can reach an agent port can therefore obtain arbitrary Ed25519 signatures under that agent's DID, and holder-signed presentations for any challenge.<br><br>The IAM API's own signing routes were closed in Phase 4.5 (finding S-6), but this agent-side equivalent is not recorded in any project document. It does not bypass the PDP: a signature alone authorises nothing, and every action is still decided per request. It does, however, undermine holder proof and peer attribution for a network-adjacent attacker. Status of caller authentication on these routes: [[NI]].</div>
+<div class="callout risk"><span class="t">High (deployment): shared agent key custody under docker-compose</span>All agent containers mount the same <code>agent-keystore</code> volume and receive the same <code>KEYSTORE_MASTER_KEY</code> (<code>docker-compose.yml:22-27,253-330</code>). Any agent container can decrypt every other agent's private key, so per-agent key isolation is by directory only. The host-run mode has the same shared master key.</div>
+</section>

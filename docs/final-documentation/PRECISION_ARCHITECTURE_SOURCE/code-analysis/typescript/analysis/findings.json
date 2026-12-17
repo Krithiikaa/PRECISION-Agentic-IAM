@@ -1,0 +1,1361 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "29d34c012aa71a3a3753565ca0de5b69734a7716",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 30,
+    "snapshotId": "abe7197a9547def2c589f830964a0c321fa1528328c18eae6f580033012111a9"
+  },
+  "rules": [
+    "coupling/import-cycle",
+    "coupling/cycle",
+    "coupling/hub",
+    "coupling/concentration",
+    "coupling/internal-leak",
+    "complexity/function"
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 9,
+    "info": 10,
+    "suppressed": 0
+  },
+  "analysis": {
+    "analyzer": {
+      "name": "@archify/code-analysis",
+      "version": "0.1.0-dev.1"
+    },
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 30,
+    "configDigest": "d397e2218ca2e4e99d58638cbd078e3ff3f853b160fd02e61013868859f6e58d",
+    "ruleVersions": {
+      "complexity/function": 1,
+      "coupling/concentration": 1,
+      "coupling/cycle": 2,
+      "coupling/hub": 1,
+      "coupling/import-cycle": 3,
+      "coupling/internal-leak": 1
+    },
+    "tsProjects": [
+      {
+        "config": "frontend/tsconfig.json",
+        "optionsDigest": "f15020fe54766a49f0beb7de4f8890e3ef815284931da619f2833f6585a048da",
+        "selectionDigest": "f3a7a6f7089b2ba142b04e38e73af1346eb2c93dce599e80327d6ef5e3d7e93e",
+        "files": [
+          "frontend/src/App.tsx",
+          "frontend/src/api/client.ts",
+          "frontend/src/auth/oidc.ts",
+          "frontend/src/components/CommandCenter.tsx",
+          "frontend/src/components/ds.tsx",
+          "frontend/src/lib/executionStream.ts",
+          "frontend/src/lib/format.ts",
+          "frontend/src/lib/motion.ts",
+          "frontend/src/lib/useResource.ts",
+          "frontend/src/main.tsx",
+          "frontend/src/pages/A2a.tsx",
+          "frontend/src/pages/Agents.tsx",
+          "frontend/src/pages/Ans.tsx",
+          "frontend/src/pages/Approvals.tsx",
+          "frontend/src/pages/Audit.tsx",
+          "frontend/src/pages/Identity.tsx",
+          "frontend/src/pages/Jit.tsx",
+          "frontend/src/pages/Mcp.tsx",
+          "frontend/src/pages/Overview.tsx",
+          "frontend/src/pages/Policies.tsx",
+          "frontend/src/pages/System.tsx",
+          "frontend/src/pages/Threats.tsx",
+          "frontend/src/pages/Workflow.tsx",
+          "frontend/src/shell/Shell.tsx",
+          "frontend/src/types/index.ts"
+        ],
+        "members": [
+          "frontend/src/App.tsx",
+          "frontend/src/api/client.ts",
+          "frontend/src/auth/oidc.ts",
+          "frontend/src/components/CommandCenter.tsx",
+          "frontend/src/components/ds.tsx",
+          "frontend/src/lib/executionStream.ts",
+          "frontend/src/lib/format.ts",
+          "frontend/src/lib/motion.ts",
+          "frontend/src/lib/useResource.ts",
+          "frontend/src/main.tsx",
+          "frontend/src/pages/A2a.tsx",
+          "frontend/src/pages/Agents.tsx",
+          "frontend/src/pages/Ans.tsx",
+          "frontend/src/pages/Approvals.tsx",
+          "frontend/src/pages/Audit.tsx",
+          "frontend/src/pages/Identity.tsx",
+          "frontend/src/pages/Jit.tsx",
+          "frontend/src/pages/Mcp.tsx",
+          "frontend/src/pages/Overview.tsx",
+          "frontend/src/pages/Policies.tsx",
+          "frontend/src/pages/System.tsx",
+          "frontend/src/pages/Threats.tsx",
+          "frontend/src/pages/Workflow.tsx",
+          "frontend/src/shell/Shell.tsx",
+          "frontend/src/types/index.ts"
+        ],
+        "sdkIndex": 0,
+        "sdkVersion": "5.9.3"
+      },
+      {
+        "config": null,
+        "optionsDigest": "9167281fd736d5b33fbf5d47ebaf96e43bc05c1e45b269faf80a3020c23a13fd",
+        "files": [
+          "frontend/vite.config.ts"
+        ],
+        "members": [
+          "frontend/vite.config.ts"
+        ],
+        "sdkIndex": 0,
+        "sdkVersion": "5.9.3"
+      }
+    ],
+    "tsSdks": [
+      {
+        "version": "5.9.3",
+        "source": "bundled",
+        "status": "fallback",
+        "packagePath": null
+      }
+    ],
+    "coverage": {
+      "files": 26,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "parseErrors": []
+    }
+  },
+  "diagnostics": [
+    {
+      "id": "COMP-8fad109f37a1",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "CommandCenter in frontend/src/components/CommandCenter.tsx has cyclomatic complexity 19 (118 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/components/CommandCenter.tsx",
+        "function": "CommandCenter",
+        "line": 134,
+        "endLine": 251
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 1,
+        "deepestLine": 149,
+        "length": 118
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/components/CommandCenter.tsx"
+        ],
+        "lines": [
+          134,
+          251
+        ],
+        "sha256": "53d1550a6eef18d550bef4292d7b9c7b9e4ce627a79261972c9a7270ff2760fd"
+      }
+    },
+    {
+      "id": "COMP-ba540e543ce4",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "TimelineCard in frontend/src/components/CommandCenter.tsx has cyclomatic complexity 37 (68 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/components/CommandCenter.tsx",
+        "function": "TimelineCard",
+        "line": 283,
+        "endLine": 350
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 37,
+        "nesting": 0,
+        "deepestLine": 283,
+        "length": 68
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/components/CommandCenter.tsx"
+        ],
+        "lines": [
+          283,
+          350
+        ],
+        "sha256": "79d31aa4a10d70b2c2f68ec0a90a59f24561a458dd36bebfb3fb7e3684bc0bab"
+      }
+    },
+    {
+      "id": "COMP-5f1a1432b29c",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "buildCards in frontend/src/components/CommandCenter.tsx has cyclomatic complexity 28 (50 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/components/CommandCenter.tsx",
+        "function": "buildCards",
+        "line": 61,
+        "endLine": 110
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 28,
+        "nesting": 3,
+        "deepestLine": 103,
+        "length": 50
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/components/CommandCenter.tsx"
+        ],
+        "lines": [
+          61,
+          110
+        ],
+        "sha256": "7681a2ccf7c35b5eae85aa63c77b8465b3749aaee63ef5aff6bc7e38767fef46"
+      }
+    },
+    {
+      "id": "COMP-f3c7593256b4",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "componentOf in frontend/src/lib/executionStream.ts has cyclomatic complexity 17 (13 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/lib/executionStream.ts",
+        "function": "componentOf",
+        "line": 108,
+        "endLine": 120
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 1,
+        "deepestLine": 110,
+        "length": 13
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/lib/executionStream.ts"
+        ],
+        "lines": [
+          108,
+          120
+        ],
+        "sha256": "b74920cc94b1ca9a49c6c49fd9e58f78ffb9544244327edc63ee904b4fcc2c47"
+      }
+    },
+    {
+      "id": "COMP-a8e75bbc1447",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "describe in frontend/src/lib/executionStream.ts has cyclomatic complexity 50 (26 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/lib/executionStream.ts",
+        "function": "describe",
+        "line": 125,
+        "endLine": 150
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 50,
+        "nesting": 1,
+        "deepestLine": 127,
+        "length": 26
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/lib/executionStream.ts"
+        ],
+        "lines": [
+          125,
+          150
+        ],
+        "sha256": "16166989aefffbee4861a60311376d52ece991de6651e1725deb3ac0879615a5"
+      }
+    },
+    {
+      "id": "COMP-685579a92e42",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "useExecutionStream.<locals>.run in frontend/src/lib/executionStream.ts has cyclomatic complexity 25 and nesting depth 6 (54 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/lib/executionStream.ts",
+        "function": "useExecutionStream.<locals>.run",
+        "line": 43,
+        "endLine": 96
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 25,
+        "nesting": 6,
+        "deepestLine": 75,
+        "length": 54
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/lib/executionStream.ts"
+        ],
+        "lines": [
+          43,
+          96
+        ],
+        "sha256": "3c0d464949621f6654cdbe6e53b498a0c3962047fdcb9cef6d75d3d383a5d134"
+      }
+    },
+    {
+      "id": "COMP-8ad681a5b6fb",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "AgentDetail in frontend/src/pages/Agents.tsx has cyclomatic complexity 18 (58 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/pages/Agents.tsx",
+        "function": "AgentDetail",
+        "line": 62,
+        "endLine": 119
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 0,
+        "deepestLine": 62,
+        "length": 58
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/pages/Agents.tsx"
+        ],
+        "lines": [
+          62,
+          119
+        ],
+        "sha256": "1e6b2b99b4930b2d7649564670da785c05e1ca378e70036104e1fcdc5e1735a0"
+      }
+    },
+    {
+      "id": "COMP-ef312af8098b",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "ApprovalCard in frontend/src/pages/Approvals.tsx has cyclomatic complexity 21 (82 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/pages/Approvals.tsx",
+        "function": "ApprovalCard",
+        "line": 37,
+        "endLine": 118
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 0,
+        "deepestLine": 37,
+        "length": 82
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/pages/Approvals.tsx"
+        ],
+        "lines": [
+          37,
+          118
+        ],
+        "sha256": "2f679907efc11d5b27663665bc1aa3fe24891f0d7fd9c49088abd8bbcf53278d"
+      }
+    },
+    {
+      "id": "COMP-053782631777",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "IntegrityReport in frontend/src/pages/Audit.tsx has cyclomatic complexity 26 (72 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/pages/Audit.tsx",
+        "function": "IntegrityReport",
+        "line": 88,
+        "endLine": 159
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 26,
+        "nesting": 0,
+        "deepestLine": 88,
+        "length": 72
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/pages/Audit.tsx"
+        ],
+        "lines": [
+          88,
+          159
+        ],
+        "sha256": "e7d057eaa21695ccc490dfe268ac0bcf27357ae264de3c46afb772751da5b684"
+      }
+    },
+    {
+      "id": "COMP-2577b20eff70",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "LiveStream in frontend/src/pages/Audit.tsx has cyclomatic complexity 22 (52 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/pages/Audit.tsx",
+        "function": "LiveStream",
+        "line": 188,
+        "endLine": 239
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 22,
+        "nesting": 4,
+        "deepestLine": 216,
+        "length": 52
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/pages/Audit.tsx"
+        ],
+        "lines": [
+          188,
+          239
+        ],
+        "sha256": "67adda95c92eadaf3f13ee3634fd5e075b168f0c2c916146a260a85c953f6185"
+      }
+    },
+    {
+      "id": "COMP-c39e8a68c84c",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "Overview in frontend/src/pages/Overview.tsx has cyclomatic complexity 23 (91 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/pages/Overview.tsx",
+        "function": "Overview",
+        "line": 7,
+        "endLine": 97
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 23,
+        "nesting": 0,
+        "deepestLine": 7,
+        "length": 91
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/pages/Overview.tsx"
+        ],
+        "lines": [
+          7,
+          97
+        ],
+        "sha256": "6f50e185408640a171d746995907b9d1ce914d47965956c5515d721261127133"
+      }
+    },
+    {
+      "id": "COMP-d87ba2410a26",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "Threats in frontend/src/pages/Threats.tsx has cyclomatic complexity 18 (163 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/pages/Threats.tsx",
+        "function": "Threats",
+        "line": 8,
+        "endLine": 170
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 1,
+        "deepestLine": 93,
+        "length": 163
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/pages/Threats.tsx"
+        ],
+        "lines": [
+          8,
+          170
+        ],
+        "sha256": "56c2b79c237e590c431bbd3944c1f30c7196ddbae48b17ea4959fef8e92201ff"
+      }
+    },
+    {
+      "id": "COMP-ee6819b75f79",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "Timeline in frontend/src/pages/Workflow.tsx has cyclomatic complexity 27 (75 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/src/pages/Workflow.tsx",
+        "function": "Timeline",
+        "line": 160,
+        "endLine": 234
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 27,
+        "nesting": 0,
+        "deepestLine": 160,
+        "length": 75
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/pages/Workflow.tsx"
+        ],
+        "lines": [
+          160,
+          234
+        ],
+        "sha256": "a65ce8c3f4dda07992b7f1aea885a5dfe8520efca0ab31820e08236c98f83aad"
+      }
+    },
+    {
+      "id": "COUP-429c4a25646b",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "frontend/src/api: 5 of the other 8 modules depend on it directly or through other modules (63%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+      "subject": {
+        "module": "frontend-src-api"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 5,
+          "direct": 4,
+          "dependencies": 1,
+          "modules": 8,
+          "share": 0.63,
+          "sample": [
+            "frontend-src",
+            "frontend-src-components",
+            "frontend-src-lib",
+            "frontend-src-pages",
+            "frontend-src-shell"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "sha256": "b16779b0d60646a99e0b0bde0b1a06fd3f2417ffda4c2f42e002fe5993231d7b"
+      }
+    },
+    {
+      "id": "COUP-5518ef8f76ba",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "frontend/src/lib: 4 of the other 8 modules depend on it directly or through other modules (50%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+      "subject": {
+        "module": "frontend-src-lib"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 4,
+          "direct": 4,
+          "dependencies": 1,
+          "modules": 8,
+          "share": 0.5,
+          "sample": [
+            "frontend-src",
+            "frontend-src-components",
+            "frontend-src-pages",
+            "frontend-src-shell"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/lib/executionStream.ts",
+          "frontend/src/lib/format.ts",
+          "frontend/src/lib/motion.ts",
+          "frontend/src/lib/useResource.ts"
+        ],
+        "sha256": "b921aeb64970d95bb61667016355c7256ed4504a6cb838a13291a984cda7fd31"
+      }
+    },
+    {
+      "id": "COUP-67ae94bc0900",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "frontend/src/pages: it holds 43% of the analyzed source lines (1709 of 3961, in 13 files). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+      "subject": {
+        "module": "frontend-src-pages"
+      },
+      "evidence": {
+        "reasons": [
+          "size"
+        ],
+        "size": {
+          "loc": 1709,
+          "totalLoc": 3961,
+          "files": 13,
+          "share": 0.43
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "list the reasons this module changes; parts that change for different reasons are candidates to separate",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/pages/A2a.tsx",
+          "frontend/src/pages/Agents.tsx",
+          "frontend/src/pages/Ans.tsx",
+          "frontend/src/pages/Approvals.tsx",
+          "frontend/src/pages/Audit.tsx",
+          "frontend/src/pages/Identity.tsx",
+          "frontend/src/pages/Jit.tsx",
+          "frontend/src/pages/Mcp.tsx",
+          "frontend/src/pages/Overview.tsx",
+          "frontend/src/pages/Policies.tsx",
+          "frontend/src/pages/System.tsx",
+          "frontend/src/pages/Threats.tsx",
+          "frontend/src/pages/Workflow.tsx"
+        ],
+        "sha256": "c8a535001bc9a6120f49a2fb33cfc8ba12dbd1096d8503653f37c0ea5caedb36"
+      }
+    },
+    {
+      "id": "COUP-b903794e4b4a",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "frontend/src/types: 6 of the other 8 modules depend on it directly or through other modules (75%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+      "subject": {
+        "module": "frontend-src-types"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 6,
+          "direct": 1,
+          "dependencies": 0,
+          "modules": 8,
+          "share": 0.75,
+          "sample": [
+            "frontend-src",
+            "frontend-src-api",
+            "frontend-src-components",
+            "frontend-src-lib",
+            "frontend-src-pages",
+            "frontend-src-shell"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/types/index.ts"
+        ],
+        "sha256": "9f0233b7013061577516828fb96ba2bbb825180e8e7025a41dbaa0b859bb1151"
+      }
+    },
+    {
+      "id": "COUP-8656bac516d5",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "frontend/src/lib has no entry file: 4 modules import 4 of its 4 files directly (33 imports).",
+      "subject": {
+        "module": "frontend-src-lib"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "frontend/src/lib/executionStream.ts",
+          "frontend/src/lib/format.ts",
+          "frontend/src/lib/motion.ts",
+          "frontend/src/lib/useResource.ts"
+        ],
+        "moduleFiles": 4,
+        "consumers": [
+          "frontend-src",
+          "frontend-src-components",
+          "frontend-src-pages",
+          "frontend-src-shell"
+        ],
+        "viaEntry": 0,
+        "totalImports": 33,
+        "files": [
+          "frontend/src/App.tsx",
+          "frontend/src/components/CommandCenter.tsx",
+          "frontend/src/components/ds.tsx",
+          "frontend/src/pages/A2a.tsx",
+          "frontend/src/pages/Agents.tsx",
+          "frontend/src/pages/Ans.tsx",
+          "frontend/src/pages/Approvals.tsx",
+          "frontend/src/pages/Audit.tsx",
+          "frontend/src/pages/Identity.tsx",
+          "frontend/src/pages/Jit.tsx",
+          "frontend/src/pages/Mcp.tsx",
+          "frontend/src/pages/Overview.tsx",
+          "frontend/src/pages/Policies.tsx",
+          "frontend/src/pages/System.tsx",
+          "frontend/src/pages/Threats.tsx",
+          "frontend/src/pages/Workflow.tsx",
+          "frontend/src/shell/Shell.tsx"
+        ],
+        "imports": [
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 2,
+            "to": "frontend/src/lib/motion.ts"
+          },
+          {
+            "file": "frontend/src/components/CommandCenter.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/executionStream.ts"
+          },
+          {
+            "file": "frontend/src/components/CommandCenter.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/motion.ts"
+          },
+          {
+            "file": "frontend/src/components/CommandCenter.tsx",
+            "line": 6,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/components/ds.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/motion.ts"
+          },
+          {
+            "file": "frontend/src/components/ds.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/useResource.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "frontend/src/pages/A2a.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/A2a.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/Agents.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/Agents.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/Ans.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/Ans.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/Approvals.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/Approvals.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/Audit.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/Audit.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/Identity.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/Identity.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/Jit.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/Jit.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/Mcp.tsx",
+            "line": 3,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/Mcp.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/Overview.tsx",
+            "line": 3,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/Overview.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/Policies.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/Policies.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/System.tsx",
+            "line": 3,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/System.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/Threats.tsx",
+            "line": 4,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/Threats.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/pages/Workflow.tsx",
+            "line": 5,
+            "to": "frontend/src/lib/format.ts"
+          },
+          {
+            "file": "frontend/src/pages/Workflow.tsx",
+            "line": 6,
+            "to": "frontend/src/lib/useResource.ts"
+          },
+          {
+            "file": "frontend/src/shell/Shell.tsx",
+            "line": 3,
+            "to": "frontend/src/lib/motion.ts"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to frontend/src/lib that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/App.tsx",
+          "frontend/src/components/CommandCenter.tsx",
+          "frontend/src/components/ds.tsx",
+          "frontend/src/lib/executionStream.ts",
+          "frontend/src/lib/format.ts",
+          "frontend/src/lib/motion.ts",
+          "frontend/src/lib/useResource.ts",
+          "frontend/src/pages/A2a.tsx",
+          "frontend/src/pages/Agents.tsx",
+          "frontend/src/pages/Ans.tsx",
+          "frontend/src/pages/Approvals.tsx",
+          "frontend/src/pages/Audit.tsx",
+          "frontend/src/pages/Identity.tsx",
+          "frontend/src/pages/Jit.tsx",
+          "frontend/src/pages/Mcp.tsx",
+          "frontend/src/pages/Overview.tsx",
+          "frontend/src/pages/Policies.tsx",
+          "frontend/src/pages/System.tsx",
+          "frontend/src/pages/Threats.tsx",
+          "frontend/src/pages/Workflow.tsx",
+          "frontend/src/shell/Shell.tsx"
+        ],
+        "sha256": "475fe219c479e32dadb61b6a2e9fb6c6adb88adc7a3285d88c19fafa2c15e69b"
+      }
+    },
+    {
+      "id": "COUP-7a42e57be282",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "frontend/src/pages has no entry file: 1 module imports 13 of its 13 files directly (13 imports).",
+      "subject": {
+        "module": "frontend-src-pages"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "frontend/src/pages/A2a.tsx",
+          "frontend/src/pages/Agents.tsx",
+          "frontend/src/pages/Ans.tsx",
+          "frontend/src/pages/Approvals.tsx",
+          "frontend/src/pages/Audit.tsx",
+          "frontend/src/pages/Identity.tsx",
+          "frontend/src/pages/Jit.tsx",
+          "frontend/src/pages/Mcp.tsx",
+          "frontend/src/pages/Overview.tsx",
+          "frontend/src/pages/Policies.tsx",
+          "frontend/src/pages/System.tsx",
+          "frontend/src/pages/Threats.tsx",
+          "frontend/src/pages/Workflow.tsx"
+        ],
+        "moduleFiles": 13,
+        "consumers": [
+          "frontend-src"
+        ],
+        "viaEntry": 0,
+        "totalImports": 13,
+        "files": [
+          "frontend/src/App.tsx"
+        ],
+        "imports": [
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 3,
+            "to": "frontend/src/pages/A2a.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 4,
+            "to": "frontend/src/pages/Agents.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 5,
+            "to": "frontend/src/pages/Ans.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 6,
+            "to": "frontend/src/pages/Approvals.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 7,
+            "to": "frontend/src/pages/Audit.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 8,
+            "to": "frontend/src/pages/Identity.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 9,
+            "to": "frontend/src/pages/Jit.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 10,
+            "to": "frontend/src/pages/Mcp.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 11,
+            "to": "frontend/src/pages/Overview.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 12,
+            "to": "frontend/src/pages/Policies.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 13,
+            "to": "frontend/src/pages/System.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 14,
+            "to": "frontend/src/pages/Threats.tsx"
+          },
+          {
+            "file": "frontend/src/App.tsx",
+            "line": 15,
+            "to": "frontend/src/pages/Workflow.tsx"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to frontend/src/pages that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/src/App.tsx",
+          "frontend/src/pages/A2a.tsx",
+          "frontend/src/pages/Agents.tsx",
+          "frontend/src/pages/Ans.tsx",
+          "frontend/src/pages/Approvals.tsx",
+          "frontend/src/pages/Audit.tsx",
+          "frontend/src/pages/Identity.tsx",
+          "frontend/src/pages/Jit.tsx",
+          "frontend/src/pages/Mcp.tsx",
+          "frontend/src/pages/Overview.tsx",
+          "frontend/src/pages/Policies.tsx",
+          "frontend/src/pages/System.tsx",
+          "frontend/src/pages/Threats.tsx",
+          "frontend/src/pages/Workflow.tsx"
+        ],
+        "sha256": "bd1702b5f84a74293153780c1f0b49e70cebb2b6b3e3413446dd8b9db1bf1d53"
+      }
+    }
+  ]
+}

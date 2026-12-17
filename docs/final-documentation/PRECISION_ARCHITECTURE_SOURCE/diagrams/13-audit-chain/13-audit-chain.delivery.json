@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6b8287b0-8533-4e59-8a82-8cf125f0d671",
+  "status": "current",
+  "command": "deliver",
+  "type": "dataflow",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/13-audit-chain/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/13-audit-chain/13-audit-chain.html",
+  "specification": {
+    "sha256": "9f8374aac363d0838e419fd99b476428473f8b85aa6f808d068ab0260ce72176",
+    "bytes": 14225
+  },
+  "artifact": {
+    "sha256": "0832c69976202b00f1e790ecb0c6e20b9361082b181289c8383ff6915a3b8930",
+    "bytes": 955074
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "erd",
+  "quality": "showcase",
+  "startedAt": "2026-12-11T17:01:01.602Z",
+  "specification": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16f-erd-loan-kyc/candidate.json",
+    "sha256": "33a9e07560bcb598e0420db0d825b4efebd9df21e7f61f5b07b77f79aa608cb2",
+    "bytes": 19115
+  },
+  "artifact": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16f-erd-loan-kyc/16f-erd-loan-kyc.html"
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/usr/bin/node",
+        "/home/krithiii/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "erd",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16f-erd-loan-kyc/candidate.json",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16f-erd-loan-kyc/16f-erd-loan-kyc.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "16169dfa-2009-4648-95fd-979aaa122e48",
+        "stage": "render",
+        "type": "erd",
+        "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16f-erd-loan-kyc/candidate.json",
+        "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16f-erd-loan-kyc/16f-erd-loan-kyc.html",
+        "error": "Entity-relationship layout validation failed:\n- Domain \"Sanctions screening · Phase 13a (uncommitted)\" is named but cannot be drawn: its caption (293px) exceeds the widest readable automatic canvas (1536px) for \"sanctions_screenings\", \"sanctions_lists\", \"sanctions_entries\". Shorten the domain tag while preserving its meaning, or drop the tag to group nothing.",
+        "diagnostics": [
+          {
+            "code": "erd/domain-not-drawn",
+            "severity": "error",
+            "message": "Domain \"Sanctions screening · Phase 13a (uncommitted)\" is named but cannot be drawn: its caption (293px) exceeds the widest readable automatic canvas (1536px) for \"sanctions_screenings\", \"sanctions_lists\", \"sanctions_entries\". Shorten the domain tag while preserving its meaning, or drop the tag to group nothing.",
+            "subject": {
+              "diagramType": "erd",
+              "entityId": "sanctions_screenings",
+              "domain": "Sanctions screening · Phase 13a (uncommitted)",
+              "path": "/entities/7/tag"
+            },
+            "evidence": {
+              "domain": "Sanctions screening · Phase 13a (uncommitted)",
+              "entities": [
+                "sanctions_screenings",
+                "sanctions_lists",
+                "sanctions_entries"
+              ],
+              "reason": "off-canvas",
+              "caption": {
+                "x": 1266,
+                "y": 35
+              },
+              "band": {
+                "x": 1256,
+                "y": 22,
+                "width": 268,
+                "height": 1122
+              },
+              "captionBounds": {
+                "x": 1264,
+                "y": 15,
+                "width": 293,
+                "height": 15
+              },
+              "viewBox": [
+                1536,
+                1194
+              ]
+            },
+            "supportedFixes": [
+              "Shorten the domain tag while preserving its meaning.",
+              "Drop the tag to group nothing."
+            ]
+          }
+        ],
+        "provenance": "absent",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "erd/domain-not-drawn",
+      "severity": "error",
+      "message": "Domain \"Sanctions screening · Phase 13a (uncommitted)\" is named but cannot be drawn: its caption (293px) exceeds the widest readable automatic canvas (1536px) for \"sanctions_screenings\", \"sanctions_lists\", \"sanctions_entries\". Shorten the domain tag while preserving its meaning, or drop the tag to group nothing.",
+      "subject": {
+        "diagramType": "erd",
+        "entityId": "sanctions_screenings",
+        "domain": "Sanctions screening · Phase 13a (uncommitted)",
+        "path": "/entities/7/tag"
+      },
+      "evidence": {
+        "domain": "Sanctions screening · Phase 13a (uncommitted)",
+        "entities": [
+          "sanctions_screenings",
+          "sanctions_lists",
+          "sanctions_entries"
+        ],
+        "reason": "off-canvas",
+        "caption": {
+          "x": 1266,
+          "y": 35
+        },
+        "band": {
+          "x": 1256,
+          "y": 22,
+          "width": 268,
+          "height": 1122
+        },
+        "captionBounds": {
+          "x": 1264,
+          "y": 15,
+          "width": 293,
+          "height": 15
+        },
+        "viewBox": [
+          1536,
+          1194
+        ]
+      },
+      "supportedFixes": [
+        "Shorten the domain tag while preserving its meaning.",
+        "Drop the tag to group nothing."
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16f-erd-loan-kyc/16f-erd-loan-kyc.finalize.json",
+    "summaryReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16f-erd-loan-kyc/16f-erd-loan-kyc.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-11T17:01:02.281Z",
+  "durationMs": 679,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-11T16:50:31.568Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

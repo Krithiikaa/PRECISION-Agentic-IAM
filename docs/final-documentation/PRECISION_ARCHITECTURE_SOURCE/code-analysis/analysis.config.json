@@ -1,0 +1,14 @@
+{
+  "modules": { "depth": 3 },
+  "boundaries": {
+    "layers": {
+      "http": ["backend/app/api/**", "backend/app/main.py"],
+      "core": ["backend/app/core/**", "backend/app/db/**"],
+      "domain": ["backend/app/agents/**","backend/app/ans/**","backend/app/audit/**","backend/app/authorization/**","backend/app/banking/**","backend/app/controlplane/**","backend/app/credentials/**","backend/app/enforcement/**","backend/app/hitl/**","backend/app/humans/**","backend/app/identity/**","backend/app/jit/**","backend/app/kyc/**","backend/app/llm/**","backend/app/monitoring/**","backend/app/protocols/**","backend/app/ratelimit/**","backend/app/sessions/**","backend/app/trust/**","backend/app/workflows/**"]
+    },
+    "rules": [
+      { "from": "core", "disallow": ["http", "domain"], "reason": "config and persistence models are the foundation; they must not depend on services or HTTP" },
+      { "from": "domain", "disallow": ["http"], "reason": "security services must not depend on the HTTP route layer" }
+    ]
+  }
+}

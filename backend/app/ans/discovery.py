@@ -70,6 +70,10 @@ class DiscoveryQuery:
     require_healthy_endpoint: bool = False
     requester_did: str | None = None
     limit: int = 20
+    # Phase 12: a LABEL the requester attaches (the loan workflow passes the
+    # step's request id) so discovery events can be shown with the workflow
+    # they served. It is never evidence and never consulted by any decision.
+    correlation_id: str | None = None
 
     def all_capabilities(self) -> list[str]:
         wanted = list(self.capabilities)
@@ -88,6 +92,7 @@ class DiscoveryQuery:
             "min_trust_score": self.min_trust_score,
             "require_healthy_endpoint": self.require_healthy_endpoint,
             "requester_did": self.requester_did,
+            "correlation_id": self.correlation_id,
         }
 
 
@@ -170,7 +175,7 @@ class DiscoveryEngine:
         await self.audit.record(
             Event(EventType.ANS_DISCOVERY_STARTED, agent_did=query.requester_did,
                   request_id=request_id, action="DISCOVER",
-                  metadata={"query": query.to_dict()})
+                  metadata={"query": query.to_dict(), "correlation_id": query.correlation_id})
         )
 
         candidates = [Candidate(agent=a) for a in await self._candidate_agents(query)]
@@ -411,7 +416,8 @@ class DiscoveryEngine:
                       metadata={"rank": candidate.rank, "score": round(candidate.score, 2),
                                 "endpoint": candidate.agent.endpoint,
                                 "reasons": candidate.reasons,
-                                "requester": outcome.query.requester_did})
+                                "requester": outcome.query.requester_did,
+                                "correlation_id": outcome.query.correlation_id})
             )
         for candidate in outcome.rejected:
             await self.audit.record(
@@ -420,7 +426,8 @@ class DiscoveryEngine:
                       request_id=outcome.request_id, decision="REJECTED",
                       reason=candidate.reason_code,
                       metadata={"reasons": candidate.reasons,
-                                "requester": outcome.query.requester_did})
+                                "requester": outcome.query.requester_did,
+                                "correlation_id": outcome.query.correlation_id})
             )
         if outcome.selected:
             await self.audit.record(
@@ -430,7 +437,8 @@ class DiscoveryEngine:
                       metadata={"endpoint": outcome.selected.agent.endpoint,
                                 "score": round(outcome.selected.score, 2),
                                 "ans_latency_ms": round(outcome.latency_ms, 2),
-                                "requester": outcome.query.requester_did})
+                                "requester": outcome.query.requester_did,
+                                "correlation_id": outcome.query.correlation_id})
             )
         else:
             await self.audit.record(
@@ -439,6 +447,7 @@ class DiscoveryEngine:
                       request_id=outcome.request_id, decision="NO_MATCH",
                       reason=DiscoveryReason.NO_MATCHING_AGENT,
                       metadata={"query": outcome.query.to_dict(),
+                                "correlation_id": outcome.query.correlation_id,
                                 "candidates_checked": len(outcome.rejected),
                                 "rejections": [
                                     {"did": c.agent.did, "reason": c.reason_code}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "01e71d70-42b7-4cda-9f4e-79ea4a706888",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/08-jit-lifecycle/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/08-jit-lifecycle/08-jit-lifecycle.html",
+  "specification": {
+    "sha256": "8222a310fae18d9e23bcc112ec276a5c666c49274d85615f703ef8821e555e48",
+    "bytes": 10363
+  },
+  "artifact": {
+    "sha256": "d62e8489991ffdb336584d6aa283fd1c5b84f2e7380e11d65716b12c044d1a1f",
+    "bytes": 947430
+  }
+}

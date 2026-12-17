@@ -1,0 +1,77 @@
+<section class="chapter" id="ch-install">
+<h1 id="installation-and-operation-guide">Installation and Operation Guide</h1>
+<p class="lead">This chapter describes how to bring up the development stack on one Linux host, as the repository's scripts do it. Secret values are deliberately not reproduced. Where a secret is needed, this guide names the variable and where it is set.</p>
+
+<div class="callout risk"><span class="t">Development only</span>This procedure runs everything over plaintext HTTP. It uses Keycloak in dev mode, demo users with documented passwords, and a development master key. It must not be exposed to an untrusted network: agent ports bind to all interfaces and several agent endpoints are unauthenticated (Chapter 22).</div>
+
+<h2>Prerequisites</h2>
+<table class="fixed dense" data-caption="Host prerequisites (checked by scripts/setup.sh)">
+<colgroup><col style="width:24%"><col></colgroup>
+<tr><th>Requirement</th><th>Detail</th></tr>
+<tr><td>OS tools</td><td><code>curl</code>, <code>ss</code> (iproute2), Docker with Compose v2 and a reachable daemon</td></tr>
+<tr><td>Python</td><td>3.11–3.13. <code>setup.sh</code> falls back to <code>uv python install 3.13</code>.</td></tr>
+<tr><td>Node.js</td><td>≥ 20 with npm (skip with <code>SKIP_FRONTEND=1</code>)</td></tr>
+<tr><td>Ollama (optional)</td><td>With the model named by <code>OLLAMA_MODEL</code> (default <code>llama3:latest</code>, about 4.7 GB). On a 7 GiB host the model may fail to load while a browser is open; the LLM test then skips.</td></tr>
+<tr><td>Ports free</td><td>8000, 8100, 9001–9009 (checked by <code>run_local.sh</code>). Docker uses 5433, 6380, 127.0.0.1:8080 and 127.0.0.1:8181. The console uses 5173.</td></tr>
+</table>
+
+<h2>Configuration</h2>
+<ul>
+<li><code>scripts/setup.sh</code> copies <code>.env.example</code> to <code>.env</code> if <code>.env</code> is missing. <code>.env</code> is gitignored and must stay so: the repository's backup remote is public.</li>
+<li><code>KEYSTORE_MASTER_KEY</code> is deliberately unset in <code>.env.example</code>. In development, the code falls back to a published development key and warns. In production (<code>ENV=production</code>) it refuses to start with that key (<code>core/config.py</code>, validator <code>_reject_dev_key_in_prod</code>). Generate a real key, store it outside the repository and never commit it.</li>
+<li>Production validators (<code>_production_requires_tls</code>) refuse to start unless all of the following hold:
+  <ul>
+  <li>the OPA, Keycloak, MCP resource and public API URLs are HTTPS</li>
+  <li>the detector and audit sealer are enabled</li>
+  <li>rate limiting is enabled and fails closed</li>
+  <li>CORS origins are explicit HTTPS origins</li>
+  </ul>
+  None of these checks has an opt-out flag.</li>
+</ul>
+
+<h2>Bring-up sequence</h2>
+<ol>
+<li><b>One-time setup:</b> run <code>scripts/setup.sh</code>. It creates or syncs <code>backend/.venv</code> from <code>requirements-dev.txt</code> (it never deletes a broken venv), runs <code>npm ci</code> in <code>frontend/</code>, and optionally pulls the Ollama model.</li>
+<li><b>Start the stack:</b> run <code>scripts/run_local.sh</code>, which does the following in order:
+  <ol type="a">
+  <li>checks that the ports are free</li>
+  <li><code>docker compose up -d --wait postgres redis opa keycloak</code></li>
+  <li><code>alembic upgrade head</code></li>
+  <li>starts the IAM API (uvicorn, port 8000) and waits for <code>/health</code></li>
+  <li>starts the ANS (port 8100)</li>
+  <li>runs <code>scripts/provision_agents.py</code> as the <code>identity-authority</code> principal</li>
+  <li>starts nine agents on 9001–9009</li>
+  </ol>
+  Logs and PIDs go to <code>.run/</code>.</li>
+<li><b>Seed credentials:</b> run <code>.venv/bin/python ../scripts/seed_credentials.py</code> from <code>backend/</code>. Demo VCs have a 1-hour TTL, and one is deliberately about 30 s.</li>
+<li><b>MCP clients (optional):</b> run <code>scripts/provision_mcp_clients.py</code>.</li>
+<li><b>Sanctions lists (Phase 13a, optional, needs internet):</b> run <code>scripts/refresh_sanctions.py</code>.</li>
+<li><b>Console:</b> run <code>cd frontend &amp;&amp; npm run dev</code>, open http://localhost:5173, and sign in with a realm demo user. Usernames are listed in <code>QUICKSTART.md</code>; passwords are not reproduced here.</li>
+<li><b>Stop:</b> run <code>scripts/stop_local.sh [--keep-infra]</code>. It stops the API, ANS, agents, PostgreSQL and Redis; <b>OPA and Keycloak keep running</b>.</li>
+</ol>
+
+<h2>Verification after start</h2>
+<table class="fixed dense" data-caption="Post-start checks">
+<colgroup><col style="width:34%"><col></colgroup>
+<tr><th>Check</th><th>How</th></tr>
+<tr><td>Services healthy</td><td><code>GET :8000/health</code>, <code>:8000/ready</code>, <code>:8100/health</code>, and each agent's <code>/health</code>; or the console System page</td></tr>
+<tr><td>Unit and integration suite</td><td><code>cd backend &amp;&amp; .venv/bin/python -m pytest -q</code>. It uses the separate <code>agentic_iam_test</code> database (conftest refuses other names), a temporary keystore and a separate SSS channel.</td></tr>
+<tr><td>Live gates</td><td><code>scripts/run_gates.sh</code>. It restarts the API in a gate profile with the anomaly detector off. It covers Phases 1–9 and the loan E2E, but <b>not</b> Phase 12 or 13a. Run gates and tests one after another, never concurrently: the gates attack as <code>risk-001</code>.</td></tr>
+<tr><td>Audit chain</td><td><code>scripts/verify_audit_chain.py --public-key &lt;pinned key&gt; [--check-macs]</code>. It runs read-only; MAC checking needs the master key in the environment.</td></tr>
+</table>
+
+<h2>Compose and production overlay</h2>
+<ul>
+<li><code>docker-compose.yml</code> can run the whole stack, but defines only 8 agents (no <code>docs-001</code>). All agents share one <code>agent-keystore</code> volume and master key. It requires <code>KEYSTORE_MASTER_KEY</code> and <code>OLLAMA_MODEL</code>.</li>
+<li><code>docker-compose.prod.yml</code> hardens the IAM API, ANS, OPA and Keycloak, but supplies <b>no TLS terminator</b>. By static reading, its ANS service sets <code>ENV=production</code> without HTTPS URLs, so it would likely refuse to start. This was not run.</li>
+</ul>
+
+<h2>Known script issues</h2>
+<ul>
+<li><code>scripts/phase1_gate.sh</code> hard-codes an absolute repository path.</li>
+<li><code>phase1_restart_test.sh</code> makes unauthenticated reads that have been guarded since Phase 10.</li>
+<li><code>README.md</code> shows <code>python3 scripts/phase1_gate.sh</code>, but the script is bash.</li>
+<li>If the OS Python is upgraded, the venv's <code>python</code> symlink can break. Re-point it rather than rebuilding.</li>
+<li>Keycloak re-imports the realm only when its container is recreated.</li>
+</ul>
+</section>

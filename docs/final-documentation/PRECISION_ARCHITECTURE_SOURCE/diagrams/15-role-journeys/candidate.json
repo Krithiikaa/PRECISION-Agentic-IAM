@@ -1,0 +1,1002 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Role-based user journeys: who may do what (control-plane Rego)",
+    "locale": "en",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Keycloak sign-in (third-party IdP)"
+        },
+        "frontend": {
+          "label": "Human action in the console"
+        },
+        "security": {
+          "label": "OPA deny (guard answers 403)"
+        },
+        "backend": {
+          "label": "Agent / machine principal"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "kyc",
+      "label": "KYC_OFFICER \u00b7 Phase 13a (uncommitted)"
+    },
+    {
+      "id": "maker",
+      "label": "LOAN_OFFICER (maker)"
+    },
+    {
+      "id": "agents",
+      "label": "Agents and machine principals"
+    },
+    {
+      "id": "checker",
+      "label": "Second LOAN_OFFICER (checker)"
+    },
+    {
+      "id": "payment",
+      "label": "PAYMENT_OFFICER"
+    },
+    {
+      "id": "iam",
+      "label": "IAM_ADMIN"
+    },
+    {
+      "id": "auditor",
+      "label": "AUDITOR"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "kyc_login",
+      "lane": "kyc",
+      "col": 0,
+      "type": "external",
+      "label": "Keycloak sign-in",
+      "sublabel": "PKCE \u00b7 KYC_OFFICER",
+      "explanation": "Phase 13a (uncommitted): not in commit 29d34c0, so no source link. KYC_OFFICER is a realm role added in the uncommitted Phase 13a realm export (users kyc.officer, kyc.officer.2). At commit 29d34c0 the realm defines only IAM_ADMIN, LOAN_OFFICER, AUDITOR and PAYMENT_OFFICER. Sign-in uses the same public console client with Authorization Code + PKCE S256."
+    },
+    {
+      "id": "kyc_refresh",
+      "lane": "kyc",
+      "col": 1,
+      "type": "frontend",
+      "label": "Refresh UN/OFAC lists",
+      "sublabel": "sanctions_refresh",
+      "explanation": "Phase 13a (uncommitted): not in commit 29d34c0, so no source link. policies/control_plane/kyc.rego allows sanctions_refresh only for KYC_OFFICER (KYC_OFFICER_MAY_REFRESH_LISTS); sanctions_read is KYC_OFFICER or AUDITOR. Route POST /sanctions/refresh in the untracked sanctions.py."
+    },
+    {
+      "id": "kyc_docs",
+      "lane": "kyc",
+      "col": 2,
+      "type": "frontend",
+      "label": "Open KYC documents",
+      "sublabel": "kyc_document_read",
+      "explanation": "Phase 13a (uncommitted): not in commit 29d34c0, so no source link. kyc.rego allows kyc_document_read for KYC_OFFICER and AUDITOR only (HUMAN_MAY_OPEN_KYC_DOCUMENTS). A LOAN_OFFICER, who uploaded them, is refused with HUMAN_ROLE_MAY_NOT_PERFORM_KYC_OPERATION."
+    },
+    {
+      "id": "kyc_screen",
+      "lane": "kyc",
+      "col": 3,
+      "type": "frontend",
+      "label": "Dispose sanctions match",
+      "sublabel": "kyc_review",
+      "explanation": "Phase 13a (uncommitted): not in commit 29d34c0, so no source link. Screening and disposition routes in the untracked customers.py are guarded by the kyc_review operation. A disposition is only allowed on a POTENTIAL_MATCH result (CHECK constraint on sanctions_screenings)."
+    },
+    {
+      "id": "kyc_verify",
+      "lane": "kyc",
+      "col": 4,
+      "type": "frontend",
+      "label": "Verify / reject customer",
+      "sublabel": "kyc_review (checker)",
+      "explanation": "Phase 13a (uncommitted): not in commit 29d34c0, so no source link. kyc.rego KYC_OFFICER_MAY_REVIEW: role KYC_OFFICER, the customer exists (created_by is read from the customer row by the guard), and the reviewer is not the maker of record. The customers table repeats the rule as CHECK verified_requires_checker (kyc_decided_by <> created_by)."
+    },
+    {
+      "id": "kyc_deny",
+      "lane": "kyc",
+      "col": 5,
+      "type": "security",
+      "label": "KYC_MAKER_MAY_NOT_REVIEW",
+      "sublabel": "403 \u00b7 own onboarding",
+      "explanation": "Phase 13a (uncommitted): not in commit 29d34c0, so no source link. kyc.rego denies kyc_review when input.target.created_by equals the principal's username. A KYC officer cannot onboard, so this only bites a person who holds both roles; it is refused again by the service and by the database CHECK. Unknown customers fail closed (KYC_UNKNOWN_CUSTOMER)."
+    },
+    {
+      "id": "lo_login",
+      "lane": "maker",
+      "col": 0,
+      "type": "external",
+      "label": "Keycloak sign-in",
+      "sublabel": "PKCE \u00b7 LOAN_OFFICER",
+      "explanation": "Demo user loan.officer holds realm role LOAN_OFFICER. The console is a public client (Authorization Code + PKCE S256, no secret); realm_access.roles from the validated token are what the control-plane policy reads.",
+      "sources": [
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 75,
+          "end_line": 92,
+          "label": "user loan.officer"
+        },
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 31,
+          "end_line": 57,
+          "label": "console client: PKCE S256"
+        },
+        {
+          "path": "frontend/src/auth/oidc.ts",
+          "line": 115,
+          "end_line": 132,
+          "label": "beginLogin (PKCE)"
+        }
+      ]
+    },
+    {
+      "id": "lo_onboard",
+      "lane": "maker",
+      "col": 1,
+      "type": "frontend",
+      "label": "Onboard customer + docs",
+      "sublabel": "customer_onboard \u00b7 13a",
+      "explanation": "Phase 13a (uncommitted): not in commit 29d34c0, so no source link. kyc.rego LOAN_OFFICER_MAY_ONBOARD: only LOAN_OFFICER may create a customer and upload KYC documents (maker). The LOAN_OFFICER cannot open the documents afterwards or review them."
+    },
+    {
+      "id": "lo_submit",
+      "lane": "maker",
+      "col": 2,
+      "type": "frontend",
+      "label": "Submit loan workflow",
+      "sublabel": "loan_workflow_submit",
+      "explanation": "POST /loan-workflows is guarded by ControlPlaneGuard('loan_workflow_submit'); humans.rego allows it for LOAN_OFFICER (LOAN_OFFICER_MAY_SUBMIT). The officer becomes the officer of record (submitted_by), which is what maker-checker later compares against. Optional Idempotency-Key makes resubmission a replay.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/loan_workflows.py",
+          "line": 60,
+          "end_line": 88,
+          "label": "submit route"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 53,
+          "end_line": 61,
+          "label": "LOAN_OFFICER_MAY_SUBMIT"
+        }
+      ]
+    },
+    {
+      "id": "lo_track",
+      "lane": "maker",
+      "col": 3,
+      "type": "frontend",
+      "label": "Track loans, approvals",
+      "sublabel": "loan_read \u00b7 approval_read",
+      "explanation": "human_read_access gives LOAN_OFFICER only approval_read and loan_read. Reading the agent registry, credentials, audit trail or policies is refused with HUMAN_ROLE_MAY_NOT_READ_THIS; a payment approval is refused with HUMAN_MAY_NOT_APPROVE_THIS.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 329,
+          "end_line": 360,
+          "label": "human_read_access"
+        },
+        {
+          "path": "backend/app/api/routes/loan_workflows.py",
+          "line": 91,
+          "end_line": 107,
+          "label": "loan_read routes"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 194,
+          "end_line": 202,
+          "label": "payments refused"
+        }
+      ]
+    },
+    {
+      "id": "lo_deny",
+      "lane": "maker",
+      "col": 4,
+      "type": "security",
+      "label": "SELF_APPROVAL_PROHIBITED",
+      "sublabel": "403 \u00b7 approves own loan",
+      "explanation": "humans.rego: approval_decide/cancel where input.target.submitted_by (resolved server-side from the approval record) equals the caller's username is denied SELF_APPROVAL_PROHIBITED while prohibit_self_approval is true or unconfigured. The ControlPlaneGuard turns any deny into HTTP 403 CONTROL_PLANE_REQUEST_REFUSED.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 131,
+          "end_line": 150,
+          "label": "self_approval"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 204,
+          "end_line": 212,
+          "label": "SELF_APPROVAL_PROHIBITED"
+        },
+        {
+          "path": "backend/app/controlplane/guard.py",
+          "line": 480,
+          "end_line": 510,
+          "label": "guard: deny \u2192 403"
+        }
+      ]
+    },
+    {
+      "id": "ag_proof",
+      "lane": "agents",
+      "col": 0,
+      "type": "backend",
+      "label": "Signed request",
+      "sublabel": "X-CP-* proof, no IdP",
+      "explanation": "Machine principals and agents authenticate each control-plane request with X-CP-Principal, X-CP-Nonce, X-CP-Timestamp and X-CP-Signature headers, not with a Keycloak login. Machine administrators carry roles from KNOWN_ROLES (policy_admin, registry_admin, identity_admin, enforcement, loan_admin); agents carry no roles.",
+      "sources": [
+        {
+          "path": "backend/app/controlplane/proof.py",
+          "line": 53,
+          "end_line": 64,
+          "label": "X-CP-* headers"
+        },
+        {
+          "path": "backend/app/controlplane/principals.py",
+          "line": 45,
+          "end_line": 60,
+          "label": "KNOWN_ROLES"
+        }
+      ]
+    },
+    {
+      "id": "ag_loan",
+      "lane": "agents",
+      "col": 2,
+      "type": "backend",
+      "label": "Loan workflow agents",
+      "sublabel": "HITL by amount band",
+      "explanation": "The coordinator agent claims the workflow, delegates KYC, risk, credit, document and fraud checks to specialist agents, then asks the decision agent to record the outcome. The PDP escalates approve_loan by amount band read server-side: up to INR 10 lakh the agent's own credential suffices, up to INR 50 lakh ONE LOAN_OFFICER, above that TWO distinct humans. The workflow pauses as AWAITING_APPROVAL.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 1,
+          "end_line": 29,
+          "label": "workflow steps"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 209,
+          "end_line": 229,
+          "label": "AWAITING_APPROVAL"
+        },
+        {
+          "path": "policies/loan/amount.rego",
+          "line": 61,
+          "end_line": 95,
+          "label": "amount bands"
+        }
+      ]
+    },
+    {
+      "id": "ag_a2a",
+      "lane": "agents",
+      "col": 5,
+      "type": "backend",
+      "label": "A2A execute_payment",
+      "sublabel": "> INR 1 lakh \u2192 human",
+      "explanation": "A signed agent-to-agent payment instruction is authorized by a2a/transaction.rego: at or below the autonomous limit (INR 1 lakh in policies/data/a2a_policy.json) the sender's credential decides; up to INR 10 lakh one PAYMENT_OFFICER must approve; above that two distinct humans.",
+      "sources": [
+        {
+          "path": "policies/a2a/transaction.rego",
+          "line": 150,
+          "end_line": 236,
+          "label": "A2A bands"
+        },
+        {
+          "path": "policies/data/a2a_policy.json",
+          "line": 20,
+          "end_line": 52,
+          "label": "limits, approver role"
+        }
+      ]
+    },
+    {
+      "id": "ag_deny",
+      "lane": "agents",
+      "col": 3,
+      "type": "security",
+      "label": "AGENT_MAY_NOT_APPROVE",
+      "sublabel": "403 \u00b7 self-approval",
+      "explanation": "An agent principal can never view, decide or cancel a human approval: humans.rego denies approval_decide, approval_view and approval_cancel for agents by name. Humans are likewise refused machine operations (jit_request, a2a_submit, policy_*, key rotation, loan_amend) with HUMAN_MAY_NOT_PERFORM_MACHINE_OPERATION.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 282,
+          "end_line": 289,
+          "label": "AGENT_MAY_NOT_APPROVE"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 233,
+          "end_line": 280,
+          "label": "machine-only operations"
+        }
+      ]
+    },
+    {
+      "id": "ch_login",
+      "lane": "checker",
+      "col": 0,
+      "type": "external",
+      "label": "Keycloak sign-in",
+      "sublabel": "PKCE \u00b7 LOAN_OFFICER",
+      "explanation": "A second loan officer (demo user loan.officer.2, realm role LOAN_OFFICER) signs in through the same PKCE flow. Being a different (issuer, subject) from the maker is what lets this person approve.",
+      "sources": [
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 93,
+          "end_line": 110,
+          "label": "user loan.officer.2"
+        },
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 31,
+          "end_line": 57,
+          "label": "console client: PKCE S256"
+        },
+        {
+          "path": "frontend/src/auth/oidc.ts",
+          "line": 115,
+          "end_line": 132,
+          "label": "beginLogin (PKCE)"
+        }
+      ]
+    },
+    {
+      "id": "ch_view",
+      "lane": "checker",
+      "col": 2,
+      "type": "frontend",
+      "label": "Open pending approval",
+      "sublabel": "approval_view",
+      "explanation": "GET /hitl/approvals/{id} is guarded by approval_view, allowed for LOAN_OFFICER, PAYMENT_OFFICER, IAM_ADMIN and AUDITOR. Opening it records APPROVAL_VIEWED, so a decision taken without viewing is visible in the audit trail.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 160,
+          "end_line": 174,
+          "label": "HUMAN_MAY_VIEW"
+        },
+        {
+          "path": "backend/app/api/routes/hitl.py",
+          "line": 311,
+          "end_line": 312,
+          "label": "approval_view route"
+        }
+      ]
+    },
+    {
+      "id": "ch_decide",
+      "lane": "checker",
+      "col": 3,
+      "type": "frontend",
+      "label": "Approve within band",
+      "sublabel": "approval_decide",
+      "explanation": "humans.rego HUMAN_LOAN_OFFICER allows approval_decide/cancel for approve_loan, disburse_funds and override_decision when the caller is a LOAN_OFFICER, is not the officer of record and has not already signed. Up to the single-approver limit (INR 50 lakh) one signature completes the approval; above it a second, different person must also sign. Any other role is refused HUMAN_MAY_NOT_APPROVE_THIS.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 103,
+          "end_line": 110,
+          "label": "HUMAN_LOAN_OFFICER"
+        },
+        {
+          "path": "backend/app/api/routes/hitl.py",
+          "line": 347,
+          "end_line": 348,
+          "label": "approval_decide route"
+        },
+        {
+          "path": "policies/data/loan_amount_policy.json",
+          "line": 20,
+          "end_line": 46,
+          "label": "limits, approver role"
+        }
+      ]
+    },
+    {
+      "id": "ch_deny",
+      "lane": "checker",
+      "col": 4,
+      "type": "security",
+      "label": "APPROVER_ALREADY_SIGNED",
+      "sublabel": "403 \u00b7 signs twice",
+      "explanation": "Two-person control: a human whose (issuer, subject) is already among the approval's signers is denied the second sign-off. The database refuses it again through UNIQUE(approval_id, approver_issuer, approver_subject) on approval_signoffs.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 152,
+          "end_line": 158,
+          "label": "already_signed_this_approval"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 214,
+          "end_line": 222,
+          "label": "APPROVER_ALREADY_SIGNED"
+        }
+      ]
+    },
+    {
+      "id": "pay_login",
+      "lane": "payment",
+      "col": 0,
+      "type": "external",
+      "label": "Keycloak sign-in",
+      "sublabel": "PKCE \u00b7 PAYMENT_OFFICER",
+      "explanation": "Demo user payment.officer holds PAYMENT_OFFICER, a dedicated role that is deliberately not LOAN_OFFICER: approving money movement and approving a loan are separate authorities.",
+      "sources": [
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 25,
+          "end_line": 28,
+          "label": "PAYMENT_OFFICER role"
+        },
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 163,
+          "end_line": 180,
+          "label": "user payment.officer"
+        },
+        {
+          "path": "frontend/src/auth/oidc.ts",
+          "line": 115,
+          "end_line": 132,
+          "label": "beginLogin (PKCE)"
+        }
+      ]
+    },
+    {
+      "id": "pay_read",
+      "lane": "payment",
+      "col": 1,
+      "type": "frontend",
+      "label": "Read approvals, A2A",
+      "sublabel": "approval \u00b7 grant_read",
+      "explanation": "PAYMENT_OFFICER reads approvals and grants (where A2A instructions surface: /a2a/transactions and /a2a/instructions are guarded by grant_read). It does not read loans or policies.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 338,
+          "end_line": 340,
+          "label": "PAYMENT_OFFICER reads"
+        },
+        {
+          "path": "backend/app/api/routes/a2a.py",
+          "line": 141,
+          "end_line": 174,
+          "label": "grant_read routes"
+        }
+      ]
+    },
+    {
+      "id": "pay_deny",
+      "lane": "payment",
+      "col": 2,
+      "type": "security",
+      "label": "HUMAN_MAY_NOT_APPROVE_THIS",
+      "sublabel": "403 \u00b7 approves a loan",
+      "explanation": "Deciding a loan approval (approve_loan, disburse_funds, override_decision) without LOAN_OFFICER is denied HUMAN_MAY_NOT_APPROVE_THIS. The same rule refuses IAM_ADMIN and AUDITOR.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 187,
+          "end_line": 192,
+          "label": "loan approval needs LOAN_OFFICER"
+        }
+      ]
+    },
+    {
+      "id": "pay_decide",
+      "lane": "payment",
+      "col": 5,
+      "type": "frontend",
+      "label": "Approve payment",
+      "sublabel": "view + decide",
+      "explanation": "The pending execute_payment approval raised by the A2A flow is opened with approval_view (PAYMENT_OFFICER joined the view set in Phase 7) and decided under humans.rego HUMAN_PAYMENT_OFFICER: approval_decide/cancel for execute_payment by a PAYMENT_OFFICER who did not raise the instruction and has not already signed. A LOAN_OFFICER reaching for a payment is refused HUMAN_MAY_NOT_APPROVE_THIS.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 112,
+          "end_line": 123,
+          "label": "HUMAN_PAYMENT_OFFICER"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 160,
+          "end_line": 174,
+          "label": "HUMAN_MAY_VIEW"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 194,
+          "end_line": 202,
+          "label": "payment needs PAYMENT_OFFICER"
+        }
+      ]
+    },
+    {
+      "id": "iam_login",
+      "lane": "iam",
+      "col": 0,
+      "type": "external",
+      "label": "Keycloak sign-in",
+      "sublabel": "PKCE \u00b7 IAM_ADMIN",
+      "explanation": "Demo user iam.admin holds IAM_ADMIN: manages agent identities, credentials and policy, and does NOT approve loans.",
+      "sources": [
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 13,
+          "end_line": 16,
+          "label": "IAM_ADMIN role"
+        },
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 111,
+          "end_line": 128,
+          "label": "user iam.admin"
+        },
+        {
+          "path": "frontend/src/auth/oidc.ts",
+          "line": 115,
+          "end_line": 132,
+          "label": "beginLogin (PKCE)"
+        }
+      ]
+    },
+    {
+      "id": "iam_read",
+      "lane": "iam",
+      "col": 1,
+      "type": "frontend",
+      "label": "Read registry, policies",
+      "sublabel": "identity \u00b7 audit \u00b7 policy",
+      "explanation": "human_read_access: IAM_ADMIN reads identity, credentials, the audit trail, approvals, grants and policies. Policy CHANGES (policy_reload/activate/deactivate) are machine-only and refused to every human.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 334,
+          "end_line": 337,
+          "label": "IAM_ADMIN reads"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 237,
+          "end_line": 245,
+          "label": "policy ops machine-only"
+        }
+      ]
+    },
+    {
+      "id": "iam_revoke",
+      "lane": "iam",
+      "col": 2,
+      "type": "frontend",
+      "label": "Revoke credential",
+      "sublabel": "credential_revoke",
+      "explanation": "POST /credentials/{id}/revoke is guarded by credential_revoke, one of the iam_admin_operations allowed to IAM_ADMIN (HUMAN_IAM_ADMIN); any other human gets HUMAN_MAY_NOT_ADMINISTER_IAM.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 63,
+          "end_line": 89,
+          "label": "iam_admin_operations"
+        },
+        {
+          "path": "backend/app/api/routes/credentials.py",
+          "line": 263,
+          "end_line": 264,
+          "label": "revoke route"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 181,
+          "end_line": 185,
+          "label": "others refused"
+        }
+      ]
+    },
+    {
+      "id": "iam_contain",
+      "lane": "iam",
+      "col": 3,
+      "type": "frontend",
+      "label": "Contain agent",
+      "sublabel": "incident_contain",
+      "explanation": "POST /security/incidents (incident_contain) opens a CONTAINED incident through the Session Authority, recording opened_by as the containing principal; optionally revokes the agent's credentials.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 138,
+          "end_line": 148,
+          "label": "contain route"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 75,
+          "end_line": 79,
+          "label": "incident_contain/reinstate"
+        }
+      ]
+    },
+    {
+      "id": "iam_reinstate",
+      "lane": "iam",
+      "col": 4,
+      "type": "frontend",
+      "label": "Reinstate agent",
+      "sublabel": "2nd principal, else 409",
+      "explanation": "The Session Authority refuses reinstatement by the principal who contained the agent (separation of duties), without a review of minimum length, or when trust revalidation fails; the route answers 409 and the refusal is audited as INCIDENT_REINSTATEMENT_REFUSED. The realm has one IAM_ADMIN user, so the second principal is another IAM_ADMIN or the identity_admin machine principal (administration.rego).",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 396,
+          "end_line": 438,
+          "label": "reinstate checks"
+        },
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 151,
+          "end_line": 171,
+          "label": "409 on refusal"
+        },
+        {
+          "path": "policies/control_plane/administration.rego",
+          "line": 129,
+          "end_line": 130,
+          "label": "identity_admin path"
+        }
+      ]
+    },
+    {
+      "id": "iam_deny",
+      "lane": "iam",
+      "col": 5,
+      "type": "security",
+      "label": "HUMAN_ROLE_MAY_NOT_READ_THIS",
+      "sublabel": "403 \u00b7 opens a loan",
+      "explanation": "IAM_ADMIN holds no loan_read, so GET /loans/{id} is denied HUMAN_ROLE_MAY_NOT_READ_THIS and the guard answers 403. Approving a loan is denied HUMAN_MAY_NOT_APPROVE_THIS; jit_request, a2a_submit, key rotation and loan_amend are machine-only.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 349,
+          "end_line": 360,
+          "label": "HUMAN_ROLE_MAY_NOT_READ_THIS"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 187,
+          "end_line": 192,
+          "label": "HUMAN_MAY_NOT_APPROVE_THIS"
+        },
+        {
+          "path": "backend/app/controlplane/guard.py",
+          "line": 493,
+          "end_line": 510,
+          "label": "deny \u2192 403"
+        }
+      ]
+    },
+    {
+      "id": "aud_login",
+      "lane": "auditor",
+      "col": 0,
+      "type": "external",
+      "label": "Keycloak sign-in",
+      "sublabel": "PKCE \u00b7 AUDITOR",
+      "explanation": "Demo user auditor holds AUDITOR: reads the audit trail, approves nothing and changes nothing.",
+      "sources": [
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 21,
+          "end_line": 24,
+          "label": "AUDITOR role"
+        },
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 129,
+          "end_line": 146,
+          "label": "user auditor"
+        },
+        {
+          "path": "frontend/src/auth/oidc.ts",
+          "line": 115,
+          "end_line": 132,
+          "label": "beginLogin (PKCE)"
+        }
+      ]
+    },
+    {
+      "id": "aud_read",
+      "lane": "auditor",
+      "col": 1,
+      "type": "frontend",
+      "label": "Read everything",
+      "sublabel": "7 domains, incl. loans",
+      "explanation": "human_read_access gives AUDITOR identity, credential, audit, approval, grant, policy and loan reads: oversight that cannot see the whole system is not oversight.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 306,
+          "end_line": 333,
+          "label": "AUDITOR reads everything"
+        }
+      ]
+    },
+    {
+      "id": "aud_integrity",
+      "lane": "auditor",
+      "col": 2,
+      "type": "frontend",
+      "label": "Verify audit integrity",
+      "sublabel": "audit_read",
+      "explanation": "GET /audit/integrity and /audit/integrity/checkpoints are guarded by audit_read: the auditor sees the hash-chain and signed-checkpoint verification without being able to write anything.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/audit.py",
+          "line": 94,
+          "end_line": 115,
+          "label": "integrity routes"
+        }
+      ]
+    },
+    {
+      "id": "aud_view",
+      "lane": "auditor",
+      "col": 3,
+      "type": "frontend",
+      "label": "View approvals",
+      "sublabel": "approval_view only",
+      "explanation": "AUDITOR is in the approval_view set, so it can see exactly what was asked and decided.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 160,
+          "end_line": 174,
+          "label": "HUMAN_MAY_VIEW"
+        }
+      ]
+    },
+    {
+      "id": "aud_deny",
+      "lane": "auditor",
+      "col": 4,
+      "type": "security",
+      "label": "Any mutation denied",
+      "sublabel": "403 \u00b7 e.g. decide",
+      "explanation": "Every mutating operation denies AUDITOR: deciding a loan or payment approval (HUMAN_MAY_NOT_APPROVE_THIS), IAM administration such as contain or revoke (HUMAN_MAY_NOT_ADMINISTER_IAM), and machine operations (HUMAN_MAY_NOT_PERFORM_MACHINE_OPERATION). loan_workflow_submit falls to default deny.",
+      "sources": [
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 181,
+          "end_line": 202,
+          "label": "explicit denials"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 277,
+          "end_line": 280,
+          "label": "machine operations"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "kyc_login__kyc_refresh",
+      "from": "kyc_login",
+      "to": "kyc_refresh"
+    },
+    {
+      "id": "kyc_refresh__kyc_docs",
+      "from": "kyc_refresh",
+      "to": "kyc_docs"
+    },
+    {
+      "id": "kyc_docs__kyc_screen",
+      "from": "kyc_docs",
+      "to": "kyc_screen"
+    },
+    {
+      "id": "kyc_screen__kyc_verify",
+      "from": "kyc_screen",
+      "to": "kyc_verify"
+    },
+    {
+      "id": "kyc_verify__kyc_deny",
+      "from": "kyc_verify",
+      "to": "kyc_deny",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "lo_login__lo_onboard",
+      "from": "lo_login",
+      "to": "lo_onboard"
+    },
+    {
+      "id": "lo_onboard__lo_submit",
+      "from": "lo_onboard",
+      "to": "lo_submit"
+    },
+    {
+      "id": "lo_submit__lo_track",
+      "from": "lo_submit",
+      "to": "lo_track"
+    },
+    {
+      "id": "lo_track__lo_deny",
+      "from": "lo_track",
+      "to": "lo_deny",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "lo_onboard__kyc_docs",
+      "from": "lo_onboard",
+      "to": "kyc_docs",
+      "label": "docs to checker",
+      "variant": "dashed",
+      "role": "branch",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "lo_submit__ag_loan",
+      "from": "lo_submit",
+      "to": "ag_loan",
+      "label": "workflow queued",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ag_proof__ag_loan",
+      "from": "ag_proof",
+      "to": "ag_loan",
+      "label": "signs each call"
+    },
+    {
+      "id": "ag_loan__ag_deny",
+      "from": "ag_loan",
+      "to": "ag_deny",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "ag_loan__ch_view",
+      "from": "ag_loan",
+      "to": "ch_view",
+      "label": "approval required",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ch_login__ch_view",
+      "from": "ch_login",
+      "to": "ch_view"
+    },
+    {
+      "id": "ch_view__ch_decide",
+      "from": "ch_view",
+      "to": "ch_decide",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ch_decide__ch_deny",
+      "from": "ch_decide",
+      "to": "ch_deny",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "ag_a2a__pay_decide",
+      "from": "ag_a2a",
+      "to": "pay_decide",
+      "label": "payment approval",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pay_login__pay_read",
+      "from": "pay_login",
+      "to": "pay_read"
+    },
+    {
+      "id": "pay_read__pay_deny",
+      "from": "pay_read",
+      "to": "pay_deny",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "iam_login__iam_read",
+      "from": "iam_login",
+      "to": "iam_read"
+    },
+    {
+      "id": "iam_read__iam_revoke",
+      "from": "iam_read",
+      "to": "iam_revoke"
+    },
+    {
+      "id": "iam_revoke__iam_contain",
+      "from": "iam_revoke",
+      "to": "iam_contain"
+    },
+    {
+      "id": "iam_contain__iam_reinstate",
+      "from": "iam_contain",
+      "to": "iam_reinstate"
+    },
+    {
+      "id": "iam_reinstate__iam_deny",
+      "from": "iam_reinstate",
+      "to": "iam_deny",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "aud_login__aud_read",
+      "from": "aud_login",
+      "to": "aud_read"
+    },
+    {
+      "id": "aud_read__aud_integrity",
+      "from": "aud_read",
+      "to": "aud_integrity"
+    },
+    {
+      "id": "aud_integrity__aud_view",
+      "from": "aud_integrity",
+      "to": "aud_view"
+    },
+    {
+      "id": "aud_view__aud_deny",
+      "from": "aud_view",
+      "to": "aud_deny",
+      "variant": "security",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "How to read",
+      "items": [
+        "Each lane is one role's journey, left to right. Red 'OPA deny \u2192 403' boxes are what the control-plane policy refuses that role; the reason code is the exact Rego reason.",
+        "OPA (control-plane Rego) decides; ControlPlaneGuard enforces and turns a deny into HTTP 403 CONTROL_PLANE_REQUEST_REFUSED. Reinstatement refusals are 409 from the Session Authority."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Separations of duty",
+      "items": [
+        "Maker-checker: the officer of record cannot approve their own application (SELF_APPROVAL_PROHIBITED).",
+        "Two-person control: above INR 50 lakh two distinct humans; the same person cannot sign twice (APPROVER_ALREADY_SIGNED, plus a UNIQUE constraint).",
+        "Approving is not administering: IAM_ADMIN cannot read loans or approve; LOAN_OFFICER cannot administer IAM or approve payments.",
+        "Containment and reinstatement must be different principals."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Phase 13a (uncommitted)",
+      "items": [
+        "The KYC_OFFICER lane and customer onboarding come from kyc.rego, customers.py, sanctions.py and the KYC_OFFICER realm role, all uncommitted at 29d34c0, so they carry no source links."
+      ]
+    }
+  ]
+}

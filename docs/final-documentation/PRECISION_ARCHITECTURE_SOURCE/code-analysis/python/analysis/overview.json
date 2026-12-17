@@ -1,0 +1,965 @@
+{
+  "verdict": "attention",
+  "counts": {
+    "findings": 45,
+    "error": 0,
+    "warning": 12,
+    "info": 33,
+    "accepted": 0,
+    "acceptedErrors": 0,
+    "offDiagram": null
+  },
+  "review": null,
+  "groups": [
+    {
+      "code": "complexity/function",
+      "severity": "warning",
+      "count": 45,
+      "ids": [
+        "COMP-142553db0687",
+        "COMP-36b267acba50",
+        "COMP-78bc44b483a3",
+        "COMP-6b8d0147a492",
+        "COMP-8dbda7515c41",
+        "COMP-0e7c08da5b38",
+        "COMP-6b636b9298bd",
+        "COMP-56faa63db62f",
+        "COMP-077bfb6e6a2e",
+        "COMP-b9c7b5c5d2c3",
+        "COMP-7fd3d310b4bb",
+        "COMP-21100c1b73ad",
+        "COMP-3e45e11af6d3",
+        "COMP-9599132dda8a",
+        "COMP-a9337cd1bdd4",
+        "COMP-23020167c0ae",
+        "COMP-74f4ebe988b9",
+        "COMP-7d000bc1db2c",
+        "COMP-58734386837e",
+        "COMP-809042b79a18",
+        "COMP-53384c985902",
+        "COMP-2e871bf1ec0e",
+        "COMP-5814c856c683",
+        "COMP-02f7f5d9ecc4",
+        "COMP-c9b78363631a",
+        "COMP-1b6739492e3d",
+        "COMP-638d9341fb86",
+        "COMP-bce341b8176d",
+        "COMP-2333b1f7e491",
+        "COMP-e83da405a854",
+        "COMP-82bb00e264c6",
+        "COMP-8ed554a01220",
+        "COMP-48ca3fa37ef7",
+        "COMP-a44509de019f",
+        "COMP-38cc081739b5",
+        "COMP-1d9366388a88",
+        "COMP-414fb303ff52",
+        "COMP-4507b4d2efe7",
+        "COMP-743199ae72da",
+        "COMP-43765a496c3f",
+        "COMP-93466034b7e1",
+        "COMP-7e49db523586",
+        "COMP-778e29948327",
+        "COMP-30d49c3a0f7d",
+        "COMP-1a4a0387b973"
+      ]
+    }
+  ],
+  "priorities": [
+    "COMP-142553db0687",
+    "COMP-36b267acba50",
+    "COMP-78bc44b483a3"
+  ],
+  "investigation": {
+    "leads": [
+      {
+        "id": "COMP-142553db0687",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "CredentialVerifier.verify in backend/app/credentials/verifier.py has cyclomatic complexity 60 (237 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "backend/app/credentials/verifier.py:129",
+        "symbol": "CredentialVerifier.verify",
+        "impact": {
+          "modules": 1,
+          "size": 60,
+          "fanIn": 0,
+          "files": 10
+        }
+      },
+      {
+        "id": "COMP-36b267acba50",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "verify_envelope in backend/app/protocols/a2a/envelope.py has cyclomatic complexity 50 (294 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "backend/app/protocols/a2a/envelope.py:529",
+        "symbol": "verify_envelope",
+        "impact": {
+          "modules": 1,
+          "size": 50,
+          "fanIn": 0,
+          "files": 15
+        }
+      },
+      {
+        "id": "COMP-78bc44b483a3",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "verify_grant in backend/app/jit/grant.py has cyclomatic complexity 44 (227 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "backend/app/jit/grant.py:373",
+        "symbol": "verify_grant",
+        "impact": {
+          "modules": 1,
+          "size": 44,
+          "fanIn": 0,
+          "files": 5
+        }
+      }
+    ],
+    "architecture": {
+      "modules": 27,
+      "edges": 0,
+      "hotspots": [],
+      "hotspotRanking": "Connected modules ordered by loc * (1 + log2(1 + fanIn)), then fanIn, fanOut and id. A bounded reading order, not inferred business importance, defect severity or refactoring advice.",
+      "strongestEdges": [],
+      "structuralSignals": []
+    }
+  },
+  "findings": [
+    {
+      "id": "COMP-142553db0687",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-credentials"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 60,
+        "fanIn": 0,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-36b267acba50",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-protocols"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 50,
+        "fanIn": 0,
+        "files": 15
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-78bc44b483a3",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-jit"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 44,
+        "fanIn": 0,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-6b8d0147a492",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-enforcement"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 44,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-8dbda7515c41",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-hitl"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 42,
+        "fanIn": 0,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-0e7c08da5b38",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-kyc"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 34,
+        "fanIn": 0,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-6b636b9298bd",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-ans"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 34,
+        "fanIn": 0,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-56faa63db62f",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-credentials"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 27,
+        "fanIn": 0,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-077bfb6e6a2e",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-controlplane"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 27,
+        "fanIn": 0,
+        "files": 7
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-b9c7b5c5d2c3",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-enforcement"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 27,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-7fd3d310b4bb",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-api"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 26,
+        "fanIn": 0,
+        "files": 22
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-21100c1b73ad",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-ans"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 6,
+        "fanIn": 0,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-3e45e11af6d3",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-trust"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 24,
+        "fanIn": 0,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-9599132dda8a",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-protocols"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 21,
+        "fanIn": 0,
+        "files": 15
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-a9337cd1bdd4",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-enforcement"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 21,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-23020167c0ae",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-banking"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 21,
+        "fanIn": 0,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-74f4ebe988b9",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "scripts"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 20,
+        "fanIn": 0,
+        "files": 19
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-7d000bc1db2c",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-agents"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 20,
+        "fanIn": 0,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-58734386837e",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-kyc"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 20,
+        "fanIn": 0,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-809042b79a18",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-agents"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 0,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-53384c985902",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-authorization"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 0,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-2e871bf1ec0e",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-jit"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 0,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-5814c856c683",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-hitl"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 0,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-02f7f5d9ecc4",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "scripts"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 0,
+        "files": 19
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-c9b78363631a",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-protocols"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 0,
+        "files": 15
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-1b6739492e3d",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-sessions"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-638d9341fb86",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-protocols"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 0,
+        "files": 15
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-bce341b8176d",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-protocols"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 0,
+        "files": 15
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-2333b1f7e491",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-ans"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 0,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-e83da405a854",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-jit"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 0,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-82bb00e264c6",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-audit"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-8ed554a01220",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-humans"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 0,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-48ca3fa37ef7",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-agents"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 0,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-a44509de019f",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-agents"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 0,
+        "files": 10
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-38cc081739b5",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-kyc"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 0,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-1d9366388a88",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-core"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-414fb303ff52",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-workflows"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-4507b4d2efe7",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-sessions"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-743199ae72da",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-workflows"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-43765a496c3f",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 0,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-93466034b7e1",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 0,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-7e49db523586",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 10,
+        "fanIn": 0,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-778e29948327",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-sessions"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 9,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-30d49c3a0f7d",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 7,
+        "fanIn": 0,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-1a4a0387b973",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "backend-app-kyc"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 5,
+        "fanIn": 0,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open"
+    }
+  ],
+  "coverage": {
+    "language": "py",
+    "adapter": "pyright-parser@1.1.414/python-3.14",
+    "files": {
+      "analyzed": 198,
+      "excludedByRole": 72,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "excludePatterns": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/target/**/*.java",
+        "**/coverage/**",
+        "**/*.d.ts",
+        "**/venv/**",
+        "**/venv-*/**",
+        "**/.venv/**",
+        "**/site-packages/**",
+        "**/__pycache__/**",
+        "**/.pytest_cache/**",
+        "**/.git/**",
+        "**/_archive/**"
+      ],
+      "parseErrors": []
+    },
+    "otherLanguages": [
+      {
+        "adapter": "ts",
+        "files": 26
+      }
+    ],
+    "unresolved": {
+      "external": 2839,
+      "outside": 0,
+      "unknown": 0,
+      "opaque": 0
+    },
+    "rules": {
+      "run": [
+        "coupling/import-cycle",
+        "coupling/cycle",
+        "coupling/hub",
+        "coupling/concentration",
+        "coupling/internal-leak",
+        "architecture/boundary",
+        "complexity/function"
+      ],
+      "suppressed": []
+    },
+    "unmappedModules": [],
+    "boundaries": {
+      "layers": [
+        {
+          "name": "http",
+          "files": 23
+        },
+        {
+          "name": "core",
+          "files": 26
+        },
+        {
+          "name": "domain",
+          "files": 109
+        }
+      ],
+      "rules": 2
+    },
+    "duplicates": null
+  }
+}

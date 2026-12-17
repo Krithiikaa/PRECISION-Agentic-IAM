@@ -255,6 +255,9 @@ class EventType:
     # "declared, not emitted" block by a comment that was never corrected
     # when the enforcement boundary landed; the name and value are unchanged.
     TOOL_EXECUTED = "TOOL_EXECUTED"
+    # The policy allowed the call and the tool then raised (e.g. no record for
+    # that customer). A fault, not a denial: the anomaly detector ignores it.
+    TOOL_FAILED = "TOOL_FAILED"
 
     # --- Trust, anomaly detection, Session Authority, kill switch. EMITTED.
     # (CSA paper sections 4.2 Layer 4, 5.3 and 5.4.)
@@ -278,6 +281,19 @@ class EventType:
     # Phase 12: durable workflow transitions (every state change is one row
     # in loan_workflow_transitions AND one of these events, same request id).
     LOAN_WORKFLOW_TRANSITION = "LOAN_WORKFLOW_TRANSITION"
+
+    # --- Phase 13a: customers, KYC and sanctions screening. EMITTED by
+    # app/kyc/service.py and app/api/routes/sanctions.py.
+    CUSTOMER_ONBOARDED = "CUSTOMER_ONBOARDED"
+    KYC_DOCUMENT_UPLOADED = "KYC_DOCUMENT_UPLOADED"
+    KYC_DOCUMENT_OPENED = "KYC_DOCUMENT_OPENED"
+    KYC_DOCUMENT_REVIEWED = "KYC_DOCUMENT_REVIEWED"
+    KYC_SCREENED = "KYC_SCREENED"
+    KYC_MATCH_DISPOSED = "KYC_MATCH_DISPOSED"
+    KYC_VERIFIED = "KYC_VERIFIED"
+    KYC_REJECTED = "KYC_REJECTED"
+    SANCTIONS_LIST_LOADED = "SANCTIONS_LIST_LOADED"
+    SANCTIONS_LIST_REFUSED = "SANCTIONS_LIST_REFUSED"
 
     # --- Phase 12: tamper-evident audit trail. EMITTED by app/audit/chain.py.
     AUDIT_INTEGRITY_VERIFIED = "AUDIT_INTEGRITY_VERIFIED"

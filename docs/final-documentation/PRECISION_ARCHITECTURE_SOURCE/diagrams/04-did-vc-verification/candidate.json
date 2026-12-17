@@ -1,0 +1,464 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "DID and verifiable-credential issuance, presentation and verification",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/04-did-vc-verification/04-did-vc-verification.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "participants": [
+    {
+      "id": "op",
+      "type": "external",
+      "label": "Operator",
+      "sublabel": "identity_admin client",
+      "icon": "person",
+      "explanation": "A machine administrator acting as did:poc:administrator:identity-authority (role identity_admin). scripts/provision_agents.py provisions agent identities; credential issuance and revocation are the same role's admin calls (used by the gate scripts and console). Every call carries a signed control-plane proof and is authorised by ControlPlaneGuard: agent_create, credential_issue, credential_revoke.",
+      "sources": [
+        {
+          "path": "scripts/provision_agents.py",
+          "line": 146,
+          "end_line": 200,
+          "label": "provision()"
+        },
+        {
+          "path": "backend/app/api/routes/agents.py",
+          "line": 65,
+          "end_line": 67,
+          "label": "agent_create guard"
+        },
+        {
+          "path": "backend/app/api/routes/credentials.py",
+          "line": 143,
+          "end_line": 144,
+          "label": "credential_issue guard"
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent + wallet",
+      "sublabel": "process :900X, own key",
+      "explanation": "The agent process holds its own Ed25519 key in an AES-256-GCM EncryptedFileKeyStore. At boot it confirms (never creates) its identity with a signed GET and refuses to start on NOT PROVISIONED or IDENTITY CONFLICT. Its CredentialWallet loads its VCs with a signed GET and, on POST /present, builds a Verifiable Presentation (proofPurpose authentication, verifier challenge and domain inside the signed payload) signed with the agent's own key. KNOWN GAP: /present (and /sign) have no caller authentication.",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 261,
+          "end_line": 310,
+          "label": "boot: key + confirm identity"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 592,
+          "end_line": 622,
+          "label": "POST /present"
+        },
+        {
+          "path": "backend/app/agents/wallet.py",
+          "line": 102,
+          "end_line": 190,
+          "label": "refresh() / present()"
+        }
+      ]
+    },
+    {
+      "id": "rp",
+      "type": "external",
+      "label": "Relying party",
+      "sublabel": "verifier on the network",
+      "explanation": "Any party that wants proof of what an agent holds. It obtains a challenge bound to its own domain, asks the agent for a presentation and submits it, with the expected challenge and domain, to the public verification endpoint."
+    },
+    {
+      "id": "reg",
+      "type": "backend",
+      "label": "Agent registry",
+      "sublabel": "DID, DID Document, status",
+      "explanation": "AgentRegistry.create_agent builds did:poc:agent:<slug> and key id <did>#key-1, stores only the public key (keystore_backend 'external'), publishes DID Document v1 (Ed25519VerificationKey2020 in verificationMethod, referenced by authentication and assertionMethod), sets status ACTIVE and audits AGENT_CREATED, DID_ASSIGNED, KEY_GENERATED, DID_DOCUMENT_PUBLISHED and AGENT_ACTIVATED. The agent's credential inventory is served from GET /agents/did/{did}/credentials (credential_read, self only).",
+      "sources": [
+        {
+          "path": "backend/app/agents/registry.py",
+          "line": 87,
+          "end_line": 228,
+          "label": "create_agent"
+        },
+        {
+          "path": "backend/app/identity/did_document.py",
+          "line": 22,
+          "end_line": 59,
+          "label": "DID Document"
+        },
+        {
+          "path": "backend/app/api/routes/agents.py",
+          "line": 109,
+          "end_line": 132,
+          "label": "identity + credential reads"
+        }
+      ]
+    },
+    {
+      "id": "iss",
+      "type": "backend",
+      "label": "Credential issuer",
+      "sublabel": "issue, revoke status",
+      "explanation": "CredentialIssuer.issue checks the issuer is a registered IAM-custodied authority (bank-demo or compliance-authority), the subject is a registered agent, the claims match the credential type and the TTL is in range. It builds the VC with a credentialStatus entry, adds proof options (PocEd25519Signature2026, proofPurpose assertionMethod, verificationMethod = issuer kid), signs the JCS-canonical bytes with the issuer key and stores the credential plus a credential_status row ACTIVE (audit CREDENTIAL_ISSUED, CREDENTIAL_STORED). Revocation (CredentialStatusService.revoke) sets the row to REVOKED, refuses a double revoke with 409 and audits CREDENTIAL_REVOKED.",
+      "sources": [
+        {
+          "path": "backend/app/credentials/issuer.py",
+          "line": 81,
+          "end_line": 201,
+          "label": "issue()"
+        },
+        {
+          "path": "backend/app/credentials/vc.py",
+          "line": 121,
+          "end_line": 196,
+          "label": "VC + proof options"
+        },
+        {
+          "path": "backend/app/credentials/status.py",
+          "line": 51,
+          "end_line": 78,
+          "label": "revoke()"
+        }
+      ]
+    },
+    {
+      "id": "ver",
+      "type": "security",
+      "label": "VP + VC verifier",
+      "sublabel": "IAM verification",
+      "explanation": "Public IAM endpoints GET /credentials/challenge and POST /credentials/verify-presentation. ChallengeService records a token_urlsafe(32) challenge with domain and a 300 s expiry and later spends it with an atomic UPDATE ... WHERE consumed_at IS NULL. PresentationVerifier checks structure, resolves the holder DID Document, verifies the Ed25519 holder proof, compares challenge and domain, spends the challenge (only after proof and domain, so a misaddressed relay cannot burn it), then sends every VC to CredentialVerifier with expected_subject = holder. CredentialVerifier runs structure, issuer, signature, subject, not_before, expiration, status, claims in that order; the first failure sets the reason. Every run writes credential_verification_events and audit events.",
+      "sources": [
+        {
+          "path": "backend/app/credentials/challenge.py",
+          "line": 70,
+          "end_line": 172,
+          "label": "issue / spend"
+        },
+        {
+          "path": "backend/app/credentials/presenter.py",
+          "line": 204,
+          "end_line": 438,
+          "label": "PresentationVerifier.verify"
+        },
+        {
+          "path": "backend/app/credentials/verifier.py",
+          "line": 129,
+          "end_line": 365,
+          "label": "CredentialVerifier.verify"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "IAM database",
+      "sources": [
+        {
+          "path": "backend/app/db/models/agent.py",
+          "line": 66,
+          "end_line": 160
+        },
+        {
+          "path": "backend/app/db/models/credential.py",
+          "line": 55,
+          "end_line": 160
+        },
+        {
+          "path": "backend/app/db/models/challenge.py",
+          "line": 49,
+          "end_line": 60
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 152,
+      "to": 428,
+      "label": "1  Provision identity (agent-held key)"
+    },
+    {
+      "from": 434,
+      "to": 638,
+      "label": "2  Issue credential, wallet loads it"
+    },
+    {
+      "from": 644,
+      "to": 828,
+      "label": "3  Challenge and holder presentation"
+    },
+    {
+      "from": 834,
+      "to": 1123,
+      "label": "4  Verify presentation and each VC"
+    },
+    {
+      "from": 1129,
+      "to": 1377,
+      "label": "5  Revoke, then verify again"
+    }
+  ],
+  "messages": [
+    {
+      "from": "op",
+      "to": "agent",
+      "y": 170,
+      "label": "generate Ed25519 key in agent keystore",
+      "note": "sealed with AES-256-GCM; never leaves"
+    },
+    {
+      "from": "op",
+      "to": "reg",
+      "y": 231,
+      "label": "POST /api/v1/agents {public key}",
+      "variant": "security",
+      "note": "signed by identity-authority; agent_create"
+    },
+    {
+      "from": "reg",
+      "to": "db",
+      "y": 281,
+      "label": "agent, external key, DID Doc v1, ACTIVE",
+      "note": "5 audit events"
+    },
+    {
+      "from": "reg",
+      "to": "op",
+      "y": 331,
+      "label": "201 did:poc:agent:<slug>",
+      "variant": "return"
+    },
+    {
+      "from": "agent",
+      "to": "reg",
+      "y": 361,
+      "label": "signed GET /agents/did/{did}",
+      "variant": "security",
+      "note": "boot: fatal if published key differs"
+    },
+    {
+      "from": "reg",
+      "to": "agent",
+      "y": 422,
+      "label": "identity record + active key",
+      "variant": "return"
+    },
+    {
+      "from": "op",
+      "to": "iss",
+      "y": 452,
+      "label": "POST /credentials/issue",
+      "variant": "security",
+      "note": "guard credential_issue"
+    },
+    {
+      "from": "iss",
+      "to": "db",
+      "y": 502,
+      "label": "store VC + credential_status ACTIVE",
+      "note": "proof assertionMethod; Ed25519 over JCS, issuer kid"
+    },
+    {
+      "from": "iss",
+      "to": "op",
+      "y": 552,
+      "label": "201 credential",
+      "variant": "return"
+    },
+    {
+      "from": "agent",
+      "to": "reg",
+      "y": 582,
+      "label": "signed GET own credentials",
+      "note": "credential_read, self only"
+    },
+    {
+      "from": "reg",
+      "to": "agent",
+      "y": 632,
+      "label": "VC documents",
+      "variant": "return"
+    },
+    {
+      "from": "rp",
+      "to": "ver",
+      "y": 662,
+      "label": "GET /credentials/challenge?domain="
+    },
+    {
+      "from": "ver",
+      "to": "db",
+      "y": 692,
+      "label": "record challenge, expires in 300 s"
+    },
+    {
+      "from": "ver",
+      "to": "rp",
+      "y": 722,
+      "label": "challenge",
+      "variant": "return"
+    },
+    {
+      "from": "rp",
+      "to": "agent",
+      "y": 752,
+      "label": "POST /present {challenge, domain}",
+      "note": "no caller authentication"
+    },
+    {
+      "from": "agent",
+      "to": "rp",
+      "y": 802,
+      "label": "VP signed with agent key",
+      "variant": "return",
+      "note": "proofPurpose authentication"
+    },
+    {
+      "from": "rp",
+      "to": "ver",
+      "y": 852,
+      "label": "POST /credentials/verify-presentation",
+      "variant": "emphasis",
+      "note": "VP verifier: structure, holder key in DID Doc, Ed25519 holder proof, challenge and domain equal"
+    },
+    {
+      "from": "ver",
+      "to": "db",
+      "y": 902,
+      "label": "read holder DID Document"
+    },
+    {
+      "from": "ver",
+      "to": "db",
+      "y": 932,
+      "label": "spend challenge (atomic UPDATE)",
+      "variant": "security",
+      "note": "reuse: CHALLENGE_ALREADY_USED"
+    },
+    {
+      "from": "ver",
+      "to": "db",
+      "y": 993,
+      "label": "per VC: issuer key, status row",
+      "note": "8 checks in order: structure, issuer, signature, subject = holder, not_before, expiration, status, claims"
+    },
+    {
+      "from": "ver",
+      "to": "db",
+      "y": 1087,
+      "label": "credential_verification_events + audit"
+    },
+    {
+      "from": "ver",
+      "to": "rp",
+      "y": 1117,
+      "label": "PRESENTATION_VALID",
+      "variant": "return"
+    },
+    {
+      "from": "op",
+      "to": "iss",
+      "y": 1147,
+      "label": "POST /credentials/{id}/revoke",
+      "variant": "security",
+      "note": "guard credential_revoke"
+    },
+    {
+      "from": "iss",
+      "to": "db",
+      "y": 1197,
+      "label": "credential_status = REVOKED",
+      "note": "audit CREDENTIAL_REVOKED"
+    },
+    {
+      "from": "rp",
+      "to": "ver",
+      "y": 1247,
+      "label": "verify-presentation (new challenge + VP)",
+      "variant": "emphasis",
+      "note": "fresh challenge and VP"
+    },
+    {
+      "from": "ver",
+      "to": "db",
+      "y": 1297,
+      "label": "status check reads REVOKED",
+      "note": "check 7 fails: CREDENTIAL_REVOKED"
+    },
+    {
+      "from": "ver",
+      "to": "rp",
+      "y": 1347,
+      "label": "CREDENTIAL_INVALID",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "reg",
+      "from": 225,
+      "to": 337,
+      "type": "backend"
+    },
+    {
+      "participant": "iss",
+      "from": 446,
+      "to": 558,
+      "type": "backend"
+    },
+    {
+      "participant": "ver",
+      "from": 656,
+      "to": 728,
+      "type": "security"
+    },
+    {
+      "participant": "ver",
+      "from": 846,
+      "to": 1123,
+      "type": "security"
+    },
+    {
+      "participant": "iss",
+      "from": 1141,
+      "to": 1203,
+      "type": "backend"
+    },
+    {
+      "participant": "ver",
+      "from": 1241,
+      "to": 1353,
+      "type": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "What binds what",
+      "items": [
+        "Issuer signs the VC (assertionMethod)",
+        "Holder signs the VP with its own key (authentication)",
+        "Verifier-issued challenge is spent once, atomically",
+        "Each VC must name the proven holder as subject"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Limits",
+      "items": [
+        "Revocation lives in the IAM database; no public status list",
+        "did:poc resolves only from this database",
+        "Holder agent status is not checked by the VP verifier"
+      ]
+    }
+  ]
+}

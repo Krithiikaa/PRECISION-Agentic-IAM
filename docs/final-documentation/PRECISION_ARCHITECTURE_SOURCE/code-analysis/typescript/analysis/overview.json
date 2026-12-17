@@ -1,0 +1,662 @@
+{
+  "verdict": "attention",
+  "counts": {
+    "findings": 19,
+    "error": 0,
+    "warning": 9,
+    "info": 10,
+    "accepted": 0,
+    "acceptedErrors": 0,
+    "offDiagram": null
+  },
+  "review": null,
+  "groups": [
+    {
+      "code": "complexity/function",
+      "severity": "warning",
+      "count": 13,
+      "ids": [
+        "COMP-a8e75bbc1447",
+        "COMP-ba540e543ce4",
+        "COMP-5f1a1432b29c",
+        "COMP-ee6819b75f79",
+        "COMP-053782631777",
+        "COMP-685579a92e42",
+        "COMP-c39e8a68c84c",
+        "COMP-2577b20eff70",
+        "COMP-ef312af8098b",
+        "COMP-8fad109f37a1",
+        "COMP-8ad681a5b6fb",
+        "COMP-d87ba2410a26",
+        "COMP-f3c7593256b4"
+      ]
+    },
+    {
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "count": 4,
+      "ids": [
+        "COUP-5518ef8f76ba",
+        "COUP-429c4a25646b",
+        "COUP-67ae94bc0900",
+        "COUP-b903794e4b4a"
+      ]
+    },
+    {
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "count": 2,
+      "ids": [
+        "COUP-8656bac516d5",
+        "COUP-7a42e57be282"
+      ]
+    }
+  ],
+  "priorities": [
+    "COMP-a8e75bbc1447",
+    "COUP-5518ef8f76ba",
+    "COMP-ba540e543ce4"
+  ],
+  "investigation": {
+    "leads": [
+      {
+        "id": "COMP-a8e75bbc1447",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "describe in frontend/src/lib/executionStream.ts has cyclomatic complexity 50 (26 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "frontend/src/lib/executionStream.ts:125",
+        "symbol": "describe",
+        "impact": {
+          "modules": 1,
+          "size": 50,
+          "fanIn": 4,
+          "files": 4
+        }
+      },
+      {
+        "id": "COUP-5518ef8f76ba",
+        "code": "coupling/concentration",
+        "severity": "warning",
+        "message": "frontend/src/lib: 4 of the other 8 modules depend on it directly or through other modules (50%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+        "where": "module frontend-src-lib",
+        "symbol": null,
+        "impact": {
+          "modules": 1,
+          "size": 0,
+          "fanIn": 4,
+          "files": 4
+        }
+      },
+      {
+        "id": "COMP-ba540e543ce4",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "TimelineCard in frontend/src/components/CommandCenter.tsx has cyclomatic complexity 37 (68 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "frontend/src/components/CommandCenter.tsx:283",
+        "symbol": "TimelineCard",
+        "impact": {
+          "modules": 1,
+          "size": 37,
+          "fanIn": 1,
+          "files": 2
+        }
+      }
+    ],
+    "architecture": {
+      "modules": 9,
+      "edges": 14,
+      "hotspots": [
+        {
+          "id": "frontend-src-pages",
+          "path": "frontend/src/pages",
+          "files": 13,
+          "loc": 1709,
+          "fanIn": 1,
+          "fanOut": 4,
+          "instability": 0.8,
+          "entry": [
+            "frontend/src/pages/A2a.tsx",
+            "frontend/src/pages/Agents.tsx",
+            "frontend/src/pages/Ans.tsx"
+          ],
+          "readingWeight": 3418
+        },
+        {
+          "id": "frontend-src-components",
+          "path": "frontend/src/components",
+          "files": 2,
+          "loc": 941,
+          "fanIn": 1,
+          "fanOut": 2,
+          "instability": 0.667,
+          "entry": [
+            "frontend/src/components/ds.tsx",
+            "frontend/src/components/CommandCenter.tsx"
+          ],
+          "readingWeight": 1882
+        },
+        {
+          "id": "frontend-src-lib",
+          "path": "frontend/src/lib",
+          "files": 4,
+          "loc": 288,
+          "fanIn": 4,
+          "fanOut": 1,
+          "instability": 0.2,
+          "entry": [
+            "frontend/src/lib/useResource.ts",
+            "frontend/src/lib/format.ts",
+            "frontend/src/lib/motion.ts"
+          ],
+          "readingWeight": 956.715
+        },
+        {
+          "id": "frontend-src-api",
+          "path": "frontend/src/api",
+          "files": 1,
+          "loc": 247,
+          "fanIn": 4,
+          "fanOut": 1,
+          "instability": 0.2,
+          "entry": [
+            "frontend/src/api/client.ts"
+          ],
+          "readingWeight": 820.516
+        },
+        {
+          "id": "frontend-src-shell",
+          "path": "frontend/src/shell",
+          "files": 1,
+          "loc": 219,
+          "fanIn": 2,
+          "fanOut": 3,
+          "instability": 0.6,
+          "entry": [
+            "frontend/src/shell/Shell.tsx"
+          ],
+          "readingWeight": 566.107
+        }
+      ],
+      "hotspotRanking": "Connected modules ordered by loc * (1 + log2(1 + fanIn)), then fanIn, fanOut and id. A bounded reading order, not inferred business importance, defect severity or refactoring advice.",
+      "strongestEdges": [
+        {
+          "from": "frontend-src-pages",
+          "to": "frontend-src-lib",
+          "weight": 26,
+          "sample": "frontend/src/pages/A2a.tsx:4"
+        },
+        {
+          "from": "frontend-src-pages",
+          "to": "frontend-src-components",
+          "weight": 14,
+          "sample": "frontend/src/pages/A2a.tsx:3"
+        },
+        {
+          "from": "frontend-src",
+          "to": "frontend-src-pages",
+          "weight": 13,
+          "sample": "frontend/src/App.tsx:3"
+        },
+        {
+          "from": "frontend-src-pages",
+          "to": "frontend-src-api",
+          "weight": 13,
+          "sample": "frontend/src/pages/A2a.tsx:2"
+        },
+        {
+          "from": "frontend-src-pages",
+          "to": "frontend-src-shell",
+          "weight": 13,
+          "sample": "frontend/src/pages/A2a.tsx:6"
+        }
+      ],
+      "structuralSignals": [
+        {
+          "id": "COUP-429c4a25646b",
+          "code": "coupling/concentration",
+          "severity": "warning",
+          "message": "frontend/src/api: 5 of the other 8 modules depend on it directly or through other modules (63%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+          "where": "module frontend-src-api",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 4,
+            "files": 1
+          }
+        },
+        {
+          "id": "COUP-8656bac516d5",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "frontend/src/lib has no entry file: 4 modules import 4 of its 4 files directly (33 imports).",
+          "where": "frontend/src/App.tsx:2",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 4,
+            "files": 4
+          }
+        },
+        {
+          "id": "COUP-67ae94bc0900",
+          "code": "coupling/concentration",
+          "severity": "warning",
+          "message": "frontend/src/pages: it holds 43% of the analyzed source lines (1709 of 3961, in 13 files). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+          "where": "module frontend-src-pages",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 1,
+            "files": 13
+          }
+        },
+        {
+          "id": "COUP-7a42e57be282",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "frontend/src/pages has no entry file: 1 module imports 13 of its 13 files directly (13 imports).",
+          "where": "frontend/src/App.tsx:3",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 1,
+            "files": 13
+          }
+        },
+        {
+          "id": "COUP-b903794e4b4a",
+          "code": "coupling/concentration",
+          "severity": "info",
+          "message": "frontend/src/types: 6 of the other 8 modules depend on it directly or through other modules (75%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+          "where": "module frontend-src-types",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 1,
+            "files": 1
+          }
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "COMP-a8e75bbc1447",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 50,
+        "fanIn": 4,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-ba540e543ce4",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 37,
+        "fanIn": 1,
+        "files": 2
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-5f1a1432b29c",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 28,
+        "fanIn": 1,
+        "files": 2
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-ee6819b75f79",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 27,
+        "fanIn": 1,
+        "files": 13
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-053782631777",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 26,
+        "fanIn": 1,
+        "files": 13
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-685579a92e42",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 25,
+        "fanIn": 4,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-5518ef8f76ba",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 4,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-429c4a25646b",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-api"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 4,
+        "files": 1
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-67ae94bc0900",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 1,
+        "files": 13
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-c39e8a68c84c",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 23,
+        "fanIn": 1,
+        "files": 13
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-2577b20eff70",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 22,
+        "fanIn": 1,
+        "files": 13
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-ef312af8098b",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 21,
+        "fanIn": 1,
+        "files": 13
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-8fad109f37a1",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-components"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 1,
+        "files": 2
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-8ad681a5b6fb",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 1,
+        "files": 13
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-d87ba2410a26",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 1,
+        "files": 13
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-f3c7593256b4",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 17,
+        "fanIn": 4,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-8656bac516d5",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-lib"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 4,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-7a42e57be282",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-pages"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 1,
+        "files": 13
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-b903794e4b4a",
+      "code": "coupling/concentration",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "frontend-src-types"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 1,
+        "files": 1
+      },
+      "relatedIds": [],
+      "status": "open"
+    }
+  ],
+  "coverage": {
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "files": {
+      "analyzed": 26,
+      "excludedByRole": 0,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "excludePatterns": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/target/**/*.java",
+        "**/coverage/**",
+        "**/*.d.ts",
+        "**/venv/**",
+        "**/venv-*/**",
+        "**/.venv/**",
+        "**/site-packages/**",
+        "**/__pycache__/**",
+        "**/.pytest_cache/**",
+        "**/.git/**",
+        "**/_archive/**"
+      ],
+      "parseErrors": []
+    },
+    "otherLanguages": [
+      {
+        "adapter": "py",
+        "files": 270
+      }
+    ],
+    "unresolved": {
+      "external": 24,
+      "outside": 0,
+      "unknown": 1,
+      "opaque": 0
+    },
+    "rules": {
+      "run": [
+        "coupling/import-cycle",
+        "coupling/cycle",
+        "coupling/hub",
+        "coupling/concentration",
+        "coupling/internal-leak",
+        "complexity/function"
+      ],
+      "suppressed": []
+    },
+    "unmappedModules": [],
+    "boundaries": null,
+    "duplicates": null
+  }
+}

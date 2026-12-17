@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "82653eb6cb0383e58c6fce6bffa697e5ae0ed2336e1c8ca7e21a0aa83392830d",
+    "findingsSha256": "2ab4fe959553ea935cc2e2155a81b2c031aa7c750a682238005964c99a7d0f21"
+  },
+  "run": {
+    "locale": "en",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node /home/krithiii/.claude/skills/archify/bin/archify.mjs start /home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT --out /tmp/claude-1000/s/454887501988/scratchpad/code-analysis-ts --locale en --language ts --baseline /tmp/claude-1000/s/454887501988/scratchpad/code-analysis-ts/baseline.json --quality standard",
+      "shell": "POSIX sh"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**"
+    ],
+    "otherLanguages": [
+      {
+        "adapter": "py",
+        "files": 270
+      }
+    ],
+    "boundaries": null
+  }
+}

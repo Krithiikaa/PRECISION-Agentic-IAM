@@ -1,0 +1,984 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "PRECISION overall architecture",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/01-overall-architecture/01-overall-architecture.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "humans",
+      "type": "external",
+      "label": "Bank staff (humans)",
+      "sublabel": "officers, IAM admin, auditor",
+      "icon": "person",
+      "explanation": "Human principals authenticate with Keycloak, never with keys. Realm roles at HEAD: IAM_ADMIN, LOAN_OFFICER, AUDITOR, PAYMENT_OFFICER. KYC_OFFICER and the kyc.officer users exist only in the uncommitted Phase 13a edit of the realm file, so the KYC officer is shown here as Phase 13a / uncommitted. A role does not authorize anything by itself: every human read or mutation is decided by Rego through the control-plane guard.",
+      "sources": [
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 11,
+          "end_line": 30,
+          "label": "realm roles at HEAD"
+        }
+      ],
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "console",
+      "type": "frontend",
+      "label": "Operations Console",
+      "sublabel": "React SPA, Vite :5173",
+      "tag": "PRECISION",
+      "explanation": "React 19 single-page console with 13 hash-routed pages. It decides nothing: it attaches the human's OIDC bearer token and renders what the server allowed or refused (no client-side permission model). Vite proxies /api and /health to the IAM API; the ANS on :8100 is called directly from the browser without a token.",
+      "sources": [
+        {
+          "path": "frontend/src/App.tsx",
+          "line": 16,
+          "end_line": 44,
+          "label": "13 pages, no client policy"
+        },
+        {
+          "path": "frontend/vite.config.ts",
+          "line": 11,
+          "end_line": 22,
+          "label": "proxy /api to :8000"
+        },
+        {
+          "path": "frontend/src/api/client.ts",
+          "line": 7,
+          "end_line": 30,
+          "label": "bearer on every call"
+        }
+      ],
+      "pos": [
+        340,
+        40
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "keycloak",
+      "type": "external",
+      "label": "Keycloak 26",
+      "sublabel": "OIDC for humans, 127.0.0.1:8080",
+      "tag": "third-party",
+      "explanation": "Third-party identity provider (quay.io/keycloak/keycloak:26.0, realm agentic-iam). It answers only 'who is this human?'. The console uses Authorization Code + PKCE (S256); the IAM API validates RS256 tokens against Keycloak's JWKS (app/humans/oidc.py). Agents also obtain MCP access tokens from it with private_key_jwt. It authorizes nothing.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 126,
+          "end_line": 159,
+          "label": "keycloak service"
+        },
+        {
+          "path": "backend/app/humans/oidc.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "who is this human"
+        },
+        {
+          "path": "frontend/src/auth/oidc.ts",
+          "line": 116,
+          "end_line": 132,
+          "label": "PKCE S256 login"
+        }
+      ],
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "guard",
+      "type": "security",
+      "label": "Control-plane guard",
+      "sublabel": "rate limit, authN, ask PDP",
+      "tag": "every /api route",
+      "explanation": "Two layers in front of every IAM API route. RateLimitMiddleware (added last, so it runs first) counts per tier in Redis. ControlPlaneGuard(op) then authenticates either an Ed25519 X-CP-* proof (agents, machine administrators) or a Keycloak bearer token (humans), and asks the PDP for a control-plane decision in Rego. The guard file contains no allow rules; refusals are committed to the audit trail before the 401/403 is raised. /mcp uses its own OAuth bearer check instead.",
+      "sources": [
+        {
+          "path": "backend/app/controlplane/guard.py",
+          "line": 1,
+          "end_line": 29,
+          "label": "authenticate then PDP"
+        },
+        {
+          "path": "backend/app/main.py",
+          "line": 370,
+          "end_line": 375,
+          "label": "rate limit runs first"
+        },
+        {
+          "path": "backend/app/ratelimit/middleware.py",
+          "line": 49,
+          "end_line": 76,
+          "label": "tiers"
+        }
+      ],
+      "pos": [
+        340,
+        180
+      ],
+      "size": [
+        200,
+        204
+      ]
+    },
+    {
+      "id": "identity",
+      "type": "backend",
+      "label": "Identity & credentials",
+      "sublabel": "DIDs, keystore, VC issue/verify",
+      "explanation": "Agent registry (did:poc DIDs and DID Documents), the AES-GCM encrypted file keystore (private keys never leave it), credential issuers, the ordered 8-check VC verifier, holder presentations and single-use challenges. Production KMS/HSM key custody is not implemented. Administrative identity operations (agent_create, credential_issue, revoke) reach it through the control-plane guard; the PIP uses its verifier to re-verify credentials live on every decision.",
+      "sources": [
+        {
+          "path": "backend/app/identity/keys.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "keys never leave keystore"
+        },
+        {
+          "path": "backend/app/credentials/verifier.py",
+          "line": 115,
+          "end_line": 135,
+          "label": "CredentialVerifier"
+        },
+        {
+          "path": "backend/app/api/routes/agents.py",
+          "line": 65,
+          "end_line": 67,
+          "label": "agent_create route"
+        }
+      ],
+      "pos": [
+        940,
+        180
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "pdp",
+      "type": "security",
+      "label": "Authorization: PIP, PDP, PAP",
+      "sublabel": "PDP decides; fail-closed",
+      "tag": "decides",
+      "explanation": "The only component that turns a question into a verdict. The PIP gathers facts (verified credentials, trust, global session state, approvals, JIT mandates); the PDP strips self-asserted verdicts and queries OPA; any error is DENY. The PAP loads the policy manifest into OPA at startup and a reconciler restores it every 15 s. The same PDP serves data-plane (/authorize, AEM) and control-plane (guard) questions through separate Rego packages.",
+      "sources": [
+        {
+          "path": "backend/app/authorization/pdp.py",
+          "line": 1,
+          "end_line": 25,
+          "label": "PDP decides, fail-closed"
+        },
+        {
+          "path": "backend/app/authorization/pip.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "PIP decides nothing"
+        },
+        {
+          "path": "backend/app/authorization/pap.py",
+          "line": 140,
+          "end_line": 144,
+          "label": "PolicyAdministrationPoint"
+        }
+      ],
+      "pos": [
+        640,
+        180
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "opa",
+      "type": "external",
+      "label": "Open Policy Agent",
+      "sublabel": "Rego engine, 127.0.0.1:8181",
+      "tag": "third-party",
+      "explanation": "Third-party policy engine (openpolicyagent/opa:latest, unpinned). It holds the Rego modules pushed by the PAP over HTTP and evaluates every decision. Published on loopback only, because its admin API could otherwise be used to load an allow-everything rule.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 86,
+          "end_line": 124,
+          "label": "opa service, loopback"
+        },
+        {
+          "path": "backend/app/authorization/opa.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "HTTP client, no rules"
+        }
+      ],
+      "pos": [
+        640,
+        40
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "aem",
+      "type": "security",
+      "label": "AEM + protected tools",
+      "sublabel": "AEM enforces the PDP verdict",
+      "tag": "enforces",
+      "explanation": "Adapter Enforcement Middleware: the only path to a protected tool. enforce() asks the PDP, and only an ALLOW mints the single-use grant a tool needs. A REQUIRE-approval verdict opens a HITL approval; enforce_a2a() and issue_jit_grant() run the same PDP evaluation for A2A instructions and JIT mandates. Banking tools are SIMULATED adapters over the loan store.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "PDP decides, AEM enforces"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 247,
+          "end_line": 270,
+          "label": "AdapterEnforcementMiddleware"
+        },
+        {
+          "path": "backend/app/api/routes/authorization.py",
+          "line": 168,
+          "end_line": 170,
+          "label": "POST /enforce"
+        }
+      ],
+      "pos": [
+        640,
+        320
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "hitl",
+      "type": "backend",
+      "label": "HITL approvals",
+      "sublabel": "signed approval artifacts",
+      "explanation": "Records human decisions on escalated actions (two-person rule where policy requires it) and signs the approval artifact with the approval-authority key. Who may approve is decided in Rego, not here.",
+      "sources": [
+        {
+          "path": "backend/app/hitl/service.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "request, decide, consume"
+        },
+        {
+          "path": "backend/app/api/routes/hitl.py",
+          "line": 347,
+          "end_line": 349,
+          "label": "POST approvals/{id}/decide"
+        }
+      ],
+      "pos": [
+        940,
+        320
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "jit",
+      "type": "backend",
+      "label": "JIT mandates",
+      "sublabel": "time- and use-bounded grants",
+      "explanation": "Issues, verifies, spends and revokes signed just-in-time mandates. It does not decide issuance: POST /jit/request goes through AEM.issue_jit_grant(), which runs the full PDP evaluation first. Requested by an agent principal through the control-plane guard (op jit_request).",
+      "sources": [
+        {
+          "path": "backend/app/jit/service.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "does not decide"
+        },
+        {
+          "path": "backend/app/api/routes/jit.py",
+          "line": 101,
+          "end_line": 125,
+          "label": "POST /jit/request via AEM"
+        }
+      ],
+      "pos": [
+        940,
+        600
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "a2a",
+      "type": "backend",
+      "label": "A2A transactions",
+      "sublabel": "signed envelopes, exactly-once",
+      "explanation": "Verifies sender-signed agent-to-agent envelopes relayed by the receiving agent, records them exactly once and reconciles amounts. Permission comes from AEM.enforce_a2a() and the PDP. The receiving agent (payments-001) relays the envelope to POST /api/v1/a2a/transactions through the control-plane guard with its own proof (op a2a_submit).",
+      "sources": [
+        {
+          "path": "backend/app/protocols/a2a/service.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "does not decide"
+        },
+        {
+          "path": "backend/app/api/routes/a2a.py",
+          "line": 112,
+          "end_line": 140,
+          "label": "POST /a2a/transactions"
+        }
+      ],
+      "pos": [
+        640,
+        460
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "label": "MCP endpoint /mcp",
+      "sublabel": "JSON-RPC, OAuth 2.1 bearer",
+      "explanation": "Model Context Protocol endpoint (not under /api/v1). Agents present a Keycloak access token with audience agentic-iam-mcp; tools/call is dispatched through the same AEM.enforce() as the direct API, so discovery over MCP is never permission. Agents obtain the token from Keycloak with private_key_jwt (scripts/provision_mcp_clients.py registers each agent's public JWKS).",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/mcp.py",
+          "line": 213,
+          "end_line": 220,
+          "label": "POST /mcp"
+        },
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 122,
+          "end_line": 141,
+          "label": "MCPServer uses the AEM"
+        },
+        {
+          "path": "backend/app/protocols/mcp/auth.py",
+          "line": 154,
+          "end_line": 160,
+          "label": "MCPTokenValidator"
+        }
+      ],
+      "pos": [
+        340,
+        600
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "sa",
+      "type": "security",
+      "label": "Session Authority + SSS",
+      "sublabel": "kill switch, session ledger",
+      "explanation": "The Session Authority contains (kill switch) and reinstates agents. The Session State Synchronizer writes the authoritative ledger (agent_session_states, read by the PIP on every decision) and pushes (did, state, version) on Redis channel agentic-iam:sss so agents fail fast locally. If Redis is down the lockout is still enforced through the ledger.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "kill switch and reversal"
+        },
+        {
+          "path": "backend/app/sessions/sss.py",
+          "line": 1,
+          "end_line": 22,
+          "label": "ledger + Redis push"
+        }
+      ],
+      "pos": [
+        640,
+        600
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "trust",
+      "type": "security",
+      "label": "Trust & anomaly detector",
+      "sublabel": "rules over the audit trail",
+      "explanation": "Background loop in the IAM API (every 2 s): rule-based detector over audit_events that records weighted trust signals; trust bands TRUSTED/REDUCED/UNTRUSTED. A collapse to UNTRUSTED triggers automated containment through the Session Authority when auto_containment_enabled. No ML.",
+      "sources": [
+        {
+          "path": "backend/app/trust/detector.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "rule-based detection"
+        },
+        {
+          "path": "backend/app/main.py",
+          "line": 97,
+          "end_line": 143,
+          "label": "detector loop + SSS push"
+        }
+      ],
+      "pos": [
+        940,
+        740
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "audit",
+      "type": "backend",
+      "label": "Audit chain",
+      "sublabel": "hash chain + signed checkpoints",
+      "explanation": "Every subsystem records audit events (HMAC per row). A background sealer links them into a hash chain, signs Ed25519 checkpoints and verifies the chain on a cadence; the three tables are append-only by database trigger. Agents forward their own events here with signed requests.",
+      "sources": [
+        {
+          "path": "backend/app/audit/chain.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "sealer, verifier"
+        },
+        {
+          "path": "backend/app/main.py",
+          "line": 146,
+          "end_line": 191,
+          "label": "integrity loop"
+        },
+        {
+          "path": "backend/app/audit/integrity.py",
+          "line": 94,
+          "end_line": 101,
+          "label": "append-only trigger"
+        }
+      ],
+      "pos": [
+        340,
+        740
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "loanstore",
+      "type": "backend",
+      "label": "Loan workflow store",
+      "sublabel": "durable queue + SIMULATED banking",
+      "explanation": "PostgreSQL-backed loan applications, workflow queue, lease and transitions (Phase 12). Officers submit through POST /api/v1/loan-workflows (Idempotency-Key); the coordinator claims work only through protected tools behind the AEM. Banking adapters are simulated, not integrations.",
+      "sources": [
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "durable loan state"
+        },
+        {
+          "path": "backend/app/api/routes/loan_workflows.py",
+          "line": 60,
+          "end_line": 90,
+          "label": "submit route"
+        },
+        {
+          "path": "backend/app/banking/adapters.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "SIMULATED adapters"
+        }
+      ],
+      "pos": [
+        340,
+        460
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "kyc",
+      "type": "backend",
+      "label": "KYC / sanctions",
+      "sublabel": "Phase 13a, uncommitted",
+      "explanation": "Phase 13a / uncommitted: customer onboarding, KYC document review (maker-checker) and UN/OFAC sanctions screening (app/kyc/, routes customers.py and sanctions.py, policy kyc.rego). These files are untracked at the pinned revision, so no source link is given.",
+      "pos": [
+        640,
+        740
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "ans",
+      "type": "backend",
+      "label": "Agent Naming Service",
+      "sublabel": ":8100, own process, shared DB",
+      "tag": "PRECISION",
+      "explanation": "Own FastAPI process sharing the database and identity libraries. Registration requires an Ed25519 proof of DID control; heartbeat and deregistration sit behind the control-plane guard; discovery and registry reads are deliberately open (a discovery result is a routing hint, not permission). Background sweeper and endpoint prober. It reads and writes the same PostgreSQL database as the IAM API (ans_* tables, identity status).",
+      "sources": [
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 1,
+          "end_line": 23,
+          "label": "ANS process"
+        },
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 119,
+          "end_line": 133,
+          "label": "signed register, guarded heartbeat"
+        }
+      ],
+      "pos": [
+        40,
+        320
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "coordinator",
+      "type": "backend",
+      "label": "Coordinator agent :9001",
+      "sublabel": "LoanWorkflowRunner",
+      "tag": "agent process",
+      "explanation": "coordinator-001, one app.agents.service process with its own key. Its LoanWorkflowRunner claims workflows through the AEM, discovers each specialist in the ANS by explicit capability (no LLM call on this path), cross-checks the endpoint against the DID Document, and sends Ed25519-signed /work instructions. Only /coordinate asks the LLM to pick a capability.",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 405,
+          "end_line": 429,
+          "label": "coordinator + runner"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 1,
+          "end_line": 29,
+          "label": "workflow steps 3-17"
+        },
+        {
+          "path": "backend/app/agents/definitions.py",
+          "line": 36,
+          "end_line": 53,
+          "label": "coordinator-001"
+        }
+      ],
+      "pos": [
+        40,
+        460
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "specialists",
+      "type": "backend",
+      "label": "Specialist agents",
+      "sublabel": ":9002-9009, 8 processes",
+      "tag": "agent processes",
+      "explanation": "kyc-001 :9002, risk-001 :9003, fraud-001 :9004, decision-001 :9005, risk-002 :9006, risk-003 :9007, payments-001 :9008 (A2A receiver), docs-001 :9009. Each verifies a signed /work instruction, then calls the AEM signed with its OWN key, so the PDP decides on its own credentials. Unauthenticated agent routes (/sign, /present, /task, /a2a/send, /coordinate) are a known finding, see diagram 02.",
+      "sources": [
+        {
+          "path": "backend/app/agents/definitions.py",
+          "line": 54,
+          "end_line": 201,
+          "label": "agent catalogue"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 668,
+          "end_line": 708,
+          "label": "/work handler"
+        }
+      ],
+      "pos": [
+        40,
+        600
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL 16",
+      "sublabel": "host :5433, all persistence",
+      "tag": "third-party",
+      "explanation": "Third-party database (postgres:16-alpine) shared by the IAM API and the ANS: identity, credentials, ANS, policy decisions, approvals, JIT, A2A, MCP, sessions/trust, audit chain, loan workflow tables. Private keys are never stored here.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 57,
+          "end_line": 71,
+          "label": "postgres 5433->5432"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 53,
+          "end_line": 58,
+          "label": "database_url, redis_url"
+        }
+      ],
+      "pos": [
+        340,
+        880
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis 7",
+      "sublabel": "host :6380, counters + SSS push",
+      "tag": "third-party",
+      "explanation": "Third-party store (redis:7-alpine, AOF). Holds rate-limit counters and carries the SSS pub/sub channel agentic-iam:sss. It is not the source of truth for lockouts: that is the PostgreSQL ledger.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 73,
+          "end_line": 84,
+          "label": "redis 6380->6379"
+        },
+        {
+          "path": "backend/app/sessions/subscriber.py",
+          "line": 53,
+          "end_line": 72,
+          "label": "agent subscription"
+        }
+      ],
+      "pos": [
+        940,
+        880
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "ollama",
+      "type": "external",
+      "label": "Ollama (LLM)",
+      "sublabel": "host :11434, llama3",
+      "tag": "third-party",
+      "explanation": "Third-party local LLM runtime on the host (not in compose). Called only by an agent's /task (free-form reasoning, output signed by the agent) and by the coordinator's capability choice on /coordinate when no capability is supplied. The IAM API only checks its health. No LLM output reaches the PIP, PDP or OPA: it has no path to authorization.",
+      "sources": [
+        {
+          "path": "backend/app/llm/ollama.py",
+          "line": 25,
+          "end_line": 40,
+          "label": "OllamaProvider"
+        },
+        {
+          "path": "backend/app/agents/runtime.py",
+          "line": 179,
+          "end_line": 199,
+          "label": "/task LLM call"
+        },
+        {
+          "path": "backend/app/agents/coordinator.py",
+          "line": 254,
+          "end_line": 283,
+          "label": "LLM only without capability"
+        }
+      ],
+      "pos": [
+        40,
+        740
+      ],
+      "size": [
+        200,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "IAM API :8000 (uvicorn app.main)",
+      "wraps": [
+        "guard",
+        "identity",
+        "pdp",
+        "aem",
+        "hitl",
+        "jit",
+        "a2a",
+        "mcp",
+        "sa",
+        "trust",
+        "audit",
+        "loanstore",
+        "kyc"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Agent processes (app.agents.service)",
+      "wraps": [
+        "coordinator",
+        "specialists"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-human-console",
+      "from": "humans",
+      "to": "console",
+      "label": "browser",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-console-kc",
+      "from": "console",
+      "to": "keycloak",
+      "label": "OIDC code + PKCE",
+      "variant": "security"
+    },
+    {
+      "id": "c-console-guard",
+      "from": "console",
+      "to": "guard",
+      "label": "/api + bearer",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-console-ans",
+      "from": "console",
+      "to": "ans",
+      "label": "open reads",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-guard-pdp",
+      "from": "guard",
+      "to": "pdp",
+      "label": "may they?",
+      "variant": "security"
+    },
+    {
+      "id": "c-pdp-opa",
+      "from": "pdp",
+      "to": "opa",
+      "label": "Rego query",
+      "variant": "security"
+    },
+    {
+      "id": "c-pdp-identity",
+      "from": "pdp",
+      "to": "identity",
+      "label": "verify VCs"
+    },
+    {
+      "id": "c-guard-loan",
+      "from": "guard",
+      "to": "loanstore",
+      "label": "submit loan"
+    },
+    {
+      "id": "c-guard-hitl",
+      "from": "guard",
+      "to": "hitl",
+      "label": "decide approval"
+    },
+    {
+      "id": "c-guard-sa",
+      "from": "guard",
+      "to": "sa",
+      "label": "contain"
+    },
+    {
+      "id": "c-guard-aem",
+      "from": "guard",
+      "to": "aem",
+      "label": "/enforce"
+    },
+    {
+      "id": "c-aem-pdp",
+      "from": "aem",
+      "to": "pdp",
+      "label": "decide",
+      "variant": "security"
+    },
+    {
+      "id": "c-aem-hitl",
+      "from": "aem",
+      "to": "hitl",
+      "label": "escalate"
+    },
+    {
+      "id": "c-aem-loan",
+      "from": "aem",
+      "to": "loanstore",
+      "label": "tool call"
+    },
+    {
+      "id": "c-mcp-aem",
+      "from": "mcp",
+      "to": "aem",
+      "label": "tools/call"
+    },
+    {
+      "id": "c-a2a-aem",
+      "from": "a2a",
+      "to": "aem",
+      "label": "enforce_a2a"
+    },
+    {
+      "id": "c-jit-aem",
+      "from": "jit",
+      "to": "aem",
+      "label": "issue via PDP"
+    },
+    {
+      "id": "c-trust-sa",
+      "from": "trust",
+      "to": "sa",
+      "label": "auto-contain"
+    },
+    {
+      "id": "c-sa-redis",
+      "from": "sa",
+      "to": "redis",
+      "label": "SSS publish"
+    },
+    {
+      "id": "c-redis-agents",
+      "from": "redis",
+      "to": "specialists",
+      "label": "lockout push",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-audit-pg",
+      "from": "audit",
+      "to": "pg",
+      "label": "append-only"
+    },
+    {
+      "id": "c-coord-guard",
+      "from": "coordinator",
+      "to": "guard",
+      "label": "signed X-CP calls",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-coord-ans",
+      "from": "coordinator",
+      "to": "ans",
+      "label": "discover"
+    },
+    {
+      "id": "c-coord-spec",
+      "from": "coordinator",
+      "to": "specialists",
+      "label": "signed /work",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-spec-guard",
+      "from": "specialists",
+      "to": "guard",
+      "label": "/enforce as self",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-spec-ans",
+      "from": "specialists",
+      "to": "ans",
+      "label": "register + heartbeat"
+    },
+    {
+      "id": "c-spec-mcp",
+      "from": "specialists",
+      "to": "mcp",
+      "label": "OAuth bearer"
+    },
+    {
+      "id": "c-spec-llm",
+      "from": "specialists",
+      "to": "ollama",
+      "label": "/task only",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-coord-llm",
+      "from": "coordinator",
+      "to": "ollama",
+      "label": "/coordinate only",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Decision vs enforcement",
+      "items": [
+        "PDP (with OPA) decides; AEM and the guard enforce",
+        "Every error path is DENY (fail-closed)",
+        "The LLM has no path to the PIP, PDP or OPA"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Ownership",
+      "items": [
+        "PRECISION-owned: console, IAM API, ANS, agents",
+        "Third-party: Keycloak, OPA, PostgreSQL, Redis, Ollama",
+        "KYC / sanctions is Phase 13a, uncommitted"
+      ]
+    }
+  ]
+}

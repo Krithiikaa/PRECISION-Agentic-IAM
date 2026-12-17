@@ -1,0 +1,134 @@
+<section class="chapter" id="ch-arch">
+<h1 id="architecture-overview">Architecture Overview</h1>
+<p class="lead">PRECISION is a set of cooperating processes around one policy-enforced IAM API. Agents never hold standing authority: each protected action is re-decided from fresh facts, and only one component (the AEM) can execute protected tools.</p>
+
+<h2>Level 1: system context</h2>
+<p>Three kinds of principal use the system:</p>
+<ul>
+<li><b>humans</b>, through the Operations Console with Keycloak sign-in</li>
+<li><b>agents</b>, which are separate processes, each holding its own Ed25519 key</li>
+<li><b>machine administrators</b>, such as provisioning scripts and the sanctions-list service, which sign control-plane requests</li>
+</ul>
+<p>External dependencies are PostgreSQL, Redis, OPA, Keycloak and, optionally, Ollama. Phase 13a adds outbound HTTPS to the UN and OFAC list publishers. No core-banking system, credit bureau, KYC registry or payment rail is connected; those roles are played by simulated fixtures (Chapter 19).</p>
+
+<figure class="diagram" data-src="01-overall-architecture">Overall architecture. The human, agent and machine-administrator entry points; the IAM API with its control-plane guard, PIP/PDP/AEM, HITL, JIT, A2A, MCP, Session Authority and audit; the ANS; and the data and policy services.</figure>
+
+<h2>Level 2: containers</h2>
+<table class="fixed dense" data-caption="Runtime containers and processes">
+<colgroup><col style="width:18%"><col style="width:13%"><col style="width:34%"><col></colgroup>
+<tr><th>Process</th><th>Port / bind</th><th>Responsibility</th><th>Started by</th></tr>
+<tr><td>IAM API</td><td>8000 / 0.0.0.0</td><td>Identity, credentials, PIP/PDP/PAP/AEM, HITL, JIT, A2A, MCP gateway, Session Authority, trust engine, audit sealer, loan workflow store, console endpoints. Background tasks: PAP reconciler, audit integrity, anomaly detector, delegation expiry.</td><td><code>scripts/run_local.sh</code> (uvicorn) or compose <code>iam-api</code></td></tr>
+<tr><td>ANS</td><td>8100 / 0.0.0.0</td><td>Agent registration, heartbeats, sweeps, health probes, discovery</td><td>Same</td></tr>
+<tr><td>Agents (×9)</td><td>9001–9009 / 0.0.0.0</td><td>Specialist and coordinator runtimes (<code>app.agents.service</code>); loan runner inside the coordinator</td><td><code>run_local.sh</code>. Compose defines only 8 (no docs-001).</td></tr>
+<tr><td>Console</td><td>5173</td><td>React SPA; Vite proxy to the IAM API</td><td><code>npm run dev</code> (manual)</td></tr>
+<tr><td>PostgreSQL 16</td><td>5433</td><td>All durable state (51 tables)</td><td>docker compose</td></tr>
+<tr><td>Redis 7</td><td>6380</td><td>Rate limits; SSS push channel</td><td>docker compose</td></tr>
+<tr><td>OPA 1.20.1</td><td>127.0.0.1:8181</td><td>Policy evaluation; modules pushed by the PAP</td><td>docker compose</td></tr>
+<tr><td>Keycloak 26.0</td><td>127.0.0.1:8080</td><td>Human OIDC; MCP agent OAuth clients</td><td>docker compose (<code>start-dev</code>)</td></tr>
+<tr><td>Ollama</td><td>11434</td><td>Optional LLM</td><td>Host service</td></tr>
+</table>
+
+<figure class="diagram" data-src="18-deployment-runtime">Deployment and runtime. In the documented host-run mode, infrastructure runs in Docker and the application processes run from the host virtual environment. The compose stack is an alternative; the production overlay is described in Chapter 26.</figure>
+
+<h2>Level 3: the four functional layers</h2>
+<table class="fixed dense" data-caption="Functional layers mapped to code">
+<colgroup><col style="width:20%"><col style="width:42%"><col></colgroup>
+<tr><th>Layer</th><th>Components</th><th>Packages</th></tr>
+<tr><td>Identity</td><td>DIDs, keys, DID Documents, VCs and VPs, issuers, delegation, Agent ID profile</td><td><code>identity/</code>, <code>credentials/</code>, <code>agents/delegation.py</code></td></tr>
+<tr><td>Discovery and trust</td><td>ANS, trust engine, anomaly detector</td><td><code>ans/</code>, <code>trust/</code></td></tr>
+<tr><td>Authorization and enforcement</td><td>Control-plane guard, PIP/PDP/PAP, Rego, AEM, tools, rate limiting</td><td><code>controlplane/</code>, <code>authorization/</code>, <code>enforcement/</code>, <code>ratelimit/</code>, <code>policies/</code></td></tr>
+<tr><td>Governance and response</td><td>HITL, JIT, A2A, MCP, Session Authority/SSS, audit integrity</td><td><code>hitl/</code>, <code>humans/</code>, <code>jit/</code>, <code>protocols/</code>, <code>sessions/</code>, <code>audit/</code></td></tr>
+<tr><td>Business demonstration</td><td>Loan workflow, banking fixtures, KYC/sanctions (13a)</td><td><code>workflows/</code>, <code>banking/</code>, <code>kyc/</code></td></tr>
+</table>
+</section>
+
+<section class="chapter" id="ch-detail">
+<h1 id="detailed-architecture-and-code-diagnosis">Detailed Architecture and Code Diagnosis</h1>
+<p class="lead">This chapter looks inside the processes: the agent runtime, the backend package structure measured from source, and the complexity and coupling hotspots found by static analysis.</p>
+
+<h2>Agent runtime</h2>
+<p>Every agent runs the same program (<code>python -m app.agents.service</code>), parameterised by <code>AGENT_SLUG</code> and its definition in <code>agents/definitions.py</code>. At boot the agent does four things:</p>
+<ol>
+<li>loads its key from its own keystore subdirectory</li>
+<li>verifies that its published DID Document matches the key</li>
+<li>registers with the ANS using a signed proof</li>
+<li>starts a 15 s heartbeat and a Redis SSS subscriber</li>
+</ol>
+<p>Protected tools are never in an agent's local tool registry. They are reachable only through <code>POST /api/v1/enforce</code> on the IAM API, signed as the agent (<code>tools.py:210-215</code>; <code>test_aem_enforcement.py::test_protected_tools_are_not_in_any_agent_tool_registry</code>).</p>
+<figure class="diagram" data-src="02-agent-runtime">Agent runtime. Keystore, wallet, ANS client, SSS local view, peer-instruction verifier and the HTTP surface, showing which endpoints authenticate their caller (only <code>/work</code>) and how every protected action leaves through the AEM.</figure>
+
+<h2>Backend package structure (measured)</h2>
+<p>The Archify Python code analysis resolved no internal module edges, because every <code>from app.x import</code> statement was classified as external (2,839 unresolved imports). The review therefore built the import graph with a small AST script, <code>code-analysis/depgraph.py</code>. The tool gap is recorded in Chapter 24.</p>
+<table class="fixed dense" data-caption="Backend packages: size and coupling (backend/app, AST import graph)">
+<colgroup><col style="width:18%"><col style="width:10%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col></colgroup>
+<tr><th>Package</th><th>Files</th><th>Lines</th><th>Fan-out</th><th>Fan-in</th><th>Note</th></tr>
+<tr><td>protocols</td><td>15</td><td>4,551</td><td>8</td><td>5</td><td>A2A and MCP</td></tr>
+<tr><td>api</td><td>22</td><td>4,225</td><td>20</td><td>3</td><td>Routes; highest fan-out</td></tr>
+<tr><td>db</td><td>22</td><td>3,481</td><td>2</td><td>18</td><td>Models and repositories</td></tr>
+<tr><td>agents</td><td>10</td><td>3,011</td><td>13</td><td>6</td><td>Runtime, coordinator, delegation</td></tr>
+<tr><td>enforcement</td><td>4</td><td>2,540</td><td>10</td><td>6</td><td>AEM, tools, resources</td></tr>
+<tr><td>hitl</td><td>5</td><td>2,445</td><td>7</td><td>5</td><td>—</td></tr>
+<tr><td>authorization</td><td>6</td><td>2,309</td><td>13</td><td>5</td><td>PIP, PDP, PAP, OPA client</td></tr>
+<tr><td>jit</td><td>5</td><td>2,169</td><td>7</td><td>5</td><td>—</td></tr>
+<tr><td>credentials</td><td>10</td><td>1,935</td><td>5</td><td>11</td><td>—</td></tr>
+<tr><td>controlplane</td><td>7</td><td>1,910</td><td>9</td><td>6</td><td>Guard, authenticator, principals</td></tr>
+<tr><td>ans</td><td>5</td><td>1,632</td><td>8</td><td>1</td><td>Separate process</td></tr>
+<tr><td>kyc (13a)</td><td>6</td><td>1,240</td><td>4</td><td>1</td><td>Uncommitted</td></tr>
+<tr><td>core</td><td>4</td><td>957</td><td>1</td><td>23</td><td>Config; most depended-on</td></tr>
+<tr><td>sessions / trust</td><td>4 / 3</td><td>816 / 588</td><td>11 / 6</td><td>5 / 5</td><td>Containment; trust engine</td></tr>
+<tr><td>audit / monitoring</td><td>4 / 2</td><td>722 / 371</td><td>4 / 0</td><td>17 / 17</td><td>Cross-cutting</td></tr>
+<tr><td>identity</td><td>7</td><td>717</td><td>1</td><td>16</td><td>—</td></tr>
+<tr><td>banking / workflows</td><td>3 / 4</td><td>636 / 611</td><td>5 / 5</td><td>2 / 2</td><td>Fixtures; loan runner</td></tr>
+<tr><td>ratelimit / humans / llm</td><td>3 / 3 / 3</td><td>482 / 387 / 225</td><td>1 / 4 / 1</td><td>1 / 3 / 2</td><td>—</td></tr>
+</table>
+
+<figure class="diagram" data-src="24-backend-package-dependencies">Backend package dependency map: a static, module-level AST import graph at commit <code>29d34c0</code>, where imports inside functions also count. It marks the 13-package strongly connected component, the 13 mutual pairs and, in red, the four layer violations (controlplane→api, ans→api, core→identity (lazy), db→audit). Edges carry import counts. Only 35 of the 158 package edges are drawn. The text below cites the working tree, where the uncommitted <code>kyc</code> package adds edges, but the cycles and violations are the same.</figure>
+
+<h2>Coupling findings</h2>
+<ul>
+<li><b>Cycles.</b> There are three strongly connected components:
+  <ul>
+  <li>{core, identity}, through a lazy import in <code>config.py:765,771</code></li>
+  <li>{audit, db}</li>
+  <li>a 13-package component: agents, ans, api, authorization, banking, controlplane, enforcement, hitl, jit, protocols, sessions, trust and workflows</li>
+  </ul>
+  Thirteen package pairs import each other directly. Examples are <code>enforcement↔hitl</code>, <code>enforcement↔jit</code>, <code>enforcement↔protocols</code> and <code>authorization↔enforcement</code>; several are broken at import time by function-level (lazy) imports.</li>
+<li><b>Layer violations.</b>
+  <ul>
+  <li><code>controlplane → api</code> (<code>guard.py:38</code> imports request dependencies from <code>app.api.deps</code>)</li>
+  <li><code>ans → api</code> (<code>ans/service.py:48-49</code>)</li>
+  <li><code>core → identity</code> (<code>config.py:765,771</code>)</li>
+  <li><code>db → audit</code> (<code>repositories/audit.py:12</code> imports the MAC function)</li>
+  </ul></li>
+<li><b>Interpretation.</b> The security boundary does not depend on package layering, because every protected path converges on <code>AEM.enforce</code> and the PDP. The cycles do make the system harder to test in isolation and to split into separately deployable services. Nothing found here is a runtime defect.</li>
+</ul>
+
+<h2>Complexity hotspots</h2>
+<table class="fixed dense" data-caption="Highest cyclomatic complexity (Archify code analysis; working tree)">
+<colgroup><col style="width:38%"><col style="width:12%"><col></colgroup>
+<tr><th>Function</th><th>CC</th><th>Comment</th></tr>
+<tr><td><code>credentials/verifier.py</code> CredentialVerifier.verify</td><td>60</td><td>Eight ordered checks with typed failures; heavily tested</td></tr>
+<tr><td><code>protocols/a2a/envelope.py</code> verify_envelope</td><td>50</td><td>Fourteen checks; heavily tested</td></tr>
+<tr><td><code>enforcement/aem.py</code> enforce_a2a</td><td>44</td><td>Six-step A2A pipeline</td></tr>
+<tr><td><code>jit/grant.py</code> verify_grant</td><td>44</td><td>—</td></tr>
+<tr><td><code>hitl/artifact.py</code> verify_artifact</td><td>42</td><td>—</td></tr>
+<tr><td><code>ans/discovery.py</code> DiscoveryEngine._evaluate</td><td>34</td><td>Nine per-candidate checks</td></tr>
+<tr><td><code>kyc/sanctions.py</code> parse_un</td><td>34</td><td>13a, uncommitted</td></tr>
+<tr><td><code>enforcement/aem.py</code> AEM.enforce; <code>controlplane/authenticator.py</code> authenticate; <code>presenter.py</code> PresentationVerifier.verify</td><td>27 each</td><td>—</td></tr>
+<tr><td><code>api/routes/mcp.py</code> mcp_post</td><td>26</td><td>—</td></tr>
+<tr><td>Frontend <code>lib/executionStream.ts</code> describe; <code>CommandCenter.tsx</code> TimelineCard</td><td>50; 37</td><td>Uncommitted Command Center</td></tr>
+</table>
+<p class="small">The Python analysis reported 45 findings (0 errors, 12 warnings, 33 info), all complexity related. The TypeScript analysis reported 19 (9 warnings, 10 info), including concentration (api 63%, lib 50% and pages 43% of lines) and internal-leak warnings for <code>lib</code> and <code>pages</code>. Interactive reports and raw findings are in <code>PRECISION_ARCHITECTURE_SOURCE/code-analysis/</code>. Complexity is concentrated in verifiers that fail closed and have dense test coverage; it signals review cost, not a known defect.</p>
+
+<h2>Entry points and stores</h2>
+<table class="fixed dense" data-caption="Entry points and state stores">
+<colgroup><col style="width:30%"><col></colgroup>
+<tr><th>Entry point</th><th>Notes</th></tr>
+<tr><td><code>app.main:create_app</code> (IAM API)</td><td>17 routers; lifespan starts the PAP reconciler, audit integrity, anomaly detector and delegation expiry. It refuses the development master key in production.</td></tr>
+<tr><td><code>app.ans.service</code></td><td>Its own FastAPI app with sweeper and prober loops</td></tr>
+<tr><td><code>app.agents.service</code></td><td>One process per agent</td></tr>
+<tr><td><code>app.cli</code></td><td>Operator CLI that works <b>directly</b> on the database and keystore, bypassing the guard; for operators with host access</td></tr>
+<tr><td><code>scripts/*</code></td><td>Setup, run, gates, provisioning, seeding, sanctions refresh, offline audit verifier (Chapter 26)</td></tr>
+<tr><td>State stores</td><td>PostgreSQL (durable). Redis (rate limits, SSS push). Encrypted file keystores <code>.keystore</code> and <code>.keystore-agents</code>. OPA memory (re-pushed by the PAP). <b>Process memory</b>: credit, payroll and payment-instruction fixtures and enforcement grants.</td></tr>
+</table>
+</section>

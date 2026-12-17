@@ -1,0 +1,491 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "Threat-to-control map",
+    "subtitle": "Each threat, the control that answers it at revision 29d34c0, and where it lives. Bold RESIDUAL and PARTIAL nodes have no complete control.",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/19-threat-control-map/19-threat-control-map.html",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "direction": "down",
+    "nodeW": 120,
+    "nodeMaxW": 180,
+    "gapX": 16
+  },
+  "nodes": [
+    {
+      "id": "root",
+      "label": "Threat-to-control map",
+      "sublabel": "category, then threat; each card names the control and its module"
+    },
+    {
+      "id": "k_id",
+      "label": "Identity, credentials, discovery",
+      "parent": "root"
+    },
+    {
+      "id": "t_forge",
+      "label": "Forged agent identity",
+      "sublabel": "Ed25519 proof vs registry DID key (authenticator.py)",
+      "parent": "k_id",
+      "sources": [
+        {
+          "path": "backend/app/controlplane/authenticator.py",
+          "line": 358,
+          "end_line": 372,
+          "label": "signature vs DID Document"
+        },
+        {
+          "path": "backend/app/api/routes/agents.py",
+          "line": 65,
+          "end_line": 67,
+          "label": "create needs identity_admin"
+        }
+      ]
+    },
+    {
+      "id": "t_vp",
+      "label": "Replayed presentation",
+      "sublabel": "Domain-bound challenge, spent once (challenge.py)",
+      "parent": "k_id",
+      "sources": [
+        {
+          "path": "backend/app/credentials/challenge.py",
+          "line": 70,
+          "end_line": 172
+        },
+        {
+          "path": "backend/app/credentials/presenter.py",
+          "line": 204,
+          "end_line": 438
+        }
+      ]
+    },
+    {
+      "id": "t_subj",
+      "label": "VC for another subject",
+      "sublabel": "expected_subject check (verifier.py, pip.py)",
+      "parent": "k_id",
+      "sources": [
+        {
+          "path": "backend/app/credentials/verifier.py",
+          "line": 266,
+          "end_line": 274
+        },
+        {
+          "path": "backend/app/authorization/pip.py",
+          "line": 373,
+          "end_line": 410
+        }
+      ]
+    },
+    {
+      "id": "t_ans",
+      "label": "ANS impostor, endpoint swap",
+      "sublabel": "Signed registration; DID Doc endpoint check (registry.py, coordinator.py)",
+      "parent": "k_id",
+      "sources": [
+        {
+          "path": "backend/app/ans/registry.py",
+          "line": 159,
+          "end_line": 277,
+          "label": "signed registration"
+        },
+        {
+          "path": "backend/app/agents/coordinator.py",
+          "line": 233,
+          "end_line": 243,
+          "label": "endpoint cross-check"
+        }
+      ]
+    },
+    {
+      "id": "k_az",
+      "label": "Authorization (PDP decides)",
+      "parent": "root"
+    },
+    {
+      "id": "t_cd1",
+      "label": "Confused deputy: agent acts for another",
+      "sublabel": "Principal must be the subject (agent_self.rego)",
+      "parent": "k_az",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/authorization.py",
+          "line": 147,
+          "end_line": 194
+        },
+        {
+          "path": "policies/control_plane/agent_self.rego",
+          "line": 83,
+          "end_line": 97
+        }
+      ]
+    },
+    {
+      "id": "t_cd2",
+      "label": "Confused deputy: A2A receiver",
+      "sublabel": "Subject = signed sender; tool derived (aem.py)",
+      "parent": "k_az",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 775,
+          "end_line": 797,
+          "label": "sender is the subject"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 950,
+          "end_line": 970,
+          "label": "tool derived"
+        }
+      ]
+    },
+    {
+      "id": "t_self",
+      "label": "Self-asserted verdict",
+      "sublabel": "Claims stripped; Rego reads PIP only (contracts.py)",
+      "parent": "k_az",
+      "sources": [
+        {
+          "path": "backend/app/authorization/contracts.py",
+          "line": 379,
+          "end_line": 424
+        },
+        {
+          "path": "backend/app/authorization/pdp.py",
+          "line": 173,
+          "end_line": 179
+        }
+      ]
+    },
+    {
+      "id": "t_amt",
+      "label": "Amount manipulation",
+      "sublabel": "Amount read server-side, reconciled (pip.py, aem.py)",
+      "parent": "k_az",
+      "sources": [
+        {
+          "path": "backend/app/authorization/pip.py",
+          "line": 433,
+          "end_line": 456
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 733,
+          "end_line": 762
+        }
+      ]
+    },
+    {
+      "id": "t_pol",
+      "label": "Policy removal, evasion",
+      "sublabel": "Fail closed: no OPA or policy = DENY (pdp.py, opa.py)",
+      "parent": "k_az",
+      "sources": [
+        {
+          "path": "backend/app/authorization/pdp.py",
+          "line": 183,
+          "end_line": 226
+        },
+        {
+          "path": "backend/app/authorization/opa.py",
+          "line": 138,
+          "end_line": 149
+        },
+        {
+          "path": "policies/decision.rego",
+          "line": 86,
+          "end_line": 112
+        }
+      ]
+    },
+    {
+      "id": "k_tx",
+      "label": "Approvals, JIT, A2A (AEM enforces)",
+      "parent": "root"
+    },
+    {
+      "id": "t_appr",
+      "label": "Approval replay, swap, self-approval",
+      "sublabel": "Binding digest; one-shot consume (hitl/)",
+      "parent": "k_tx",
+      "sources": [
+        {
+          "path": "backend/app/hitl/artifact.py",
+          "line": 128,
+          "end_line": 200,
+          "label": "binding digest"
+        },
+        {
+          "path": "backend/app/hitl/service.py",
+          "line": 546,
+          "end_line": 603,
+          "label": "self-approval"
+        },
+        {
+          "path": "backend/app/hitl/service.py",
+          "line": 997,
+          "end_line": 1052,
+          "label": "consume once"
+        }
+      ]
+    },
+    {
+      "id": "t_jit",
+      "label": "JIT mandate over-use",
+      "sublabel": "Atomic use counter, max_uses (jit/service.py)",
+      "parent": "k_tx",
+      "sources": [
+        {
+          "path": "backend/app/jit/service.py",
+          "line": 488,
+          "end_line": 612
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 498,
+          "end_line": 530
+        }
+      ]
+    },
+    {
+      "id": "t_a2a",
+      "label": "A2A replay, double spend",
+      "sublabel": "Unique ledger row; one execution claim (a2a/service.py)",
+      "parent": "k_tx",
+      "sources": [
+        {
+          "path": "backend/app/protocols/a2a/service.py",
+          "line": 505,
+          "end_line": 644,
+          "label": "register"
+        },
+        {
+          "path": "backend/app/protocols/a2a/service.py",
+          "line": 770,
+          "end_line": 804,
+          "label": "claim_execution"
+        }
+      ]
+    },
+    {
+      "id": "k_pr",
+      "label": "Protocols and operations",
+      "parent": "root"
+    },
+    {
+      "id": "t_aud",
+      "label": "MCP token, wrong audience",
+      "sublabel": "aud = MCP resource; agent from azp (mcp/auth.py)",
+      "parent": "k_pr",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/auth.py",
+          "line": 207,
+          "end_line": 330
+        }
+      ]
+    },
+    {
+      "id": "t_dns",
+      "label": "DNS rebinding against MCP",
+      "sublabel": "Origin allow-list (empty) (routes/mcp.py)",
+      "parent": "k_pr",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/mcp.py",
+          "line": 97,
+          "end_line": 113
+        }
+      ]
+    },
+    {
+      "id": "t_cp",
+      "label": "Control-plane forgery, replay",
+      "sublabel": "Signed request, 300 s, one-time nonce (proof.py)",
+      "parent": "k_pr",
+      "sources": [
+        {
+          "path": "backend/app/controlplane/proof.py",
+          "line": 104,
+          "end_line": 172
+        },
+        {
+          "path": "backend/app/controlplane/authenticator.py",
+          "line": 326,
+          "end_line": 356
+        },
+        {
+          "path": "backend/app/db/models/controlplane.py",
+          "line": 87,
+          "end_line": 95
+        }
+      ]
+    },
+    {
+      "id": "t_kill",
+      "label": "Runaway agent",
+      "sublabel": "Kill switch; children contained (sessions/authority.py)",
+      "parent": "k_pr",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 252,
+          "end_line": 395
+        },
+        {
+          "path": "policies/security/session.rego",
+          "line": 17,
+          "end_line": 36
+        }
+      ]
+    },
+    {
+      "id": "t_aud2",
+      "label": "Audit tampering",
+      "sublabel": "HMAC, hash chain, signed checkpoints (audit/)",
+      "parent": "k_pr",
+      "sources": [
+        {
+          "path": "backend/app/audit/integrity.py",
+          "line": 84,
+          "end_line": 101,
+          "label": "append-only trigger"
+        },
+        {
+          "path": "backend/app/audit/integrity.py",
+          "line": 147,
+          "end_line": 164,
+          "label": "event MAC"
+        },
+        {
+          "path": "backend/app/audit/chain.py",
+          "line": 99,
+          "end_line": 220,
+          "label": "seal, checkpoint, verify"
+        }
+      ]
+    },
+    {
+      "id": "t_dos",
+      "label": "DoS, brute force",
+      "sublabel": "Tiered limits + address ceiling (ratelimit/)",
+      "parent": "k_pr",
+      "sources": [
+        {
+          "path": "backend/app/ratelimit/middleware.py",
+          "line": 164,
+          "end_line": 220
+        }
+      ]
+    },
+    {
+      "id": "k_res",
+      "label": "RESIDUAL: no control at 29d34c0",
+      "parent": "root",
+      "sublabel": "unmitigated or partial",
+      "emphasis": true
+    },
+    {
+      "id": "r_key",
+      "label": "PARTIAL: ANS selection key not compared",
+      "sublabel": "(coordinator.py)",
+      "parent": "k_res",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "backend/app/agents/coordinator.py",
+          "line": 245,
+          "end_line": 249
+        }
+      ]
+    },
+    {
+      "id": "r_sign",
+      "label": "Agent /sign, /present: no caller auth",
+      "sublabel": "(agents/service.py)",
+      "parent": "k_res",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 556,
+          "end_line": 622
+        }
+      ]
+    },
+    {
+      "id": "r_ks",
+      "label": "Agents share one keystore + master key",
+      "sublabel": "(docker-compose.yml)",
+      "parent": "k_res",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 18,
+          "end_line": 27
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 245,
+          "end_line": 263
+        }
+      ]
+    },
+    {
+      "id": "r_rl",
+      "label": "Rate-limit key: unverified X-CP-Principal",
+      "sublabel": "(middleware.py)",
+      "parent": "k_res",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "backend/app/ratelimit/middleware.py",
+          "line": 131,
+          "end_line": 155
+        }
+      ]
+    },
+    {
+      "id": "r_mk",
+      "label": "Master-key theft: keys + audit MACs",
+      "sublabel": "(no HSM or KMS)",
+      "parent": "k_res",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "backend/app/identity/keys.py",
+          "line": 85,
+          "end_line": 120
+        },
+        {
+          "path": "backend/app/audit/integrity.py",
+          "line": 44,
+          "end_line": 49
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Residual (unmitigated)",
+      "items": [
+        "Agent /sign and /present accept any caller on ports 9001-9008",
+        "All compose agents mount agent-keystore with one KEYSTORE_MASTER_KEY",
+        "X-CP-Principal is unverified when the rate limiter runs",
+        "The env master key protects agent keys and the audit MAC key"
+      ]
+    }
+  ]
+}

@@ -214,7 +214,8 @@ async def run() -> None:
             print("\n5. Phone width, signed in, data-heavy pages")
             await b.viewport(390, 844, 2)
             check("Keycloak login at phone width", await b.login("auditor"))
-            for name in ("overview", "threats", "workflow"):
+            # Every page at phone width (was three; extended with the redesign).
+            for name in PAGES:
                 await b.route(name)
                 width = await b.js("document.documentElement.scrollWidth")
                 detail = ""
@@ -223,7 +224,7 @@ async def run() -> None:
                         "[...document.querySelectorAll('main *')].filter(e => e.getBoundingClientRect().right > 392)"
                         ".slice(0, 4).map(e => e.tagName + '.' + String(e.className).slice(0, 50)).join(' | ')")
                 check(f"{name}: no horizontal page scroll at 390 px", width <= 392, f"scrollWidth={width} {detail}")
-                await b.shot(f"3{('overview', 'threats', 'workflow').index(name)}-mobile-{name}.png")
+                await b.shot(f"6{PAGES.index(name):02d}-mobile-{name}.png")
     finally:
         chrome.terminate()
         shutil.rmtree(profile, ignore_errors=True)

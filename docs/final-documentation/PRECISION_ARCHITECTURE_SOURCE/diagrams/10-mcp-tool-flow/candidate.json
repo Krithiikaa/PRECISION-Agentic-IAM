@@ -1,0 +1,673 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "MCP tool discovery and invocation through the same AEM",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/10-mcp-tool-flow/10-mcp-tool-flow.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "PRECISION module or agent"
+        },
+        "security": {
+          "label": "Check, enforcement or refusal"
+        },
+        "database": {
+          "label": "PostgreSQL ledger"
+        },
+        "external": {
+          "label": "Third-party: Keycloak, OPA"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "client",
+      "label": "MCP client (agent) and Keycloak"
+    },
+    {
+      "id": "transport",
+      "label": "POST /mcp · transport, OAuth 2.1, session"
+    },
+    {
+      "id": "transportRefusal",
+      "label": "Transport refusals (HTTP)",
+      "variant": "exception"
+    },
+    {
+      "id": "call",
+      "label": "tools/call through the shared enforcement path"
+    },
+    {
+      "id": "policy",
+      "label": "Decision (PDP decides, OPA evaluates)"
+    },
+    {
+      "id": "callRefusal",
+      "label": "tools/call refusals (JSON-RPC)",
+      "variant": "exception"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "agent",
+      "lane": "client",
+      "col": 1,
+      "type": "backend",
+      "label": "Agent",
+      "sublabel": "private_key_jwt client",
+      "explanation": "Each agent has a Keycloak confidential client whose clientId is its DID, provisioned out of band by scripts/provision_mcp_clients.py: service account only, every interactive flow off, clientAuthenticatorType client-jwt with EdDSA and the agent's Phase 1 public JWK, default client scope mcp-invoke. No client secret exists; the only way to obtain a token is to sign an assertion with the agent's own private key.",
+      "sources": [
+        {
+          "path": "scripts/provision_mcp_clients.py",
+          "line": 161,
+          "end_line": 192,
+          "label": "agent OAuth client"
+        }
+      ]
+    },
+    {
+      "id": "kc",
+      "lane": "client",
+      "col": 0,
+      "type": "external",
+      "label": "Keycloak",
+      "sublabel": "token endpoint",
+      "explanation": "Third-party identity provider (realm agentic-iam). client_credentials with a private_key_jwt assertion; the mcp-invoke client scope adds the audience agentic-iam-mcp, which the human console client never receives. The token's azp is the agent DID.",
+      "sources": [
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 202,
+          "end_line": 216,
+          "label": "mcp-invoke audience scope"
+        }
+      ]
+    },
+    {
+      "id": "response",
+      "lane": "call",
+      "col": 5,
+      "type": "backend",
+      "label": "JSON-RPC response",
+      "sublabel": "→ agent · 200 / 202",
+      "explanation": "A request gets 200 with a JSON body (no SSE stream is ever opened), a notification gets 202, and an internal fault is 500 with no detail. DELETE /mcp ends a session; GET /mcp is 405.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/mcp.py",
+          "line": 413,
+          "end_line": 459,
+          "label": "dispatch and HTTP status"
+        }
+      ]
+    },
+    {
+      "id": "origin",
+      "lane": "transport",
+      "col": 1,
+      "type": "security",
+      "label": "Origin check",
+      "sublabel": "before authentication",
+      "explanation": "DNS-rebinding defence, run first. No Origin header (a non-browser client) is allowed; a present Origin must be in mcp_allowed_origins, which is empty by default. Then Accept must list application/json and text/event-stream (else 400) and Content-Type must be JSON (else 415).",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/mcp.py",
+          "line": 97,
+          "end_line": 113,
+          "label": "_origin_allowed"
+        },
+        {
+          "path": "backend/app/api/routes/mcp.py",
+          "line": 226,
+          "end_line": 262,
+          "label": "origin, Accept, Content-Type"
+        }
+      ]
+    },
+    {
+      "id": "bearer",
+      "lane": "transport",
+      "col": 2,
+      "type": "security",
+      "label": "Bearer validation",
+      "sublabel": "aud agentic-iam-mcp",
+      "explanation": "MCPTokenValidator: token from the Authorization header only (never the query string); alg allow-list RS256 checked before the key is fetched; signature via Keycloak JWKS; exact issuer; audience agentic-iam-mcp, distinct from the console's agentic-iam-api; exp, iat, iss, aud required. Identity is azp, which must start with did: (a console token is refused even if correctly audienced). The scope claim is parsed but not enforced.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/auth.py",
+          "line": 207,
+          "end_line": 300,
+          "label": "validate: alg, aud, azp"
+        },
+        {
+          "path": "backend/app/api/routes/mcp.py",
+          "line": 264,
+          "end_line": 302,
+          "label": "401 path"
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "lane": "transport",
+      "col": 3,
+      "type": "security",
+      "label": "Session",
+      "sublabel": "Mcp-Session-Id ↔ agent",
+      "explanation": "The MCP-Protocol-Version header must be supported (2025-06-18 only) and is required on every call except initialize; the body must be a single JSON-RPC 2.0 message (no batches; null, boolean or float ids refused). initialize must not carry a session id: it negotiates the version and creates a session bound to the token's agent DID (max 16 per agent), returned as Mcp-Session-Id. Any other call must present a session that resolves FOR THIS agent: another agent's session is indistinguishable from an unknown one (404); terminated, idle-expired (900 s) or revoked sessions are 404.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/mcp.py",
+          "line": 304,
+          "end_line": 411,
+          "label": "version, parse, initialize, resolve"
+        },
+        {
+          "path": "backend/app/protocols/mcp/session.py",
+          "line": 166,
+          "end_line": 220,
+          "label": "resolve for this agent"
+        }
+      ]
+    },
+    {
+      "id": "dispatch",
+      "lane": "transport",
+      "col": 4,
+      "type": "backend",
+      "label": "Method dispatch",
+      "sublabel": "5 methods only",
+      "explanation": "Implemented methods: initialize, notifications/initialized, ping, tools/list, tools/call. A second initialize is refused, ping works before initialized, everything else requires the initialized notification, tools/call must carry an id, unknown notifications (including notifications/cancelled) are dropped, and any other method is -32601. NOT implemented: resources/*, prompts/*, completion/complete, logging/*, progress, cancellation of in-flight calls, list_changed, outputSchema, pagination, SSE responses and the GET stream with resumability, sampling, elicitation, roots, stdio, Dynamic Client Registration, RFC 8707 resource-parameter validation, OAuth scope enforcement and argument redaction. There is no MCP-specific per-tool or per-session rate limit; /mcp only falls in the global limiter's auth tier.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 84,
+          "end_line": 90,
+          "label": "IMPLEMENTED_METHODS"
+        },
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 567,
+          "end_line": 631,
+          "label": "dispatch"
+        },
+        {
+          "path": "backend/app/ratelimit/middleware.py",
+          "line": 49,
+          "end_line": 57,
+          "label": "/mcp in global auth tier"
+        }
+      ]
+    },
+    {
+      "id": "toolsList",
+      "lane": "transport",
+      "col": 5,
+      "type": "backend",
+      "label": "tools/list",
+      "sublabel": "catalogue ≠ permission",
+      "explanation": "Returns the whole protected-tool catalogue in one page, unfiltered by policy or by the caller's credentials, so discovery cannot become an oracle for which credentials an agent holds. Listing confers nothing. Which actions MCP may invoke is policy data (policies/data/mcp_policy.json eligible_actions: read and approve_loan; execute_payment excluded); the operations console shows this as ELIGIBLE or NOT EXPOSED per tool, but tools/list itself does not.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 35,
+          "end_line": 47,
+          "label": "discovery is unfiltered"
+        },
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 236,
+          "end_line": 273,
+          "label": "handle_tools_list"
+        },
+        {
+          "path": "policies/data/mcp_policy.json",
+          "line": 38,
+          "end_line": 41,
+          "label": "eligible: read, approve_loan"
+        }
+      ]
+    },
+    {
+      "id": "rOrigin",
+      "lane": "transportRefusal",
+      "col": 1,
+      "type": "security",
+      "label": "403",
+      "sublabel": "MCP_ORIGIN_NOT_ALLOWED",
+      "explanation": "Foreign browser Origin. Audited as MCP_ORIGIN_REJECTED and refused before any token is looked at.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/mcp.py",
+          "line": 226,
+          "end_line": 242,
+          "label": "403 origin"
+        }
+      ]
+    },
+    {
+      "id": "rAuth",
+      "lane": "transportRefusal",
+      "col": 2,
+      "type": "security",
+      "label": "401",
+      "sublabel": "WWW-Authenticate",
+      "explanation": "Missing, malformed, wrongly signed, expired, wrong-issuer or wrong-audience token, an algorithm outside the allow-list, or an azp that is not a DID. The 401 carries WWW-Authenticate with resource_metadata pointing at /.well-known/oauth-protected-resource (RFC 9728). An unreachable identity provider also fails closed.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/mcp.py",
+          "line": 116,
+          "end_line": 131,
+          "label": "_unauthorized"
+        }
+      ]
+    },
+    {
+      "id": "rSession",
+      "lane": "transportRefusal",
+      "col": 3,
+      "type": "security",
+      "label": "400 / 404",
+      "sublabel": "version, parse, session",
+      "explanation": "400 for an unsupported or missing MCP-Protocol-Version, an unparseable or batched JSON-RPC body, a session id on initialize, or a missing session id; 404 for an unknown, foreign, terminated, expired or revoked session.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/mcp.py",
+          "line": 383,
+          "end_line": 411,
+          "label": "session refusal"
+        }
+      ]
+    },
+    {
+      "id": "rMethod",
+      "lane": "transportRefusal",
+      "col": 4,
+      "type": "security",
+      "label": "-32601 / -32600",
+      "sublabel": "method, lifecycle",
+      "explanation": "Unknown method → -32601 Method not found. A call before notifications/initialized, a second initialize, or a tools/call sent as a notification → invalid request.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 581,
+          "end_line": 631,
+          "label": "dispatch refusals"
+        }
+      ]
+    },
+    {
+      "id": "call",
+      "lane": "call",
+      "col": 0,
+      "type": "security",
+      "label": "tools/call checks",
+      "sublabel": "tool · purpose · args",
+      "explanation": "Unknown tool → -32602. The purpose travels in params._meta['agentic-iam.precisionit.co.in/purpose']; missing or malformed → -32602. Arguments are validated against the tool's JSON schema strictly: undeclared fields, missing required fields and wrong types are refused.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 275,
+          "end_line": 326,
+          "label": "tool, purpose, arguments"
+        }
+      ]
+    },
+    {
+      "id": "ledger",
+      "lane": "call",
+      "col": 1,
+      "type": "database",
+      "label": "Invocation ledger",
+      "sublabel": "UNIQUE(session, request id)",
+      "explanation": "mcp_invocations registers the call under UNIQUE(session_id, request_id). The same request id with the same arguments returns the recorded result without re-deciding or re-executing; the same id with different arguments is MCP_REQUEST_ID_REUSE.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 328,
+          "end_line": 353,
+          "label": "register before deciding"
+        },
+        {
+          "path": "backend/app/protocols/mcp/service.py",
+          "line": 197,
+          "end_line": 285,
+          "label": "register / replay"
+        }
+      ]
+    },
+    {
+      "id": "aem",
+      "lane": "call",
+      "col": 2,
+      "type": "security",
+      "label": "AEM.enforce",
+      "sublabel": "mcp = fact",
+      "explanation": "The SAME enforcement boundary as the direct API: aem.enforce(subject_did = token azp, tool, arguments, purpose, request_id, mcp = MCPFact{authenticated, session_bound, arguments_validated}). The AEM only carries the fact and acts on the verdict: on ALLOW it mints the single-use EnforcementGrant and runs the tool; otherwise nothing executes.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 355,
+          "end_line": 408,
+          "label": "MCPFact → aem.enforce"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 336,
+          "end_line": 342,
+          "label": "pdp.decide(request, mcp=…)"
+        }
+      ]
+    },
+    {
+      "id": "tool",
+      "lane": "call",
+      "col": 3,
+      "type": "backend",
+      "label": "Protected tool",
+      "sublabel": "EnforcementGrant",
+      "explanation": "Runs only with the grant the AEM minted after ALLOW (and after any approval consume or JIT spend).",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 532,
+          "end_line": 542,
+          "label": "grant, then tool"
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "lane": "call",
+      "col": 4,
+      "type": "backend",
+      "label": "CallToolResult",
+      "sublabel": "structuredContent",
+      "explanation": "Success carries content plus structuredContent. A final check compares the arguments executed with the arguments authorized (MCP_ARGUMENTS_MISMATCH).",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 413,
+          "end_line": 546,
+          "label": "outcome → result"
+        },
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 105,
+          "end_line": 120,
+          "label": "_text_result"
+        }
+      ]
+    },
+    {
+      "id": "pdp",
+      "lane": "policy",
+      "col": 3,
+      "type": "security",
+      "label": "PDP + PIP",
+      "sublabel": "decides; never executes",
+      "explanation": "The PIP collects the same facts as for any request (subject, credentials, resource and server-side amount, approval, JIT) plus the MCP fact, and the PDP sends them to OPA. Dual control and credential revocation therefore apply over MCP exactly as on the direct API.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 336,
+          "end_line": 371,
+          "label": "decision handling"
+        }
+      ]
+    },
+    {
+      "id": "opa",
+      "lane": "policy",
+      "col": 4,
+      "type": "external",
+      "label": "OPA",
+      "sublabel": "mcp/invocation.rego + all",
+      "explanation": "Third-party policy engine. policies/mcp/invocation.rego adds channel denials (MCP_POLICY_UNCONFIGURED, MCP_SESSION_NOT_BOUND, MCP_TOKEN_MISSING, MCP_ARGUMENTS_MALFORMED, MCP_ACTION_NOT_ELIGIBLE, PURPOSE_NOT_ALLOWED, RESOURCE_NOT_ALLOWED) on top of every normal data-plane policy.",
+      "sources": [
+        {
+          "path": "policies/mcp/invocation.rego",
+          "line": 97,
+          "end_line": 169,
+          "label": "channel denials"
+        }
+      ]
+    },
+    {
+      "id": "rParams",
+      "lane": "callRefusal",
+      "col": 0,
+      "type": "security",
+      "label": "-32602",
+      "sublabel": "invalid params",
+      "explanation": "Unknown tool, missing or malformed purpose, or arguments that fail strict schema validation. Nothing is registered or decided.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 303,
+          "end_line": 324,
+          "label": "INVALID_PARAMS"
+        }
+      ]
+    },
+    {
+      "id": "rReplay",
+      "lane": "callRefusal",
+      "col": 1,
+      "type": "security",
+      "label": "Replay / reuse",
+      "sublabel": "recorded result or refused",
+      "explanation": "A repeated (session, request id) with identical arguments gets the recorded result, never a second execution; with different arguments it is refused as MCP_REQUEST_ID_REUSE.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 548,
+          "end_line": 566,
+          "label": "_replay_result"
+        }
+      ]
+    },
+    {
+      "id": "rIsError",
+      "lane": "callRefusal",
+      "col": 2,
+      "type": "security",
+      "label": "isError: true",
+      "sublabel": "DENY · approval · failure",
+      "explanation": "A policy denial, an escalation to HUMAN_APPROVAL_REQUIRED (an approval request is opened, as on the direct API) or an execution failure is returned as a CallToolResult with isError true and a coarse reason code, not as a JSON-RPC protocol error.",
+      "sources": [
+        {
+          "path": "backend/app/protocols/mcp/protocol.py",
+          "line": 413,
+          "end_line": 470,
+          "label": "escalation / denial"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-token",
+      "from": "agent",
+      "to": "kc",
+      "label": "token (private_key_jwt)",
+      "variant": "default"
+    },
+    {
+      "id": "e-post",
+      "from": "agent",
+      "to": "origin",
+      "label": "POST /mcp + Bearer",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-origin",
+      "from": "origin",
+      "to": "bearer",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-bearer",
+      "from": "bearer",
+      "to": "session",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-session",
+      "from": "session",
+      "to": "dispatch",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-list",
+      "from": "dispatch",
+      "to": "toolsList",
+      "label": "tools/list",
+      "role": "branch"
+    },
+    {
+      "id": "e-list-back",
+      "from": "toolsList",
+      "to": "response",
+      "label": "catalogue",
+      "role": "return"
+    },
+    {
+      "id": "e-call",
+      "from": "dispatch",
+      "to": "call",
+      "label": "tools/call",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-ledger",
+      "from": "call",
+      "to": "ledger",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-aem",
+      "from": "ledger",
+      "to": "aem",
+      "label": "new id",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-decide",
+      "from": "aem",
+      "to": "pdp",
+      "label": "decide",
+      "variant": "security"
+    },
+    {
+      "id": "e-opa",
+      "from": "pdp",
+      "to": "opa",
+      "variant": "security"
+    },
+    {
+      "id": "e-verdict",
+      "from": "pdp",
+      "to": "aem",
+      "label": "verdict",
+      "role": "return"
+    },
+    {
+      "id": "e-tool",
+      "from": "aem",
+      "to": "tool",
+      "label": "ALLOW",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-result",
+      "from": "tool",
+      "to": "result",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-respond",
+      "from": "result",
+      "to": "response",
+      "label": "result",
+      "variant": "emphasis"
+    },
+    {
+      "id": "x-origin",
+      "from": "origin",
+      "to": "rOrigin",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "x-auth",
+      "from": "bearer",
+      "to": "rAuth",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "x-session",
+      "from": "session",
+      "to": "rSession",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "x-method",
+      "from": "dispatch",
+      "to": "rMethod",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "x-params",
+      "from": "call",
+      "to": "rParams",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "x-replay",
+      "from": "ledger",
+      "to": "rReplay",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "x-iserror",
+      "from": "aem",
+      "to": "rIsError",
+      "role": "error",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Same boundary as the direct API",
+      "items": [
+        "tools/call → aem.enforce(mcp = fact) → PDP → OPA; no MCP-only allow path",
+        "Identity is the token's azp (agent DID); sessions are bound to it",
+        "Escalation and denial come back as isError results, not protocol errors"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Not implemented at this revision",
+      "items": [
+        "resources/*, prompts/*, completion/complete, logging/*",
+        "SSE responses, GET stream, resumability; cancellation of in-flight calls",
+        "RFC 8707 resource parameter; OAuth scope enforcement; DCR",
+        "MCP-specific per-tool or per-session rate limit (only the global auth tier)"
+      ]
+    }
+  ]
+}

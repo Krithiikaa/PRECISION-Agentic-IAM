@@ -1,0 +1,600 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Containment, recursive cascade and reinstatement",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/12-recursive-containment/12-recursive-containment.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Human-initiated request"
+        },
+        "backend": {
+          "label": "Session Authority step"
+        },
+        "database": {
+          "label": "Ledger write (the control)"
+        },
+        "security": {
+          "label": "Check or refusal"
+        },
+        "messagebus": {
+          "label": "Redis push (after commit)"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "route",
+      "label": "Caller and route"
+    },
+    {
+      "id": "contain",
+      "label": "contain(): one DB transaction"
+    },
+    {
+      "id": "cascade",
+      "label": "Branches of contain()"
+    },
+    {
+      "id": "reinstate",
+      "label": "Reinstatement (separate act)"
+    },
+    {
+      "id": "refused",
+      "label": "Refused: HTTP 409",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "trigger",
+    "s0",
+    "s12",
+    "s35",
+    "s67",
+    "s8",
+    "s9",
+    "push"
+  ],
+  "nodes": [
+    {
+      "id": "trigger",
+      "lane": "route",
+      "col": 0,
+      "type": "frontend",
+      "label": "Contain request",
+      "sublabel": "admin, machine or detector",
+      "explanation": "POST /api/v1/security/incidents (guarded by incident_contain: an IAM_ADMIN human or the identity_admin machine role), or the anomaly detector's automated call when trust collapses to UNTRUSTED with auto_containment_enabled.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 138,
+          "end_line": 145,
+          "label": "contain route"
+        },
+        {
+          "path": "backend/app/trust/detector.py",
+          "line": 408,
+          "end_line": 416,
+          "label": "automated trigger"
+        }
+      ]
+    },
+    {
+      "id": "containRefused",
+      "lane": "cascade",
+      "col": 0,
+      "type": "security",
+      "label": "Refused",
+      "sublabel": "422 reason · 409 locked",
+      "explanation": "contain() raises ValidationError (HTTP 422) when the justification is shorter than 10 characters, and ConflictError (HTTP 409) when the agent's ledger row is already TERMINATED_IMMEDIATE_SECURITY_LOCKOUT. Nothing is written.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 263,
+          "end_line": 273,
+          "label": "precondition refusals"
+        }
+      ]
+    },
+    {
+      "id": "s0",
+      "lane": "contain",
+      "col": 0,
+      "type": "security",
+      "label": "0 · Preconditions",
+      "sublabel": "reason ≥ 10 chars; impact",
+      "explanation": "Checks the justification length and that the agent is not already locked out, then takes an impact snapshot (credentials, JIT, MCP, approvals, children, A2A peers, recent activity, ANS, alerts, trust) that is stored with the incident.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 263,
+          "end_line": 275,
+          "label": "checks and impact"
+        }
+      ]
+    },
+    {
+      "id": "s12",
+      "lane": "contain",
+      "col": 1,
+      "type": "database",
+      "emphasis": true,
+      "label": "1–2 · SSS LOCKOUT",
+      "sublabel": "the control; version+1",
+      "explanation": "Step 1 creates the incident id inc-YYYYMMDD-<hex>. Step 2 is the control: SessionStateSynchronizer.set_state locks the agent_session_states row, writes TERMINATED_IMMEDIATE_SECURITY_LOCKOUT, increments the version and audits SSS_UPDATED. From the next decision on, the PIP feeds this to session.rego, which denies.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 276,
+          "end_line": 284,
+          "label": "incident id, set_state"
+        },
+        {
+          "path": "backend/app/sessions/sss.py",
+          "line": 89,
+          "end_line": 135,
+          "label": "set_state"
+        }
+      ]
+    },
+    {
+      "id": "s35",
+      "lane": "contain",
+      "col": 2,
+      "type": "backend",
+      "label": "3–5b · Revoke access",
+      "sublabel": "identity, JIT, MCP, approvals",
+      "explanation": "Step 3: an ACTIVE identity becomes SUSPENDED (keys kept). Step 4: every live JIT mandate revoked. Step 5: every live MCP session revoked. Step 5b: every PENDING or APPROVED-but-unspent HITL approval for this DID is CANCELLED in one conditional UPDATE.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 286,
+          "end_line": 317,
+          "label": "steps 3–5b"
+        }
+      ]
+    },
+    {
+      "id": "s67",
+      "lane": "contain",
+      "col": 3,
+      "type": "backend",
+      "label": "6–7 · ANS · VCs",
+      "sublabel": "ANS REVOKED; VCs opt-in",
+      "explanation": "Step 6: the ANS entry is set to REVOKED at once (ANS_AGENT_REVOKED). Step 7: verifiable credentials are revoked only when revoke_credentials is true; this cannot be undone.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 319,
+          "end_line": 341,
+          "label": "steps 6–7"
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "lane": "contain",
+      "col": 4,
+      "type": "security",
+      "label": "8 · Children?",
+      "sublabel": "ACTIVE ones, depth < 8",
+      "explanation": "Step 8 runs only while the recursion depth is below MAX_CASCADE_DEPTH (8). It selects every agent whose parent_agent_id is this agent and whose status is ACTIVE.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 343,
+          "end_line": 350,
+          "label": "child selection"
+        },
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 87,
+          "end_line": 90,
+          "label": "MAX_CASCADE_DEPTH"
+        }
+      ]
+    },
+    {
+      "id": "child",
+      "lane": "cascade",
+      "col": 4,
+      "type": "backend",
+      "label": "contain(child)",
+      "sublabel": "own incident; steps 0–9",
+      "explanation": "Each ACTIVE child is contained by a recursive contain() call at depth+1 with the justification 'parent <did> contained (<incident>)', the same trigger, alert and revoke_credentials flag. Each child therefore gets its own incident id and runs steps 0–9 itself (including its own children). The child DIDs and their ledger changes are merged into the parent's report.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 351,
+          "end_line": 358,
+          "label": "recursive call"
+        }
+      ]
+    },
+    {
+      "id": "s9",
+      "lane": "contain",
+      "col": 5,
+      "type": "backend",
+      "label": "9 · Record incident",
+      "sublabel": "alerts, incident row",
+      "explanation": "OPEN alerts for the agent become CONTAINED, the number of still-active agents is counted, a security_incidents row (status CONTAINED, actions, impact, cascaded_to) is added and INCIDENT_CONTAINED is audited. The transaction is flushed but not yet committed.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 360,
+          "end_line": 391,
+          "label": "step 9"
+        }
+      ]
+    },
+    {
+      "id": "push",
+      "lane": "route",
+      "col": 5,
+      "type": "messagebus",
+      "label": "Commit, then push",
+      "sublabel": "Redis agentic-iam:sss",
+      "explanation": "The route commits, then publishes each SessionChange (the parent's and every cascaded child's) on Redis. A failed push returns delivered:false; the ledger already enforces the lockout. The detector loop does the same after its own commit.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 146,
+          "end_line": 148,
+          "label": "commit, publish"
+        },
+        {
+          "path": "backend/app/sessions/sss.py",
+          "line": 137,
+          "end_line": 162,
+          "label": "publish"
+        },
+        {
+          "path": "backend/app/main.py",
+          "line": 132,
+          "end_line": 137,
+          "label": "detector push"
+        }
+      ]
+    },
+    {
+      "id": "rq",
+      "lane": "reinstate",
+      "col": 0,
+      "type": "frontend",
+      "label": "Reinstate request",
+      "sublabel": "different principal + review",
+      "explanation": "Guarded by incident_reinstate (IAM_ADMIN human or identity_admin machine). The body carries the written post-incident review; the requesting principal is taken from the authenticated request.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 151,
+          "end_line": 159,
+          "label": "reinstate route"
+        }
+      ]
+    },
+    {
+      "id": "chk",
+      "lane": "reinstate",
+      "col": 1,
+      "type": "security",
+      "label": "Incident checks",
+      "sublabel": "CONTAINED · review ≥ 20 · SoD",
+      "explanation": "The incident row is locked FOR UPDATE. Refused if the incident is not CONTAINED, if the review is shorter than 20 characters, or if reinstated_by equals the principal who opened the incident (separation of duties).",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 396,
+          "end_line": 413,
+          "label": "incident checks"
+        }
+      ]
+    },
+    {
+      "id": "term",
+      "lane": "reinstate",
+      "col": 2,
+      "type": "security",
+      "label": "TERMINATED?",
+      "sublabel": "permanent: no return",
+      "explanation": "An agent whose identity is TERMINATED cannot be reinstated.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 422,
+          "end_line": 424,
+          "label": "terminated check"
+        }
+      ]
+    },
+    {
+      "id": "reval",
+      "lane": "reinstate",
+      "col": 3,
+      "type": "security",
+      "label": "revalidate()",
+      "sublabel": "expiry · key · ancestors",
+      "explanation": "Reads current state only: identity not terminated, identity not expired, at least one ACTIVE signing key, and every delegation ancestor (walked up to 8 levels) ACTIVE and not locked out in the ledger.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 484,
+          "end_line": 529,
+          "label": "revalidate"
+        }
+      ]
+    },
+    {
+      "id": "restore",
+      "lane": "reinstate",
+      "col": 4,
+      "type": "database",
+      "label": "Restore",
+      "sublabel": "SSS + identity ACTIVE",
+      "explanation": "SSS ledger back to ACTIVE (new version), identity SUSPENDED → ACTIVE, unexpired trust signals retired (expires_at = now, rows kept) and trust recomputed, incident REINSTATED with the review stored, CONTAINED alerts RESOLVED, INCIDENT_REINSTATED audited. The route commits and then pushes the change.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 440,
+          "end_line": 473,
+          "label": "restore"
+        },
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 172,
+          "end_line": 173,
+          "label": "commit, push"
+        }
+      ]
+    },
+    {
+      "id": "still",
+      "lane": "reinstate",
+      "col": 5,
+      "type": "backend",
+      "label": "Still required",
+      "sublabel": "ANS re-register; children",
+      "explanation": "The response lists what reinstatement does not do: the agent must re-register with the ANS using a fresh signed proof (its entry stays REVOKED until then), and revoked VCs and JIT mandates stay revoked. Children are not reinstated with the parent: each child incident is reinstated on its own, and revalidate() refuses a child while its parent is still contained.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 474,
+          "end_line": 482,
+          "label": "still_required"
+        },
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 37,
+          "end_line": 46,
+          "label": "design notes"
+        }
+      ]
+    },
+    {
+      "id": "refusedChk",
+      "lane": "refused",
+      "col": 1,
+      "type": "security",
+      "label": "409 refused",
+      "sublabel": "audited, committed",
+      "explanation": "INCIDENT_REINSTATEMENT_REFUSED is audited with the reason, and the route commits that record before returning 409 CONFLICT (revalidation: null).",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 414,
+          "end_line": 420,
+          "label": "audit and raise"
+        },
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 160,
+          "end_line": 166,
+          "label": "commit, 409"
+        }
+      ]
+    },
+    {
+      "id": "refusedTerm",
+      "lane": "refused",
+      "col": 2,
+      "type": "security",
+      "label": "409 conflict",
+      "sublabel": "TERMINATED agent",
+      "explanation": "ConflictError is raised before revalidation. Unlike the other refusals, no INCIDENT_REINSTATEMENT_REFUSED event is written on this branch; the route still commits and re-raises.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 422,
+          "end_line": 424,
+          "label": "ConflictError"
+        },
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 167,
+          "end_line": 171,
+          "label": "commit, re-raise"
+        }
+      ]
+    },
+    {
+      "id": "refusedReval",
+      "lane": "refused",
+      "col": 3,
+      "type": "security",
+      "label": "409 + revalidation",
+      "sublabel": "+ revalidation list",
+      "explanation": "Any failed check is audited INCIDENT_REINSTATEMENT_REFUSED with the full check list, committed, and returned as 409 with a structured revalidation array naming each failed check.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 426,
+          "end_line": 438,
+          "label": "failed checks"
+        },
+        {
+          "path": "backend/app/api/routes/security.py",
+          "line": 160,
+          "end_line": 166,
+          "label": "structured 409"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-start",
+      "from": "trigger",
+      "to": "s0",
+      "label": "PDP ALLOW",
+      "role": "main"
+    },
+    {
+      "id": "e-c-refuse",
+      "from": "s0",
+      "to": "containRefused",
+      "label": "fails",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "e-s0",
+      "from": "s0",
+      "to": "s12",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-s12",
+      "from": "s12",
+      "to": "s35",
+      "role": "main"
+    },
+    {
+      "id": "e-s35",
+      "from": "s35",
+      "to": "s67",
+      "role": "main"
+    },
+    {
+      "id": "e-s67",
+      "from": "s67",
+      "to": "s8",
+      "role": "main"
+    },
+    {
+      "id": "e-s8",
+      "from": "s8",
+      "to": "s9",
+      "label": "none left",
+      "role": "main"
+    },
+    {
+      "id": "e-cascade",
+      "from": "s8",
+      "to": "child",
+      "label": "each child",
+      "role": "branch"
+    },
+    {
+      "id": "e-child-back",
+      "from": "child",
+      "to": "s9",
+      "label": "report merged",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "id": "e-push",
+      "from": "s9",
+      "to": "push",
+      "label": "commit",
+      "role": "main"
+    },
+    {
+      "id": "e-rq",
+      "from": "rq",
+      "to": "chk",
+      "label": "PDP ALLOW",
+      "role": "main"
+    },
+    {
+      "id": "e-chk",
+      "from": "chk",
+      "to": "term",
+      "label": "pass",
+      "role": "main"
+    },
+    {
+      "id": "e-chk-no",
+      "from": "chk",
+      "to": "refusedChk",
+      "label": "fail",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "e-term",
+      "from": "term",
+      "to": "reval",
+      "label": "no",
+      "role": "main"
+    },
+    {
+      "id": "e-term-yes",
+      "from": "term",
+      "to": "refusedTerm",
+      "label": "yes",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "e-reval",
+      "from": "reval",
+      "to": "restore",
+      "label": "all pass",
+      "role": "main"
+    },
+    {
+      "id": "e-reval-no",
+      "from": "reval",
+      "to": "refusedReval",
+      "label": "any fails",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "e-still",
+      "from": "restore",
+      "to": "still",
+      "role": "main"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Containment",
+      "items": [
+        "Step 2 alone enforces: the PIP reads the ledger on every decision.",
+        "Every cascaded child gets its own incident id and ledger change."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Reinstatement",
+      "items": [
+        "A different principal, a review of at least 20 characters, and current-state revalidation.",
+        "Children are reinstated one by one, only after their parent."
+      ]
+    }
+  ]
+}

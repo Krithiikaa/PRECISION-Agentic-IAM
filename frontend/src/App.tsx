@@ -1,3 +1,5 @@
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { EASE_OUT } from "./lib/motion";
 import { A2a } from "./pages/A2a";
 import { Agents } from "./pages/Agents";
 import { Ans } from "./pages/Ans";
@@ -40,5 +42,19 @@ export default function App() {
       default: return <Overview go={go} />;
     }
   })();
-  return <Shell route={route} go={go}><div key={route}>{page}</div></Shell>;
+  // `reducedMotion="user"`: every transform animation is dropped when the
+  // operating system asks for reduced motion; opacity changes remain.
+  return (
+    <MotionConfig reducedMotion="user">
+      <Shell route={route} go={go}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={route} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }}
+                      transition={{ duration: 0.38, ease: EASE_OUT }}>
+            {page}
+          </motion.div>
+        </AnimatePresence>
+      </Shell>
+    </MotionConfig>
+  );
 }

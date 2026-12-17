@@ -259,6 +259,7 @@ class Coordinator:
         required_credentials: list[str] | None = None,
         organization: str | None = None,
         require_healthy_endpoint: bool = False,
+        correlation_id: str | None = None,
     ) -> CoordinationOutcome:
         outcome = CoordinationOutcome(task=task, capability=None, discovery=None,
                                       selected=None)
@@ -287,6 +288,7 @@ class Coordinator:
             "required_credentials": required_credentials or [],
             "organization": organization,
             "require_healthy_endpoint": require_healthy_endpoint,
+            **({"correlation_id": correlation_id} if correlation_id else {}),
         })
         outcome.discovery = discovery
 

@@ -203,7 +203,7 @@ class TestNegatives:
             loan_officer_token, {"decision": "APPROVED"})
         assert response.status_code == 403
         assert response.json()["detail"]["reason"] == "SELF_APPROVAL_PROHIBITED"
-        assert response.json()["detail"]["policy"] == "cp-humans:v1"
+        assert response.json()["detail"]["policy"] == "cp-humans:v2"
 
     async def test_a_different_officer_may_approve_what_the_first_submitted(
         self, attempt, human_post, second_loan_officer_token

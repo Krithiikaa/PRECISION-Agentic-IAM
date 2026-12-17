@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9d631952-ee9a-4db1-89e2-eb292168e026",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/14-loan-workflow/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/14-loan-workflow/14-loan-workflow.html",
+  "specification": {
+    "sha256": "7d03a3fc939d49840e147d5d057edb8e83fd790168c90df1c9a7861b457bbcaa",
+    "bytes": 20867
+  },
+  "artifact": {
+    "sha256": "0808bf47d09a925beab5695bf8b99df4e260f063b908f12c2628260d349ac356",
+    "bytes": 980307
+  }
+}

@@ -1,0 +1,795 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "PostgreSQL schema (6/6): loan origination, customer KYC and sanctions",
+    "locale": "en",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16f-erd-loan-kyc/16f-erd-loan-kyc.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "loan_workflows",
+      "label": "loan_workflows",
+      "tag": "Loan origination (Phase 12)",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "workflow_id",
+          "type": "VARCHAR(32)",
+          "key": "pk"
+        },
+        {
+          "name": "application_id",
+          "type": "VARCHAR(32)",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "loan_applications.application_id"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "submitted_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "submitted_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "completed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "coordinator",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "lease_token",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "lease_expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "last_lease_token",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "resuming",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "attempts",
+          "type": "INTEGER"
+        },
+        {
+          "name": "version",
+          "type": "INTEGER"
+        },
+        {
+          "name": "steps",
+          "type": "JSONB"
+        },
+        {
+          "name": "decision",
+          "type": "JSONB"
+        },
+        {
+          "name": "approval",
+          "type": "JSONB"
+        },
+        {
+          "name": "customer_message",
+          "type": "TEXT"
+        },
+        {
+          "name": "idempotency_key",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "request_digest",
+          "type": "VARCHAR(64)"
+        }
+      ],
+      "sublabel": "LoanWorkflowRecord \u00b7 loan.py:78",
+      "sources": [
+        {
+          "path": "backend/app/db/models/loan.py",
+          "line": 78,
+          "end_line": 109,
+          "label": "LoanWorkflowRecord"
+        }
+      ]
+    },
+    {
+      "id": "loan_applications",
+      "label": "loan_applications",
+      "tag": "Loan origination (Phase 12)",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "application_id",
+          "type": "VARCHAR(32)",
+          "key": "pk"
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "applicant_name",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "amount_inr",
+          "type": "BIGINT"
+        },
+        {
+          "name": "term_months",
+          "type": "INTEGER"
+        },
+        {
+          "name": "product",
+          "type": "VARCHAR(48)"
+        },
+        {
+          "name": "declared_monthly_income_inr",
+          "type": "BIGINT"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "risk_band",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "submitted_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "submitted_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "decision_note",
+          "type": "TEXT"
+        },
+        {
+          "name": "decided_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "decided_by_request",
+          "type": "VARCHAR(128)"
+        }
+      ],
+      "sublabel": "LoanApplicationRecord \u00b7 loan.py:46",
+      "sources": [
+        {
+          "path": "backend/app/db/models/loan.py",
+          "line": 46,
+          "end_line": 62,
+          "label": "LoanApplicationRecord"
+        }
+      ]
+    },
+    {
+      "id": "loan_workflow_transitions",
+      "label": "loan_workflow_transitions",
+      "tag": "Loan origination (Phase 12)",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "BIGINT IDENTITY",
+          "key": "pk"
+        },
+        {
+          "name": "workflow_id",
+          "type": "VARCHAR(32)",
+          "key": "fk",
+          "references": "loan_workflows.workflow_id"
+        },
+        {
+          "name": "from_status",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "to_status",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "actor",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "request_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "detail",
+          "type": "JSONB"
+        }
+      ],
+      "sublabel": "LoanWorkflowTransition \u00b7 loan.py:112",
+      "sources": [
+        {
+          "path": "backend/app/db/models/loan.py",
+          "line": 112,
+          "end_line": 127,
+          "label": "LoanWorkflowTransition"
+        }
+      ]
+    },
+    {
+      "id": "loan_documents",
+      "label": "loan_documents",
+      "tag": "Loan origination (Phase 12)",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "application_id",
+          "type": "VARCHAR(32)",
+          "key": "fk",
+          "references": "loan_applications.application_id"
+        },
+        {
+          "name": "doc_type",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "stored_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "LoanDocumentRecord \u00b7 loan.py:65",
+      "sources": [
+        {
+          "path": "backend/app/db/models/loan.py",
+          "line": 65,
+          "end_line": 75,
+          "label": "LoanDocumentRecord"
+        }
+      ]
+    },
+    {
+      "id": "customers",
+      "label": "customers",
+      "tag": "KYC \u00b7 Phase 13a (uncommitted)",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(32)",
+          "key": "pk"
+        },
+        {
+          "name": "full_name",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "name_normalised",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "date_of_birth",
+          "type": "DATE"
+        },
+        {
+          "name": "pan",
+          "type": "VARCHAR(10)",
+          "key": "uk"
+        },
+        {
+          "name": "aadhaar_hmac",
+          "type": "VARCHAR(64)",
+          "key": "uk"
+        },
+        {
+          "name": "aadhaar_last4",
+          "type": "VARCHAR(4)"
+        },
+        {
+          "name": "phone",
+          "type": "VARCHAR(16)"
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(254)"
+        },
+        {
+          "name": "address_line",
+          "type": "VARCHAR(256)"
+        },
+        {
+          "name": "city",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "state",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "pincode",
+          "type": "VARCHAR(6)"
+        },
+        {
+          "name": "kyc_status",
+          "type": "VARCHAR(16)"
+        },
+        {
+          "name": "verified_monthly_income_inr",
+          "type": "BIGINT"
+        },
+        {
+          "name": "created_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "kyc_decided_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "kyc_decided_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "version",
+          "type": "INTEGER"
+        }
+      ],
+      "sublabel": "Customer \u00b7 Phase 13a (uncommitted) \u00b7 not in commit 29d34c0"
+    },
+    {
+      "id": "kyc_documents",
+      "label": "kyc_documents",
+      "tag": "KYC \u00b7 Phase 13a (uncommitted)",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(32)",
+          "key": "fk",
+          "references": "customers.customer_id"
+        },
+        {
+          "name": "doc_type",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "filename",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "media_type",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "size_bytes",
+          "type": "INTEGER"
+        },
+        {
+          "name": "sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "content",
+          "type": "BYTEA"
+        },
+        {
+          "name": "uploaded_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "uploaded_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "review_status",
+          "type": "VARCHAR(16)"
+        },
+        {
+          "name": "reviewed_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "reviewed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "review_note",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "opened_by",
+          "type": "JSONB"
+        }
+      ],
+      "sublabel": "KycDocument \u00b7 Phase 13a (uncommitted) \u00b7 not in commit 29d34c0"
+    },
+    {
+      "id": "kyc_reviews",
+      "label": "kyc_reviews",
+      "tag": "KYC \u00b7 Phase 13a (uncommitted)",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "BIGINT IDENTITY",
+          "key": "pk"
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(32)",
+          "key": "fk",
+          "references": "customers.customer_id"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "actor",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "note",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "detail",
+          "type": "JSONB"
+        },
+        {
+          "name": "request_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "KycReview \u00b7 Phase 13a (uncommitted) \u00b7 not in commit 29d34c0"
+    },
+    {
+      "id": "sanctions_screenings",
+      "label": "sanctions_screenings",
+      "tag": "Sanctions \u00b7 Phase 13a (uncommitted)",
+      "row": 0,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(32)",
+          "key": "fk",
+          "references": "customers.customer_id"
+        },
+        {
+          "name": "screened_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "screened_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "name_screened",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "lists",
+          "type": "JSONB"
+        },
+        {
+          "name": "result",
+          "type": "VARCHAR(16)"
+        },
+        {
+          "name": "matches",
+          "type": "JSONB"
+        },
+        {
+          "name": "disposition",
+          "type": "VARCHAR(16)"
+        },
+        {
+          "name": "disposed_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "disposed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "disposition_note",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "threshold",
+          "type": "TEXT"
+        }
+      ],
+      "sublabel": "SanctionsScreening \u00b7 Phase 13a (uncommitted) \u00b7 not in commit 29d34c0"
+    },
+    {
+      "id": "sanctions_lists",
+      "label": "sanctions_lists",
+      "tag": "Sanctions \u00b7 Phase 13a (uncommitted)",
+      "row": 1,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR(16)"
+        },
+        {
+          "name": "url",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "published",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "size_bytes",
+          "type": "INTEGER"
+        },
+        {
+          "name": "record_count",
+          "type": "INTEGER"
+        },
+        {
+          "name": "individual_count",
+          "type": "INTEGER"
+        },
+        {
+          "name": "fetched_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "fetched_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)"
+        }
+      ],
+      "sublabel": "SanctionsList \u00b7 Phase 13a (uncommitted) \u00b7 not in commit 29d34c0"
+    },
+    {
+      "id": "sanctions_entries",
+      "label": "sanctions_entries",
+      "tag": "Sanctions \u00b7 Phase 13a (uncommitted)",
+      "row": 2,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "BIGINT IDENTITY",
+          "key": "pk"
+        },
+        {
+          "name": "list_id",
+          "type": "UUID",
+          "key": "fk",
+          "references": "sanctions_lists.id"
+        },
+        {
+          "name": "source_uid",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "reference",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "entry_type",
+          "type": "VARCHAR(16)"
+        },
+        {
+          "name": "primary_name",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "names",
+          "type": "JSONB"
+        },
+        {
+          "name": "dates_of_birth",
+          "type": "JSONB"
+        },
+        {
+          "name": "programs",
+          "type": "JSONB"
+        },
+        {
+          "name": "nationalities",
+          "type": "JSONB"
+        }
+      ],
+      "sublabel": "SanctionsEntry \u00b7 Phase 13a (uncommitted) \u00b7 not in commit 29d34c0"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "wf_app",
+      "from": "loan_workflows",
+      "to": "loan_applications",
+      "label": "application_id 1:1",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "tr_wf",
+      "from": "loan_workflow_transitions",
+      "to": "loan_workflows",
+      "label": "workflow_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "doc_app",
+      "from": "loan_documents",
+      "to": "loan_applications",
+      "label": "application_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "app_customer",
+      "from": "loan_applications",
+      "to": "customers",
+      "label": "customer_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "kycdoc_cust",
+      "from": "kyc_documents",
+      "to": "customers",
+      "label": "customer_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "review_cust",
+      "from": "kyc_reviews",
+      "to": "customers",
+      "label": "customer_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "screen_cust",
+      "from": "sanctions_screenings",
+      "to": "customers",
+      "label": "customer_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "entry_list",
+      "from": "sanctions_entries",
+      "to": "sanctions_lists",
+      "label": "list_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "How to read",
+      "items": [
+        "Solid line = physical FOREIGN KEY declared in the model and migration.",
+        "Dashed line = logical reference by value (string id/DID) with NO FK constraint.",
+        "Every column is listed with its PostgreSQL type; 'enum' = VARCHAR + CHECK (native_enum=False), JSON columns are JSONB.",
+        "created_at / updated_at come from TimestampMixin (TIMESTAMPTZ NOT NULL, server_default now())."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Phase 13a status",
+      "items": [
+        "customers, kyc_documents, kyc_reviews and sanctions_* come from backend/app/db/models/kyc.py and migration f13a2c7d9e41, both untracked at commit 29d34c0: no source links.",
+        "loan_applications.customer_id (VARCHAR(64)) is a by-value link only; customers.customer_id is VARCHAR(32) and there is no FK."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Maker-checker in the database (13a)",
+      "items": [
+        "customers CHECK verified_requires_checker: KYC_VERIFIED requires verified income and kyc_decided_by <> created_by.",
+        "kyc_documents CHECK reviewer_is_not_uploader: reviewed_by IS NULL OR reviewed_by <> uploaded_by.",
+        "sanctions_screenings: disposition only allowed when result = POTENTIAL_MATCH; sanctions_lists has one ACTIVE list per source (partial UNIQUE)."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Durability and sensitive data",
+      "items": [
+        "loan_workflows: UNIQUE(submitted_by, idempotency_key), lease columns and an optimistic version counter; loan_workflows\u2192loan_applications has no ON DELETE.",
+        "customers holds PII (PAN plaintext and UNIQUE; Aadhaar only as keyed HMAC + last 4); kyc_documents.content stores the uploaded file bytes (BYTEA)."
+      ]
+    }
+  ]
+}

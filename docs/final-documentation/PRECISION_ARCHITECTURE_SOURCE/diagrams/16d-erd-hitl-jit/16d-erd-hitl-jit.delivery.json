@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "5f89452c-7ec2-4826-8f43-314003ce9f20",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16d-erd-hitl-jit/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16d-erd-hitl-jit/16d-erd-hitl-jit.html",
+  "specification": {
+    "sha256": "95d324e4284e5af54e07beb3eb5ea6a122136180399593f64bf290232d027e8a",
+    "bytes": 18330
+  },
+  "artifact": {
+    "sha256": "a91b3a0d69df10e4aa3c14c01eb1cbeac9216049b4eb3e2b0df44b29f90f2ea2",
+    "bytes": 1014550
+  }
+}

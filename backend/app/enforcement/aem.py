@@ -127,6 +127,16 @@ class UnknownToolError(KeyError):
     """No such protected tool. Never a reason to fall back to an unprotected path."""
 
 
+def _tool_error(exc: Exception) -> str:
+    """`Type: message` for a tool fault, bounded for the trail.
+
+    str(KeyError("x")) is "'x'" (the key's repr), which put stray quotes around
+    every not-found message; a KeyError's message is its first argument.
+    """
+    message = exc.args[0] if isinstance(exc, KeyError) and exc.args else exc
+    return f"{type(exc).__name__}: {message}"[:500]
+
+
 @dataclass
 class EnforcementResult:
     executed: bool
@@ -546,11 +556,32 @@ class AdapterEnforcementMiddleware:
             raise
         except Exception as exc:  # noqa: BLE001 - a tool fault is not an authz fault
             enforcement_ms = (time.perf_counter() - started) * 1000
-            log.error("tool_failed", request_id=request_id, tool=tool_name,
-                      error=f"{type(exc).__name__}: {exc}")
+            error = _tool_error(exc)
+            log.error("tool_failed", request_id=request_id, tool=tool_name, error=error)
+            # The policy said ALLOW and the tool still did not run to
+            # completion. Without this event the trail ends at POLICY_ALLOW and
+            # reads as if the call simply vanished. Not a denial: the anomaly
+            # detector does not count it against the agent's trust.
+            try:
+                await self.audit.record(
+                    Event(
+                        EventType.TOOL_FAILED,
+                        agent_did=subject_did,
+                        request_id=request_id,
+                        resource=tool.spec.resource,
+                        action=tool.spec.action,
+                        decision="FAILED",
+                        reason=type(exc).__name__,
+                        metadata={"tool": tool_name, "resource_id": resource_id,
+                                  "grant_id": grant.grant_id,
+                                  "policy": decision.policy_ref, "error": error},
+                    )
+                )
+            except Exception:  # noqa: BLE001 - e.g. the tool's DB error poisoned the session
+                log.exception("tool_failed_not_audited", request_id=request_id, tool=tool_name)
             return EnforcementResult(
                 executed=False, decision=decision, tool_name=tool_name,
-                error=f"{type(exc).__name__}: {exc}",
+                error=error,
                 grant=grant.to_dict(), enforcement_ms=enforcement_ms,
             )
 

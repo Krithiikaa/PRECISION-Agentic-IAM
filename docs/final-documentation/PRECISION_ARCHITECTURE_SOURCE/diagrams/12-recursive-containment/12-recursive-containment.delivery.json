@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "64783a7c-152e-43f3-afb0-4d01f7362358",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/12-recursive-containment/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/12-recursive-containment/12-recursive-containment.html",
+  "specification": {
+    "sha256": "f67c0d3302ee3a10ffdcbf49b6ee8a10c5346cc59a67436db54cdc7698f306bc",
+    "bytes": 17723
+  },
+  "artifact": {
+    "sha256": "a309f11c30c55cb8b0a3c33eecd7e5d7e274550096c8a78b0b490a16f28a025f",
+    "bytes": 973394
+  }
+}

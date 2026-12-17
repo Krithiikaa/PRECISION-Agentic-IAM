@@ -223,3 +223,5 @@ The skip is `test_llm_provider::test_real_generation` (`MODEL_CANNOT_LOAD`: 4.6 
 1. *Software engineering:* complete for the feasible scope; every in-scope requirement implemented and verified as above.
 2. *Production infrastructure:* not ready — HSM/KMS, TLS/mTLS certificates, production infrastructure and load testing are BLOCKED_EXTERNAL / not performed.
 3. *Independent assurance:* none — the security review and DPIA are BLOCKED_EXTERNAL. Passing tests are not a certification.
+
+**Console redesign (2026-11-11, after §9).** Visual-only change (tokens, shared components, Motion animations, phone layout; no page logic, no backend). Re-validated: frontend build passes; `console_e2e.py` 41/41 (now including all 13 pages at phone width), `phase12_ui_e2e.py` 57/57. Details: OPERATIONS_CONSOLE.md "Visual design".

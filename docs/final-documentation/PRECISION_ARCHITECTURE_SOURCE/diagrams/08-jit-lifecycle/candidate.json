@@ -1,0 +1,284 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Just-in-time mandate lifecycle",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/08-jit-lifecycle/08-jit-lifecycle.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "legend": {
+      "entries": {
+        "start": {
+          "label": "Initial marker"
+        },
+        "decision": {
+          "label": "Policy gate (PDP + OPA)"
+        },
+        "active": {
+          "label": "Open: request, or ACTIVE (spendable)"
+        },
+        "neutral": {
+          "label": "Terminal status (budget or time)"
+        },
+        "failure": {
+          "label": "Refused / withdrawn"
+        }
+      }
+    }
+  },
+  "mainPath": [
+    "requested",
+    "issuance",
+    "active",
+    "exhausted"
+  ],
+  "states": [
+    {
+      "id": "requested",
+      "type": "start",
+      "label": "Requested",
+      "sublabel": "POST /api/v1/jit/request",
+      "tag": "agent self-op",
+      "explanation": "An agent asks for a mandate with a signed control-plane proof. The guard operation is jit_request with the target taken from body.subject_did, and agent_self.rego only permits an agent to ask for itself; humans are refused this machine operation. Defaults when the body omits them: ttl from settings (300 s), max_uses from settings (5); the policy caps below still apply. Not a stored status: no row exists until issuance succeeds.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/jit.py",
+          "line": 101,
+          "end_line": 132,
+          "label": "request route"
+        }
+      ]
+    },
+    {
+      "id": "issuance",
+      "type": "decision",
+      "label": "Issuance gate",
+      "sublabel": "PDP ALLOW + jit/issuance.rego",
+      "tag": "two evaluations",
+      "explanation": "Two policy evaluations, no Python shortcut. (1) The full data-plane PDP decides the request for the first resource id. (2) OPA evaluates agentic_iam/jit/decision (policies/jit/issuance.rego) with that decision as input. It allows only when the PDP said ALLOW; HUMAN_APPROVAL_REQUIRED is refused as JIT_SCOPE_EXCEEDS_DECISION (a mandate cannot substitute for a human). The action must be on the allow-list in policies/data/jit_policy.json, which today is only read on credit_records and loan_applications (approve_loan, disburse_funds, override_decision and execute_payment are excluded). TTL must be at most 900 s and uses at most 5. Missing configuration gives JIT_POLICY_UNCONFIGURED; an OPA error or unknown verdict gives AUTHORIZATION_UNAVAILABLE. A max_amount_inr ceiling is attached when the resource has a server-side amount.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 1241,
+          "end_line": 1281,
+          "label": "PDP, then issuance policy"
+        },
+        {
+          "path": "policies/jit/issuance.rego",
+          "line": 119,
+          "end_line": 189,
+          "label": "issuance denials"
+        },
+        {
+          "path": "policies/data/jit_policy.json",
+          "line": 21,
+          "end_line": 52,
+          "label": "ttl 900 · uses 5 · eligible"
+        }
+      ]
+    },
+    {
+      "id": "notIssued",
+      "type": "failure",
+      "label": "Not issued",
+      "sublabel": "200 issued:false + reason",
+      "tag": "no row",
+      "explanation": "A refusal is a policy answer, returned as 200 with issued:false, the reason (JIT_SCOPE_EXCEEDS_DECISION, JIT_ACTION_NOT_ELIGIBLE, JIT_TTL_EXCEEDS_POLICY_MAXIMUM, JIT_USES_EXCEED_POLICY_MAXIMUM, JIT_MALFORMED_REQUEST, JIT_POLICY_UNCONFIGURED or AUTHORIZATION_UNAVAILABLE) and the PDP decision. The denial is recorded in the audit trail; no grant row is written. Not a stored status.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 1260,
+          "end_line": 1280,
+          "label": "record_denial, issued=False"
+        },
+        {
+          "path": "backend/app/api/routes/jit.py",
+          "line": 114,
+          "end_line": 118,
+          "label": "200 with issued:false"
+        }
+      ]
+    },
+    {
+      "id": "active",
+      "type": "active",
+      "label": "ACTIVE",
+      "sublabel": "signed mandate, uses < max_uses",
+      "tag": "JITGrantStatus",
+      "explanation": "JITService.issue signs a JITAccessGrant with the ACTIVE jit-authority key (separate from the approval authority), proofPurpose jitGrant, domain agentic-iam-aem, and inserts the row with status ACTIVE and uses 0. Structural bounds are also checked here (TTL > 0, uses >= 1, absolute ceilings 3600 s and 100). The database enforces CHECK uses <= max_uses and a unique nonce. A mandate restricts and never by itself allows: the use policy's jit_satisfied fact is not referenced by any allow rule (decision.rego seeds it false), so a mandate only adds denials, budget counting and the amount ceiling on top of an ordinary PDP ALLOW.",
+      "sources": [
+        {
+          "path": "backend/app/jit/service.py",
+          "line": 211,
+          "end_line": 311,
+          "label": "issue: sign + insert ACTIVE"
+        },
+        {
+          "path": "backend/app/db/models/jit.py",
+          "line": 52,
+          "end_line": 95,
+          "label": "status enum + CHECKs"
+        },
+        {
+          "path": "policies/decision.rego",
+          "line": 79,
+          "end_line": 82,
+          "label": "jit_satisfied seeded false"
+        }
+      ]
+    },
+    {
+      "id": "exhausted",
+      "type": "neutral",
+      "label": "EXHAUSTED",
+      "sublabel": "budget spent",
+      "tag": "terminal",
+      "explanation": "When a use brings uses up to max_uses, _exhaust runs a conditional UPDATE WHERE status=ACTIVE AND uses>=max_uses and emits JIT_EXHAUSTED. Deliberately distinct from EXPIRED. Terminal: the transition table has an empty set for it.",
+      "sources": [
+        {
+          "path": "backend/app/jit/service.py",
+          "line": 625,
+          "end_line": 658,
+          "label": "_exhaust"
+        },
+        {
+          "path": "backend/app/jit/service.py",
+          "line": 73,
+          "end_line": 81,
+          "label": "ALLOWED_TRANSITIONS"
+        }
+      ]
+    },
+    {
+      "id": "expired",
+      "type": "neutral",
+      "label": "EXPIRED",
+      "sublabel": "set by POST /jit/sweep",
+      "tag": "terminal",
+      "explanation": "sweep_expired flips ACTIVE rows whose expires_at has passed to EXPIRED and emits JIT_EXPIRED. It is housekeeping, not enforcement, and it runs only when the manual POST /api/v1/jit/sweep route (guard jit_revoke) is called; nothing schedules it. A mandate past its window is already unusable because fact_for and the atomic use UPDATE both compare expires_at with the server clock, so the stored status can read ACTIVE after the window closes.",
+      "sources": [
+        {
+          "path": "backend/app/jit/service.py",
+          "line": 784,
+          "end_line": 827,
+          "label": "sweep_expired"
+        },
+        {
+          "path": "backend/app/api/routes/jit.py",
+          "line": 279,
+          "end_line": 292,
+          "label": "manual sweep route"
+        }
+      ]
+    },
+    {
+      "id": "revoked",
+      "type": "failure",
+      "label": "REVOKED",
+      "sublabel": "operator or containment",
+      "tag": "terminal",
+      "explanation": "revoke is a conditional UPDATE WHERE status=ACTIVE (revoking a terminal mandate is a 409 GrantNotActive). Callers: the jit_revoke routes POST /api/v1/jit/{grant_id}/revoke and /agents/{did}/revoke (identity_admin), and the Session Authority's containment, which calls revoke_for_agent for every live mandate of the contained agent. revoke_for_approval also exists in the service but nothing calls it at this revision.",
+      "sources": [
+        {
+          "path": "backend/app/jit/service.py",
+          "line": 661,
+          "end_line": 758,
+          "label": "revoke / revoke_for_agent"
+        },
+        {
+          "path": "backend/app/api/routes/jit.py",
+          "line": 204,
+          "end_line": 257,
+          "label": "jit_revoke routes"
+        },
+        {
+          "path": "backend/app/sessions/authority.py",
+          "line": 295,
+          "end_line": 300,
+          "label": "containment revokes JIT"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t-req-gate",
+      "from": "requested",
+      "to": "issuance",
+      "label": "evaluate"
+    },
+    {
+      "id": "t-gate-active",
+      "from": "issuance",
+      "to": "active",
+      "label": "ALLOW · sign",
+      "variant": "emphasis"
+    },
+    {
+      "id": "t-gate-refused",
+      "from": "issuance",
+      "to": "notIssued",
+      "label": "deny / escalated",
+      "variant": "security"
+    },
+    {
+      "id": "t-use",
+      "from": "active",
+      "to": "active",
+      "label": "use: PDP ALLOW, uses+1",
+      "note": "spent atomically before the tool"
+    },
+    {
+      "id": "t-exhaust",
+      "from": "active",
+      "to": "exhausted",
+      "label": "last use"
+    },
+    {
+      "id": "t-expire",
+      "from": "active",
+      "to": "expired",
+      "label": "sweep after expires_at",
+      "variant": "dashed"
+    },
+    {
+      "id": "t-revoke-op",
+      "from": "active",
+      "to": "revoked",
+      "label": "jit_revoke (operator)",
+      "variant": "security"
+    },
+    {
+      "id": "t-revoke-contain",
+      "from": "active",
+      "to": "revoked",
+      "label": "containment",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Each use is re-decided",
+      "items": [
+        "The agent must name jit_grant_id; mandates are never auto-discovered",
+        "PIP verifies signature, key window, domain, binding, resources and the amount ceiling",
+        "The use is spent with UPDATE WHERE ACTIVE AND uses < max_uses AND expires_at > now",
+        "A retry of the same request_id does not burn a second use"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "A mandate restricts, never allows",
+      "items": [
+        "jit_satisfied is not referenced by any allow rule",
+        "A mandate cannot satisfy a human-approval requirement"
+      ]
+    }
+  ]
+}

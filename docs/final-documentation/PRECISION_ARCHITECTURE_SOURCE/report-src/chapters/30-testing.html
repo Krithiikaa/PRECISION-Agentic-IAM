@@ -1,0 +1,139 @@
+<section class="chapter" id="ch-testing">
+<h1 id="testing-and-verification">Testing and Verification</h1>
+<p class="lead">This review ran the backend test suite against an isolated test database. It reports the result exactly as obtained, including failures and their diagnosed cause. Passing tests show that the mechanisms behave as specified in this environment; they are not evidence of production readiness.</p>
+
+<h2>What was executed in this review</h2>
+<table class="fixed dense" data-caption="Test execution performed for this report (2026-12-11)">
+<colgroup><col style="width:26%"><col></colgroup>
+<tr><th>Run</th><th>Detail</th></tr>
+<tr><td>Command</td><td><code>backend/.venv/bin/python -m pytest -q -p no:cacheprovider --junitxml=…</code> (from <code>backend/</code>)</td></tr>
+<tr><td>Safety</td><td>
+  <ul>
+  <li>The suite uses database <code>agentic_iam_test</code>; <code>tests/conftest.py</code> refuses any database name without the <code>_test</code> suffix.</li>
+  <li>It uses a temporary keystore and a separate SSS Redis channel. A regression test asserts that it never publishes on the live channel.</li>
+  <li>It talks to the already-running local OPA and Keycloak containers. One test temporarily removes and restores an OPA policy data document.</li>
+  <li>No production or external system was touched, and no live gate was run.</li>
+  </ul></td></tr>
+<tr><td>Environment</td><td>Python 3.13.15 venv; PostgreSQL 16 and Redis 7 containers (started for this run); OPA 1.20.1; Keycloak 26.0.8; Ollama available.</td></tr>
+<tr><td><b>Full suite result</b></td><td><b>1,718 tests collected in 69 modules: 1,690 passed, 28 failed, 0 skipped, 0 errors</b>, in 1,651 s (27.5 min). Raw result: <code>PRECISION_ARCHITECTURE_SOURCE/test-results/junit_full_2026-12-11.xml</code> (bearer tokens in tracebacks redacted).</td></tr>
+<tr><td>Failure diagnosis</td><td>
+  <ul>
+  <li>All 28 failures are in three modules that use real Keycloak user tokens: <code>test_phase55_security_matrix</code> (22), <code>test_oidc_human_identity</code> (5) and <code>test_phase12_containment</code> (1).</li>
+  <li>Six failures show <code>HUMAN_TOKEN_EXPIRED</code> directly. The rest fail with 401, or with follow-on errors caused by an earlier 401 in the same flow.</li>
+  <li>Cause: the <code>human_token</code> fixture (<code>tests/conftest.py:609-640</code>) caches each user's access token for the whole session, with no expiry handling. The realm issues 900 s tokens (<code>accessTokenLifespan</code>). Any human-token test that runs more than 15 minutes after the first token fetch therefore receives an expired token.</li>
+  </ul></td></tr>
+<tr><td><b>Confirmation re-run</b></td><td>The three modules run alone took 95 s: <b>96 passed, 0 failed</b> (<code>test-results/junit_rerun_token_files_2026-12-11.xml</code>).</td></tr>
+<tr><td>Conclusion</td><td>Every one of the 1,718 tests passed in this environment, either in the full run or in the isolated re-run of the token-dependent modules. The 28 full-run failures are a <b>test-harness defect</b> (stale session token), not an application regression. The suite as written cannot pass in one run that lasts longer than the token lifetime. [[PI]] for test infrastructure.</td></tr>
+<tr><td>Live LLM test</td><td><code>test_llm_provider::test_real_generation</code> <b>passed</b> (32.9 s), so real Ollama generation worked in this run. Earlier project runs recorded it as skipped (<code>MODEL_CANNOT_LOAD</code>) on this 7 GiB host.</td></tr>
+</table>
+
+<h2>Per-module results</h2>
+<p class="small">* Failures in the full run only. All of them passed in the isolated re-run. [13a] marks uncommitted Phase 13a modules. Times are wall-clock seconds within the full run.</p>
+<div class="two-col"><table class="fixed dense"><colgroup><col style="width:62%"><col style="width:13%"><col style="width:12%"><col></colgroup><tr><th>Test module</th><th>Tests</th><th>Failed*</th><th>Time s</th></tr>
+<tr><td><code>test_a2a_api</code></td><td>19</td><td>–</td><td>20</td></tr>
+<tr><td><code>test_a2a_authorization</code></td><td>19</td><td>–</td><td>12</td></tr>
+<tr><td><code>test_a2a_concurrency</code></td><td>11</td><td>–</td><td>7</td></tr>
+<tr><td><code>test_a2a_envelope</code></td><td>74</td><td>–</td><td>42</td></tr>
+<tr><td><code>test_a2a_financial</code></td><td>25</td><td>–</td><td>27</td></tr>
+<tr><td><code>test_a2a_hitl</code></td><td>28</td><td>–</td><td>22</td></tr>
+<tr><td><code>test_a2a_jit</code></td><td>10</td><td>–</td><td>5</td></tr>
+<tr><td><code>test_a2a_key_rotation</code></td><td>12</td><td>–</td><td>7</td></tr>
+<tr><td><code>test_a2a_replay</code></td><td>17</td><td>–</td><td>13</td></tr>
+<tr><td><code>test_aem_enforcement</code></td><td>19</td><td>–</td><td>6</td></tr>
+<tr><td><code>test_ans_api</code></td><td>10</td><td>–</td><td>5</td></tr>
+<tr><td><code>test_ans_discovery</code></td><td>24</td><td>–</td><td>15</td></tr>
+<tr><td><code>test_ans_lifecycle</code></td><td>17</td><td>–</td><td>8</td></tr>
+<tr><td><code>test_ans_registration</code></td><td>23</td><td>–</td><td>10</td></tr>
+<tr><td><code>test_api</code></td><td>14</td><td>–</td><td>9</td></tr>
+<tr><td><code>test_approval_artifact</code></td><td>49</td><td>–</td><td>23</td></tr>
+<tr><td><code>test_approval_key_rotation</code></td><td>18</td><td>–</td><td>8</td></tr>
+<tr><td><code>test_audit_integrity</code></td><td>35</td><td>–</td><td>14</td></tr>
+<tr><td><code>test_authorization_api</code></td><td>20</td><td>–</td><td>16</td></tr>
+<tr><td><code>test_authorization_contracts</code></td><td>27</td><td>–</td><td>0</td></tr>
+<tr><td><code>test_authorization_security_matrix</code></td><td>22</td><td>–</td><td>15</td></tr>
+<tr><td><code>test_console_api</code></td><td>11</td><td>–</td><td>16</td></tr>
+<tr><td><code>test_control_plane_auth</code></td><td>28</td><td>–</td><td>26</td></tr>
+<tr><td><code>test_control_plane_security_matrix</code></td><td>38</td><td>–</td><td>46</td></tr>
+<tr><td><code>test_cors_configuration</code></td><td>20</td><td>–</td><td>2</td></tr>
+<tr><td><code>test_credential_issuance</code></td><td>20</td><td>–</td><td>35</td></tr>
+<tr><td><code>test_credential_presentation</code></td><td>22</td><td>–</td><td>41</td></tr>
+<tr><td><code>test_credential_verification</code></td><td>34</td><td>–</td><td>65</td></tr>
+<tr><td><code>test_credentials_api</code></td><td>18</td><td>–</td><td>30</td></tr>
+<tr><td><code>test_delegated_identities</code></td><td>24</td><td>–</td><td>31</td></tr>
+<tr><td><code>test_did</code></td><td>14</td><td>–</td><td>0</td></tr>
+<tr><td><code>test_dual_control</code></td><td>15</td><td>–</td><td>18</td></tr>
+<tr><td><code>test_durable_loan_workflow</code></td><td>23</td><td>–</td><td>29</td></tr>
+<tr><td><code>test_execution_events <span class="small">[13a]</span></code></td><td>20</td><td>–</td><td>30</td></tr>
+<tr><td><code>test_hitl_security_matrix</code></td><td>42</td><td>–</td><td>62</td></tr>
+</table><table class="fixed dense"><colgroup><col style="width:62%"><col style="width:13%"><col style="width:12%"><col></colgroup><tr><th>Test module</th><th>Tests</th><th>Failed*</th><th>Time s</th></tr>
+<tr><td><code>test_identity_crypto</code></td><td>14</td><td>–</td><td>0</td></tr>
+<tr><td><code>test_jit_grant_artifact</code></td><td>49</td><td>–</td><td>28</td></tr>
+<tr><td><code>test_jit_key_rotation</code></td><td>26</td><td>–</td><td>29</td></tr>
+<tr><td><code>test_jit_lifecycle</code></td><td>40</td><td>–</td><td>44</td></tr>
+<tr><td><code>test_jit_policy</code></td><td>31</td><td>–</td><td>3</td></tr>
+<tr><td><code>test_kyc_api <span class="small">[13a]</span></code></td><td>36</td><td>–</td><td>59</td></tr>
+<tr><td><code>test_kyc_units <span class="small">[13a]</span></code></td><td>46</td><td>–</td><td>0</td></tr>
+<tr><td><code>test_llm_provider</code></td><td>8</td><td>–</td><td>33</td></tr>
+<tr><td><code>test_loan_amount_policy</code></td><td>17</td><td>–</td><td>20</td></tr>
+<tr><td><code>test_loan_workflow</code></td><td>37</td><td>–</td><td>51</td></tr>
+<tr><td><code>test_mcp_authorization</code></td><td>16</td><td>–</td><td>31</td></tr>
+<tr><td><code>test_mcp_concurrency</code></td><td>3</td><td>–</td><td>5</td></tr>
+<tr><td><code>test_mcp_conformance</code></td><td>40</td><td>–</td><td>44</td></tr>
+<tr><td><code>test_mcp_integration</code></td><td>8</td><td>–</td><td>17</td></tr>
+<tr><td><code>test_mcp_security</code></td><td>26</td><td>–</td><td>62</td></tr>
+<tr><td><code>test_oidc_human_identity</code></td><td>32</td><td>5</td><td>1</td></tr>
+<tr><td><code>test_pdp_opa</code></td><td>26</td><td>–</td><td>47</td></tr>
+<tr><td><code>test_phase12_containment</code></td><td>17</td><td>1</td><td>29</td></tr>
+<tr><td><code>test_phase55_security_matrix</code></td><td>47</td><td>22</td><td>81</td></tr>
+<tr><td><code>test_phase6_security_matrix</code></td><td>46</td><td>–</td><td>68</td></tr>
+<tr><td><code>test_phase7_security_matrix</code></td><td>53</td><td>–</td><td>61</td></tr>
+<tr><td><code>test_pip</code></td><td>18</td><td>–</td><td>22</td></tr>
+<tr><td><code>test_policy_deactivation_is_durable</code></td><td>9</td><td>–</td><td>18</td></tr>
+<tr><td><code>test_presentation_replay</code></td><td>16</td><td>–</td><td>20</td></tr>
+<tr><td><code>test_production_configuration</code></td><td>31</td><td>–</td><td>0</td></tr>
+<tr><td><code>test_rate_limiting</code></td><td>35</td><td>–</td><td>4</td></tr>
+<tr><td><code>test_read_authorization</code></td><td>40</td><td>–</td><td>59</td></tr>
+<tr><td><code>test_registry</code></td><td>16</td><td>–</td><td>10</td></tr>
+<tr><td><code>test_route_security_inventory</code></td><td>20</td><td>–</td><td>4</td></tr>
+<tr><td><code>test_runtime</code></td><td>8</td><td>–</td><td>0</td></tr>
+<tr><td><code>test_session_trust_sync</code></td><td>12</td><td>–</td><td>14</td></tr>
+<tr><td><code>test_trust_and_containment</code></td><td>49</td><td>–</td><td>38</td></tr>
+<tr><td><code>test_unauthenticated_surface</code></td><td>17</td><td>–</td><td>24</td></tr>
+<tr><td><code>test_wallet</code></td><td>7</td><td>–</td><td>7</td></tr>
+</table></div>
+
+<h2>What was not executed</h2>
+<table class="fixed dense" data-caption="Verification not performed in this review">
+<colgroup><col style="width:34%"><col style="width:40%"><col></colgroup>
+<tr><th>Item</th><th>Reason</th><th>Recorded by the project</th></tr>
+<tr><td>Live gates (Phases 1–9, 4.5, 5.5, Phase 9 E2E, loan E2E)</td><td>They need the full stack (9 agents and the ANS). They attack as <code>risk-001</code> and can trigger auto-containment. Memory constraints apply.</td><td>All passing at their last runs (Chapter 9)</td></tr>
+<tr><td><code>phase12_restart_test.py</code>, <code>phase13a_gate.py</code></td><td>Need the full live stack; 13a also needs internet</td><td>RT12 18/18; 13a 43/43</td></tr>
+<tr><td>Frontend e2e (<code>console_e2e.py</code>, <code>phase12_ui_e2e.py</code>, <code>command_center_e2e.py</code>)</td><td>Need the full stack, Keycloak logins and a browser</td><td>41/41; 57/57; <b>none</b> for the Command Center</td></tr>
+<tr><td>Frontend type-check and build</td><td>Not run; there is no unit-test framework in <code>frontend/</code></td><td>—</td></tr>
+<tr><td>Load, performance, failover, DR</td><td>Never performed by the project</td><td>—</td></tr>
+<tr><td>Independent penetration test</td><td>External</td><td>—</td></tr>
+</table>
+
+<h2>Recorded history (project documents)</h2>
+<table class="fixed dense" data-caption="Backend suite totals over time, as recorded">
+<colgroup><col style="width:44%"><col style="width:26%"><col></colgroup>
+<tr><th>Milestone</th><th>Result</th><th>Source</th></tr>
+<tr><td>Phases 1–3 baseline (2026-08-30)</td><td>247</td><td>PHASE_1_3_BASELINE</td></tr>
+<tr><td>After Phase 7</td><td>1,123</td><td>PHASE_STATUS</td></tr>
+<tr><td>Phase 9 release</td><td>1,272 / 1,272</td><td>PHASE_9_RELEASE §6</td></tr>
+<tr><td>Phase 10 closure / Phase 11</td><td>1,520 passed, 1 skipped</td><td>PHASE_10_CLOSURE</td></tr>
+<tr><td>Phase 12 final</td><td>1,615 passed, 0 failed, 1 skipped</td><td>PHASE_12 §9</td></tr>
+<tr><td>Phase 13a</td><td>1,715 passed (non-LLM)</td><td>PHASE_13</td></tr>
+<tr><td><b>This review</b></td><td><b>1,718 collected; see above</b></td><td>junit (this review)</td></tr>
+</table>
+
+<h2>Coverage gaps observed</h2>
+<ul>
+<li>No backend test exercises the global <code>/api/v1/events/stream</code>.</li>
+<li>Anomaly rules JIT_ESCALATION, RATE_SPIKE and SPAWN_BURST have no dedicated test.</li>
+<li>Not tested: the ANS-outage and approval-expiry branches of the loan runner; approval-authority rotation on a keystore collision; the rate-limit header spoofing path.</li>
+<li>The route-security inventory covers the IAM API only, not the ANS or agent processes. The agent HTTP endpoints have no authentication tests, because they have no authentication.</li>
+<li>The A2A key-window tests manipulate database rows directly, because no rotation operation exists.</li>
+<li>Tooling gap: the Archify Python code analysis could not resolve internal imports (0 module edges; 2,839 imports classified as external), so the dependency analysis in Chapter 8 uses a custom AST script.</li>
+</ul>
+</section>

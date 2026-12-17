@@ -17,7 +17,7 @@ package agentic_iam.control_plane
 
 import rego.v1
 
-administration := {"policy_id": "cp-administration", "policy_version": "v1"}
+administration := {"policy_id": "cp-administration", "policy_version": "v3"}
 
 # operation -> the role required to perform it.
 # ONE map, deliberately. The UNKNOWN_CONTROL_PLANE_OPERATION rule below is
@@ -122,6 +122,7 @@ required_role := {
 	# business opening a customer's file, and the fact that it can suspend
 	# the agent processing that file does not change the answer.
 	"loan_read": "loan_admin",
+	"loan_execution_read": "loan_admin",
 
 	# Session Authority. With `identity_admin`, which already suspends and
 	# terminates agents: containment is that same authority applied across
@@ -134,6 +135,25 @@ required_role := {
 	# Automation (the end-to-end gate) submits as the loan administrator,
 	# the role that already owns application amounts.
 	"loan_workflow_submit": "loan_admin",
+
+	# Phase 13a. The core-banking system onboards customers (branch and
+	# batch onboarding have no browser) and reads them. It can NOT review
+	# KYC or open documents: those are human operations, below.
+	"customer_onboard": "loan_admin",
+	"customer_read": "loan_admin",
+	# The scheduled list download, under its own role and nothing else.
+	"sanctions_read": "sanctions_admin",
+	"sanctions_refresh": "sanctions_admin",
+}
+
+# Phase 13a. A KYC decision is a PERSON's judgement on evidence they looked
+# at, and opening a customer's identity documents is disclosure to a person.
+# No machine credential may do either, however many roles it holds.
+human_only_operations := {"kyc_review", "kyc_document_read"}
+
+deny contains object.union(administration, {"reason": "MACHINE_MAY_NOT_PERFORM_HUMAN_OPERATION"}) if {
+	principal_is_administrator
+	input.operation in human_only_operations
 }
 
 # Operations that belong to HUMANS. An administrator key is a machine
@@ -171,4 +191,5 @@ deny contains object.union(administration, {"reason": "UNKNOWN_CONTROL_PLANE_OPE
 	principal_is_administrator
 	not input.operation in object.keys(required_role)
 	not input.operation in human_operations
+	not input.operation in human_only_operations
 }

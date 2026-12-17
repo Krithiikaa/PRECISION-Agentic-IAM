@@ -1,0 +1,67 @@
+<section class="chapter" id="ch-glossary">
+<h1 id="glossary">Glossary</h1>
+<table class="fixed dense glossary">
+<colgroup><col style="width:22%"><col></colgroup>
+<tr><th>Term</th><th>Meaning in this report</th></tr>
+<tr><td>A2A</td><td>Agent-to-agent. Here, the Phase 7 signed transaction protocol for payment instructions (Chapter 14), distinct from the signed peer instructions the loan coordinator sends.</td></tr>
+<tr><td>AEM</td><td>Adapter Enforcement Middleware: the policy enforcement point. It is the only component that executes protected tools (<code>enforcement/aem.py</code>).</td></tr>
+<tr><td>ANS</td><td>Agent Naming Service: a separate process for agent registration, liveness and capability discovery (port 8100).</td></tr>
+<tr><td>Approval artifact</td><td>A VC-shaped, Ed25519-signed record of human approval, bound to one exact request.</td></tr>
+<tr><td>Binding digest</td><td>The SHA-256 over the fields that define a request (agent, action, resource, purpose, amount…). An approval is valid only for a matching digest.</td></tr>
+<tr><td>Containment</td><td>Freezing an agent everywhere through the Session Authority (Chapter 16).</td></tr>
+<tr><td>Control plane</td><td>Administrative and read API operations, guarded by <code>ControlPlaneGuard</code> and control-plane Rego.</td></tr>
+<tr><td>CSA</td><td>Cloud Security Alliance, publisher of the agentic AI IAM framework paper the project follows, and of MAESTRO.</td></tr>
+<tr><td>Data plane</td><td>Protected business actions decided by the PDP and enforced by the AEM.</td></tr>
+<tr><td>DID / DID Document</td><td>Decentralized Identifier (here <code>did:poc:…</code>) and the JSON document publishing its public key and service endpoint.</td></tr>
+<tr><td>Dual control</td><td>A requirement that two distinct humans approve (loans above ₹50,00,000; payments above ₹10,00,000).</td></tr>
+<tr><td>Fail closed</td><td>When a dependency fails, the decision is DENY.</td></tr>
+<tr><td>Gate</td><td>A live attack/acceptance script run against the full running stack at the end of a phase.</td></tr>
+<tr><td>HITL</td><td>Human in the loop: policy-required human approval (Chapter 12).</td></tr>
+<tr><td>JIT mandate</td><td>Just-in-time grant: a signed, time- and use-bounded permission to repeat an eligible action (Chapter 13).</td></tr>
+<tr><td>Maker-checker</td><td>The person who creates or submits something may not approve it.</td></tr>
+<tr><td>MAESTRO</td><td>CSA's layered threat-modelling framework for agentic AI, used by the project's self-assessment.</td></tr>
+<tr><td>MCP</td><td>Model Context Protocol, a standard for agents to list and call tools (Chapter 15).</td></tr>
+<tr><td>OPA / Rego</td><td>Open Policy Agent and its policy language: the decision engine.</td></tr>
+<tr><td>PAP / PDP / PIP / PEP</td><td>Policy Administration / Decision / Information / Enforcement Point (Chapter 11).</td></tr>
+<tr><td>Session Authority / SSS</td><td>The kill-switch service, and the Session State Synchronizer ledger it writes, which the PDP reads on every decision.</td></tr>
+<tr><td>Trust level</td><td>TRUSTED (≥ 70), REDUCED (≥ 40) or UNTRUSTED, computed as 100 minus active signal weights.</td></tr>
+<tr><td>VC / VP</td><td>Verifiable Credential (signed claims about an agent) and Verifiable Presentation (a holder-signed wrapper proving possession).</td></tr>
+<tr><td>Working tree</td><td>Files present on disk but not committed to git: Phase 13a, the redesign, the Command Center.</td></tr>
+</table>
+</section>
+
+<section class="chapter" id="ch-references">
+<h1 id="references">References</h1>
+<h2>Project sources examined</h2>
+<ul class="refs">
+<li>Repository at commit <code>29d34c0</code> ("Phases 10-12: framework completion, operations console, final hardening") plus the uncommitted working tree as of 2026-12-11.</li>
+<li><code>backend/app/</code> (26 packages), <code>backend/tests/</code> (73 files), <code>backend/alembic/versions/</code> (15 migrations), <code>policies/</code> (21 Rego modules, 4 data documents, <code>manifest.json</code>), <code>keycloak/realm-agentic-iam.json</code>, <code>frontend/src/</code>, <code>frontend/e2e/</code>, <code>scripts/</code>, <code>docker-compose*.yml</code>.</li>
+<li>Project documents in <code>docs/</code>:
+  <ul>
+  <li>README, QUICKSTART, ARCHITECTURE, SECURITY_MODEL, API</li>
+  <li>CONTROL_PLANE_SECURITY, PHASE_STATUS, PHASE_1_3_BASELINE, PHASE_2_3_AUDIT, PHASE_4_ARCHITECTURE, HITL_READINESS, HITL_SECURITY_MODEL</li>
+  <li>PHASE_6/7/8 reports, PHASE_9_RELEASE, PHASE_10_SECURITY_ASSESSMENT, PHASE_10_CLOSURE_AND_PHASE_11</li>
+  <li>FRAMEWORK_COMPLETION_REPORT, PHASE_12_FINAL_REPORT, PHASE_13_PLAN, PHASE_13</li>
+  <li>OPERATIONS_CONSOLE, OPERATIONS_RUNBOOK, PRODUCTION_DEPLOYMENT, FINAL_DEMO_GUIDE, REQUIREMENTS_TRACEABILITY</li>
+  <li>SECURITY.md</li>
+  </ul></li>
+<li>Console screenshots in <code>docs/console/</code> (captured by the project's e2e scripts, 2026-11-11).</li>
+</ul>
+<h2>External specifications referenced by the code</h2>
+<ul class="refs">
+<li>Cloud Security Alliance, agentic AI identity and access management framework paper (the reference model the project's requirements are derived from; cited in <code>docs/REQUIREMENTS_TRACEABILITY.md</code> by section and page).</li>
+<li>Cloud Security Alliance, MAESTRO threat-modelling framework (as used in <code>FRAMEWORK_COMPLETION_REPORT.md</code> §5).</li>
+<li>W3C Decentralized Identifiers (DIDs) v1.0 and Verifiable Credentials Data Model (data-model shape only; the method and proof suite are project-defined).</li>
+<li>Model Context Protocol specification, revision 2025-06-18.</li>
+<li>OAuth 2.1 (draft), RFC 7523 (<code>private_key_jwt</code>), RFC 9728 (OAuth Protected Resource Metadata), RFC 8707 (Resource Indicators: <i>not implemented</i>).</li>
+<li>OpenID Connect Core 1.0; RFC 7636 (PKCE).</li>
+<li>RFC 8032 (Ed25519), RFC 5869 (HKDF), RFC 8785 (JSON Canonicalization Scheme, followed in style).</li>
+<li>UN Security Council Consolidated List; US Treasury OFAC SDN list (Phase 13a data sources).</li>
+</ul>
+<h2>Tools used for this report</h2>
+<ul class="refs">
+<li>Archify (diagram authoring with validated delivery; code analysis for Python and TypeScript).</li>
+<li>A custom AST import-graph script (<code>code-analysis/depgraph.py</code>), used because the Archify Python adapter resolved no internal edges.</li>
+<li>pytest (backend suite run against the test database), Google Chrome headless (PDF rendering), poppler-utils (PDF validation).</li>
+</ul>
+</section>

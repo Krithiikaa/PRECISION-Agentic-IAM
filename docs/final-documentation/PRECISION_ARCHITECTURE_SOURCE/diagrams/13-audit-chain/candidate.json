@@ -1,0 +1,426 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Tamper-evident audit: HMAC, hash chain, checkpoints and verification",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/13-audit-chain/13-audit-chain.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "legend": {
+      "entries": {
+        "default": {
+          "label": "Data read or report"
+        },
+        "emphasis": {
+          "label": "Primary audit path"
+        },
+        "security": {
+          "label": "Key, signature or violation"
+        },
+        "database": {
+          "label": "PostgreSQL table (append-only trigger)"
+        }
+      }
+    }
+  },
+  "stages": [
+    {
+      "label": "Write"
+    },
+    {
+      "label": "Store and seal"
+    },
+    {
+      "label": "Chain and sign"
+    },
+    {
+      "label": "Verify"
+    },
+    {
+      "label": "Run and signal"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "record",
+      "type": "backend",
+      "stage": 0,
+      "row": 1,
+      "label": "AuditService.record",
+      "sublabel": "single write path",
+      "explanation": "Every module writes audit events through AuditService.record, which calls AuditRepository.record. The repository generates the event id, normalises the metadata through a JSON round trip, computes the MAC over exactly what will be stored, and inserts the row in the caller's transaction.",
+      "sources": [
+        {
+          "path": "backend/app/audit/service.py",
+          "line": 12,
+          "end_line": 28,
+          "label": "AuditService.record"
+        },
+        {
+          "path": "backend/app/db/repositories/audit.py",
+          "line": 26,
+          "end_line": 64,
+          "label": "write-time MAC"
+        }
+      ]
+    },
+    {
+      "id": "macKey",
+      "type": "security",
+      "stage": 0,
+      "row": 2,
+      "label": "MAC key",
+      "sublabel": "HKDF from master key",
+      "explanation": "HKDF-SHA256 over KEYSTORE_MASTER_KEY with info precision/audit-event-mac/v1. The derived key is never stored in the database. MAC = HMAC-SHA256 over a canonical encoding of the domain, event id, the eight event fields and the metadata; it excludes seq and occurred_at. Not covered: an attacker who holds both the database and the master key can forge history (no HSM/KMS; blocked external).",
+      "sources": [
+        {
+          "path": "backend/app/audit/integrity.py",
+          "line": 147,
+          "end_line": 160,
+          "label": "derive_mac_key, compute_mac"
+        },
+        {
+          "path": "backend/app/audit/integrity.py",
+          "line": 46,
+          "end_line": 49,
+          "label": "master-key limitation"
+        }
+      ]
+    },
+    {
+      "id": "events",
+      "type": "database",
+      "stage": 1,
+      "row": 1,
+      "emphasis": true,
+      "label": "audit_events",
+      "sublabel": "row + integrity_mac",
+      "explanation": "One row per event: id, monotonic seq, occurred_at, event_type, agent_did, session_id, request_id, resource, action, decision, reason, metadata and integrity_mac. A BEFORE UPDATE OR DELETE trigger (audit_append_only) refuses ordinary changes on audit_events, audit_chain and audit_checkpoints; it does not stop the table owner, which is the case the chain exists for. Not covered: rows older than the genesis covers_from_seq (legacy rows written before migration d12a0c4e7b51) are counted and reported, never marked verified.",
+      "sources": [
+        {
+          "path": "backend/app/audit/integrity.py",
+          "line": 79,
+          "end_line": 96,
+          "label": "append-only trigger"
+        },
+        {
+          "path": "backend/alembic/versions/d12a0c4e7b51_phase12_audit_integrity.py",
+          "line": 66,
+          "end_line": 85,
+          "label": "genesis covers_from_seq"
+        }
+      ]
+    },
+    {
+      "id": "sealer",
+      "type": "backend",
+      "stage": 1,
+      "row": 2,
+      "label": "Sealer",
+      "sublabel": "every 2 s · advisory lock",
+      "explanation": "The _audit_integrity loop in the IAM API calls AuditChain.seal every audit_seal_interval_seconds (2 s). seal() takes pg_advisory_xact_lock(SEALER_LOCK_KEY), looks back 5,000 seq from the highest sealed seq (a full sweep at start-up and after each verification) and chains committed, unsealed rows in sealing order, up to 2,000 per pass. Not covered: a row deleted between its commit and its sealing (about the 2 s interval) leaves no trace in the chain.",
+      "sources": [
+        {
+          "path": "backend/app/audit/chain.py",
+          "line": 99,
+          "end_line": 145,
+          "label": "seal"
+        },
+        {
+          "path": "backend/app/main.py",
+          "line": 146,
+          "end_line": 191,
+          "label": "_audit_integrity loop"
+        },
+        {
+          "path": "backend/app/audit/integrity.py",
+          "line": 38,
+          "end_line": 45,
+          "label": "stated gaps"
+        }
+      ]
+    },
+    {
+      "id": "ckKey",
+      "type": "security",
+      "stage": 1,
+      "row": 3,
+      "label": "Checkpoint key",
+      "sublabel": "Ed25519 in keystore",
+      "explanation": "Key id did:poc:service:audit-integrity#checkpoint-1, created in the keystore on first use. Verifiers trust the keystore's public key, or a key an auditor pinned out of band (AUDIT_PINNED_CHECKPOINT_KEY or the script's --public-key); never a key read from the database.",
+      "sources": [
+        {
+          "path": "backend/app/audit/chain.py",
+          "line": 52,
+          "end_line": 71,
+          "label": "checkpoint and trusted keys"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 345,
+          "end_line": 348,
+          "label": "kid, pinned key"
+        }
+      ]
+    },
+    {
+      "id": "chain",
+      "type": "database",
+      "stage": 2,
+      "row": 1,
+      "emphasis": true,
+      "label": "audit_chain",
+      "sublabel": "entry_hash ← prev_hash",
+      "explanation": "Genesis entry 0 links to 64 zeros. Each EVENT entry stores content_hash = SHA-256 over id, seq, occurred_at, fields, metadata and MAC, and entry_hash = SHA-256 over chain_index, kind, event_seq, event_id, content_hash and prev_hash. UNIQUE constraints on chain_index, event_id and event_seq turn any sealer race into an error rather than a fork.",
+      "sources": [
+        {
+          "path": "backend/app/audit/integrity.py",
+          "line": 176,
+          "end_line": 193,
+          "label": "content and entry hash"
+        },
+        {
+          "path": "backend/app/audit/chain.py",
+          "line": 127,
+          "end_line": 136,
+          "label": "linking entries"
+        }
+      ]
+    },
+    {
+      "id": "checkpoints",
+      "type": "database",
+      "stage": 2,
+      "row": 2,
+      "label": "audit_checkpoints",
+      "sublabel": "signed head (30 s / 1,000)",
+      "explanation": "When new entries were sealed and 30 s have passed or 1,000 entries were added since the last checkpoint, the sealer signs (chain_index, entry_hash, signed_at, kid) with Ed25519 and also writes the checkpoint to the process log. Not covered by the database alone: truncating the tail together with every later checkpoint; that is detectable only against a checkpoint retained outside the system (GET /api/v1/audit/integrity/checkpoints, script --expect-checkpoint).",
+      "sources": [
+        {
+          "path": "backend/app/audit/chain.py",
+          "line": 147,
+          "end_line": 173,
+          "label": "_maybe_checkpoint"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 338,
+          "end_line": 344,
+          "label": "intervals"
+        }
+      ]
+    },
+    {
+      "id": "verifierRules",
+      "type": "security",
+      "stage": 3,
+      "row": 1,
+      "label": "ChainVerifier",
+      "sublabel": "hashes, MACs, signatures",
+      "explanation": "Shared by the in-process check, the API and the offline script. Findings: CHAIN_GAP, ENTRY_HASH_MISMATCH, GENESIS_INVALID, CHAIN_LINK_BROKEN, EVENT_DELETED, EVENT_MODIFIED, EVENT_MAC_MISSING/INVALID, CHECKPOINT_UNTRUSTED_KEY, CHECKPOINT_SIGNATURE_INVALID, CHECKPOINT_MISMATCH and UNSEALED_STALE (unsealed past the 120 s grace). Unsealed rows are MAC-checked only. Not covered: other tables (loan_workflow_transitions, security_incidents, agent_session_states, approval_requests) are not hash-chained; their changes appear only as audit events.",
+      "sources": [
+        {
+          "path": "backend/app/audit/integrity.py",
+          "line": 266,
+          "end_line": 376,
+          "label": "ChainVerifier"
+        },
+        {
+          "path": "backend/app/audit/chain.py",
+          "line": 176,
+          "end_line": 219,
+          "label": "verify()"
+        }
+      ]
+    },
+    {
+      "id": "loop",
+      "type": "backend",
+      "stage": 4,
+      "row": 0,
+      "label": "In-process check",
+      "sublabel": "every 900 s",
+      "explanation": "The same _audit_integrity loop runs AuditChain.verify every audit_verify_interval_seconds (900 s; first run 30 s after start). OK writes AUDIT_INTEGRITY_VERIFIED; a failure calls report_violation.",
+      "sources": [
+        {
+          "path": "backend/app/main.py",
+          "line": 158,
+          "end_line": 184,
+          "label": "verify cadence"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "stage": 4,
+      "row": 2,
+      "label": "GET /audit/integrity",
+      "sublabel": "audit_read · on demand",
+      "explanation": "GET /api/v1/audit/integrity runs the full verification server-side; a failure is also reported as a violation so asking cannot hide the answer. GET /api/v1/audit/integrity/checkpoints serves checkpoints and the trusted key for external anchoring.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/audit.py",
+          "line": 93,
+          "end_line": 129,
+          "label": "integrity routes"
+        }
+      ]
+    },
+    {
+      "id": "offline",
+      "type": "backend",
+      "stage": 4,
+      "row": 3,
+      "label": "verify_audit_chain.py",
+      "sublabel": "offline · READ ONLY txn",
+      "explanation": "Runs outside the IAM API against the database in a READ ONLY transaction, with the checkpoint public key pinned on the command line. --expect-checkpoint idx:hash checks an externally retained checkpoint (EXTERNAL_CHECKPOINT_MISMATCH). --check-macs needs KEYSTORE_MASTER_KEY; without it MACs are reported NOT CHECKED, never passed. Exit 0 verified, 1 violation, 2 usage or connection error.",
+      "sources": [
+        {
+          "path": "scripts/verify_audit_chain.py",
+          "line": 1,
+          "end_line": 19,
+          "label": "contract, exit codes"
+        },
+        {
+          "path": "scripts/verify_audit_chain.py",
+          "line": 66,
+          "end_line": 100,
+          "label": "READ ONLY, expect-checkpoint"
+        }
+      ]
+    },
+    {
+      "id": "alert",
+      "type": "security",
+      "stage": 4,
+      "row": 1,
+      "label": "Integrity violation",
+      "sublabel": "event + CRITICAL alert",
+      "explanation": "report_violation writes AUDIT_INTEGRITY_VIOLATION (findings attached) and an unattributed CRITICAL security alert, de-duplicated per finding set, with instructions to preserve the database and compare against an externally retained checkpoint.",
+      "sources": [
+        {
+          "path": "backend/app/audit/chain.py",
+          "line": 221,
+          "end_line": 263,
+          "label": "report_violation"
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "f-key",
+      "from": "macKey",
+      "to": "record",
+      "label": "HMAC key",
+      "variant": "security"
+    },
+    {
+      "id": "f-insert",
+      "from": "record",
+      "to": "events",
+      "label": "row + MAC",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f-unsealed",
+      "from": "events",
+      "to": "sealer",
+      "label": "committed rows"
+    },
+    {
+      "id": "f-sign",
+      "from": "ckKey",
+      "to": "sealer",
+      "label": "Ed25519 sign",
+      "variant": "security"
+    },
+    {
+      "id": "f-link",
+      "from": "sealer",
+      "to": "chain",
+      "label": "linked entries",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f-ckpt",
+      "from": "sealer",
+      "to": "checkpoints",
+      "label": "signed head",
+      "variant": "security"
+    },
+    {
+      "id": "f-walk",
+      "from": "chain",
+      "to": "verifierRules",
+      "label": "chain ⋈ events"
+    },
+    {
+      "id": "f-cp",
+      "from": "checkpoints",
+      "to": "verifierRules",
+      "label": "checkpoints",
+      "variant": "security"
+    },
+    {
+      "id": "f-loop",
+      "from": "verifierRules",
+      "to": "loop",
+      "label": "report"
+    },
+    {
+      "id": "f-api",
+      "from": "verifierRules",
+      "to": "api",
+      "label": "report"
+    },
+    {
+      "id": "f-offline",
+      "from": "verifierRules",
+      "to": "offline",
+      "label": "report, exit 0/1/2"
+    },
+    {
+      "id": "f-alert-loop",
+      "from": "loop",
+      "to": "alert",
+      "label": "violation",
+      "variant": "security"
+    },
+    {
+      "id": "f-alert-api",
+      "from": "api",
+      "to": "alert",
+      "label": "violation",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Covered",
+      "items": [
+        "Modification, deletion, reordering or insertion of sealed rows.",
+        "Forged rows without the master key (MAC), even before sealing.",
+        "Chain rewrite or tail truncation behind a surviving checkpoint."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Not covered",
+      "items": [
+        "Legacy rows before the genesis covers_from_seq.",
+        "Deleting a row in the ~2 s between commit and sealing.",
+        "Truncating the tail together with every later checkpoint, unless a checkpoint was kept outside.",
+        "An attacker holding both the database and the master key.",
+        "Other tables: they are not hash-chained."
+      ]
+    }
+  ]
+}

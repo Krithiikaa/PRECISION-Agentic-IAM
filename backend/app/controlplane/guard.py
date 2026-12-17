@@ -279,6 +279,17 @@ OPERATIONS: dict[str, ControlPlaneOperation] = {
         "loan_application",
     ),
 
+    # Phase 12 (Command Center). A workflow's EXECUTION trail: every agent,
+    # PDP decision and enforcement step of one application. Narrower than
+    # `loan_read` on purpose: a loan officer sees the execution of the
+    # applications THEY submitted (decided in Rego against the officer of
+    # record, read server-side), an auditor sees all of them.
+    "loan_execution_read": ControlPlaneOperation(
+        "loan_execution_read", ControlPlaneClass.AUTHORIZED_READ,
+        "Read one loan workflow's execution events (agents, decisions, enforcement).",
+        "loan_workflow",
+    ),
+
     # --- Session Authority: the kill switch and its reversal --------------
     # HIGH_RISK because containment takes an agent out of service across
     # every protocol at once, and reinstatement puts a once-suspect agent
@@ -325,6 +336,41 @@ OPERATIONS: dict[str, ControlPlaneOperation] = {
         "anomaly_scan", ControlPlaneClass.AUTHORIZED_MUTATION,
         "Run the anomaly detector over unprocessed audit events now.",
         "audit",
+    ),
+    # --- Phase 13a: customers, KYC and sanctions screening ----------------
+    # MAKER: a loan officer onboards a customer and uploads their documents.
+    "customer_onboard": ControlPlaneOperation(
+        "customer_onboard", ControlPlaneClass.AUTHORIZED_MUTATION,
+        "Onboard a customer and upload their KYC documents.", "customer",
+    ),
+    # Customer records carry PAN, contact details and KYC status.
+    "customer_read": ControlPlaneOperation(
+        "customer_read", ControlPlaneClass.AUTHORIZED_READ,
+        "Read customer records, KYC status and screening results.", "customer",
+    ),
+    # The document FILES themselves (identity, address and income proofs).
+    # Narrower than customer_read: opening one is recorded on the document.
+    "kyc_document_read": ControlPlaneOperation(
+        "kyc_document_read", ControlPlaneClass.AUTHORIZED_READ,
+        "Open an uploaded KYC document.", "customer",
+    ),
+    # CHECKER: accept/reject documents, dispose of sanctions matches, verify
+    # or reject the customer. A human operation, and never by the maker.
+    "kyc_review": ControlPlaneOperation(
+        "kyc_review", ControlPlaneClass.AUTHORIZED_MUTATION,
+        "Review a customer's KYC: documents, sanctions matches, final decision.",
+        "customer",
+    ),
+    "sanctions_read": ControlPlaneOperation(
+        "sanctions_read", ControlPlaneClass.AUTHORIZED_READ,
+        "Read which official sanctions lists are loaded, and from when.",
+        "sanctions_list",
+    ),
+    # Downloading the official lists and re-screening every open customer.
+    "sanctions_refresh": ControlPlaneOperation(
+        "sanctions_refresh", ControlPlaneClass.AUTHORIZED_MUTATION,
+        "Download the official UN and OFAC lists and re-screen open customers.",
+        "sanctions_list",
     ),
 }
 

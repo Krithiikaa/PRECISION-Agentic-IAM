@@ -1,0 +1,62 @@
+<section class="chapter" id="ch-stack">
+<h1 id="technology-stack">Technology Stack</h1>
+<p class="lead">This chapter lists every technology the running system actually imports or starts, with the version pinned in the repository and the version installed on the development host. Versions come from <code>backend/requirements*.txt</code>, <code>backend/.venv</code>, <code>frontend/package-lock.json</code>, <code>docker-compose.yml</code> and the running containers. The full inventory is in <code>PRECISION_TECHNOLOGY_INVENTORY.md</code>.</p>
+
+<h2>Backend</h2>
+<table class="fixed dense" data-caption="Backend runtime and libraries">
+<colgroup><col style="width:20%"><col style="width:16%"><col style="width:16%"><col></colgroup>
+<tr><th>Technology</th><th>Pinned</th><th>Installed</th><th>Used for (evidence)</th></tr>
+<tr><td>Python</td><td>≥ 3.11 (pyproject); 3.12-slim (Dockerfile)</td><td>3.13.15 (host venv)</td><td>All backend processes: IAM API, ANS, agents, scripts</td></tr>
+<tr><td>FastAPI / Starlette</td><td>0.115.6</td><td>0.115.6 / 0.41.3</td><td>IAM API, ANS and agent HTTP services</td></tr>
+<tr><td>Uvicorn [standard]</td><td>0.34.0</td><td>0.34.0</td><td>ASGI server</td></tr>
+<tr><td>Pydantic / pydantic-settings</td><td>2.10.4 / 2.7.0</td><td>same</td><td>Schemas; <code>core/config.py</code> with production validators</td></tr>
+<tr><td>SQLAlchemy (async) / Alembic</td><td>2.0.36 / 1.14.0</td><td>same</td><td>ORM over 51 tables; 15 linear migrations</td></tr>
+<tr><td>psycopg [binary]</td><td>3.2.3</td><td>3.2.3</td><td>PostgreSQL driver (async engine, plus sync in the offline verifier)</td></tr>
+<tr><td>cryptography</td><td>44.0.0</td><td>44.0.0</td><td>Ed25519 signing, AES-256-GCM keystore, HKDF-SHA256, HMAC (<code>identity/keys.py</code>, <code>audit/integrity.py</code>)</td></tr>
+<tr><td>PyJWT [crypto]</td><td>2.10.1</td><td>2.10.1</td><td>Keycloak RS256 token validation (console and MCP)</td></tr>
+<tr><td>base58</td><td>2.1.1</td><td>2.1.1</td><td>Multibase public keys in DID Documents</td></tr>
+<tr><td>httpx</td><td>0.28.1</td><td>0.28.1</td><td>OPA, Keycloak JWKS, Ollama, ANS, peer agents, sanctions download</td></tr>
+<tr><td>redis-py</td><td>5.2.1</td><td>5.2.1</td><td>Rate limiter; SSS publish/subscribe</td></tr>
+<tr><td>structlog</td><td>24.4.0</td><td>24.4.0</td><td>Structured logging</td></tr>
+<tr><td>typer / rich</td><td>0.27.1 / 13.9.4</td><td>same</td><td>Operator CLI <code>app/cli.py</code>, which works directly on the database and keystore</td></tr>
+<tr><td>pytest / pytest-asyncio / anyio</td><td>8.3.4 / 0.25.0 / 4.7.0</td><td>same</td><td>73 test files (Chapter 24)</td></tr>
+</table>
+
+<h2>Frontend</h2>
+<table class="fixed dense" data-caption="Frontend packages (lockfile = installed)">
+<colgroup><col style="width:26%"><col style="width:18%"><col style="width:18%"><col></colgroup>
+<tr><th>Package</th><th>Spec</th><th>Installed</th><th>Notes</th></tr>
+<tr><td>React / react-dom</td><td>^19.0.0</td><td>19.2.8</td><td>Single-page console</td></tr>
+<tr><td>TypeScript</td><td>^5.7.2</td><td>5.9.3</td><td>Strict build <code>tsc -b &amp;&amp; vite build</code></td></tr>
+<tr><td>Vite / @vitejs/plugin-react</td><td>^6.0.7 / ^4.3.4</td><td>6.4.3 / 4.7.0</td><td>Dev server and preview on :5173; proxy to :8000</td></tr>
+<tr><td>Tailwind CSS</td><td>^4.0.0</td><td>4.3.3</td><td>Styling</td></tr>
+<tr><td>motion</td><td>14.7.1</td><td>14.7.1</td><td>Animations (uncommitted redesign)</td></tr>
+<tr><td>Node.js</td><td>≥ 20 (setup.sh)</td><td>v22 (host); node:22-alpine (Dockerfile)</td><td>No <code>engines</code> field in package.json</td></tr>
+</table>
+
+<h2>Infrastructure services</h2>
+<table class="fixed dense" data-caption="Infrastructure services">
+<colgroup><col style="width:16%"><col style="width:28%"><col style="width:14%"><col></colgroup>
+<tr><th>Service</th><th>Image</th><th>Running version</th><th>Role</th></tr>
+<tr><td>PostgreSQL</td><td>postgres:16-alpine</td><td>16.15</td><td>All persistence (host port 5433)</td></tr>
+<tr><td>Redis</td><td>redis:7-alpine (AOF)</td><td>7.4.11</td><td>Rate-limit counters; SSS channel <code>agentic-iam:sss</code> (6380)</td></tr>
+<tr><td>Open Policy Agent</td><td>openpolicyagent/opa:<b>latest</b> (unpinned)</td><td>1.20.1</td><td>PDP engine for 21 Rego modules (127.0.0.1:8181)</td></tr>
+<tr><td>Keycloak</td><td>quay.io/keycloak/keycloak:26.0</td><td>26.0.8</td><td>OIDC for humans; OAuth for MCP agent clients (127.0.0.1:8080)</td></tr>
+<tr><td>Ollama</td><td>host binary, not in compose</td><td>model <code>llama3:latest</code></td><td>Optional LLM for agent <code>/task</code> and capability resolution; not used by the loan workflow</td></tr>
+</table>
+
+<h2>Cryptography and protocols</h2>
+<table class="fixed dense" data-caption="Cryptographic primitives and where they are used">
+<colgroup><col style="width:24%"><col></colgroup>
+<tr><th>Primitive / format</th><th>Used for</th></tr>
+<tr><td>Ed25519</td><td>Agent, issuer, administrator, approval-authority, JIT-authority and audit-checkpoint signatures</td></tr>
+<tr><td>AES-256-GCM + HKDF-SHA256</td><td>Encrypted file keystore under <code>KEYSTORE_MASTER_KEY</code>. No private key is stored in the database.</td></tr>
+<tr><td>HMAC-SHA256</td><td>Audit write-time MAC; Aadhaar storage (Phase 13a)</td></tr>
+<tr><td>SHA-256</td><td>Hash chain, binding digests, document digests, request-body digests</td></tr>
+<tr><td>RS256 JWT</td><td>Keycloak access tokens (console audience <code>agentic-iam-api</code>; MCP audience <code>agentic-iam-mcp</code>)</td></tr>
+<tr><td>EdDSA <code>private_key_jwt</code></td><td>MCP agent client authentication to Keycloak</td></tr>
+<tr><td>W3C DID / VC data model (project method <code>did:poc</code>)</td><td>Agent identity and credentials. The proof suite <code>PocEd25519Signature2026</code> is project-defined, not a registered W3C suite.</td></tr>
+<tr><td>MCP 2025-06-18 (subset); RFC 9728</td><td>Agent tool gateway (Chapter 15)</td></tr>
+</table>
+<div class="callout warn"><span class="t">Not standards-conformant by design</span><code>did:poc</code> is a proof-of-concept DID method resolved only by this system, and the VC proof format is project-defined. Interoperability with external DID resolvers or VC verifiers was not attempted and is not claimed. [[NA]] for external conformance.</div>
+</section>

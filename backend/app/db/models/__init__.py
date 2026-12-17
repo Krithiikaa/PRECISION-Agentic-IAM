@@ -45,6 +45,14 @@ from app.db.models.loan import (
     LoanWorkflowRecord,
     LoanWorkflowTransition,
 )
+from app.db.models.kyc import (
+    Customer,
+    KycDocument,
+    KycReview,
+    SanctionsEntry,
+    SanctionsList,
+    SanctionsScreening,
+)
 from app.db.models.authorization import (
     AuthorizationDecisionRecord,
     PolicyRecord,
@@ -105,6 +113,12 @@ __all__ = [
     "LoanDocumentRecord",
     "LoanWorkflowRecord",
     "LoanWorkflowTransition",
+    "Customer",
+    "KycDocument",
+    "KycReview",
+    "SanctionsEntry",
+    "SanctionsList",
+    "SanctionsScreening",
     "AuthorizationDecisionRecord",
     "PolicyRecord",
     "PolicyStatus",

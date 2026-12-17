@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "startedAt": "2026-12-11T17:06:56.413Z",
+  "specification": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+    "sha256": "7adf2639d882b83c7a4c63f90859888f26e87381e5ae62fa225ad357b9351581",
+    "bytes": 34086
+  },
+  "artifact": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html"
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/usr/bin/node",
+        "/home/krithiii/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "workflow",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "6c04a06b-e894-4f98-b897-09fec98c4aca",
+        "stage": "render",
+        "type": "workflow",
+        "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+        "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html",
+        "error": "Workflow layout validation failed:\n- Label \"Read registry, credentials, audit, policies\" (~292px) is wider than component \"iam_read\" (200px) — shorten the label or increase node.width.\n- [composition/proper-crossing] showcase workflow edges[16] id \"ch_decide__ch_deny\" \"ch_decide\" -> \"ch_deny\" crosses edges[17] id \"ag_a2a__pay_view\" \"ag_a2a\" -> \"pay_view\" at [1058.8, 544] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/arrowhead-collision] workflow arrows \"kyc_refresh__kyc_docs\" and \"lo_onboard__kyc_docs\" overlap at their destination (clearance 7px; minimum 9.799999999999999px).",
+        "diagnostics": [
+          {
+            "code": "workflow/node-label-overflow",
+            "severity": "error",
+            "message": "Label \"Read registry, credentials, audit, policies\" (~292px) is wider than component \"iam_read\" (200px) — shorten the label or increase node.width.",
+            "subject": {
+              "diagramType": "workflow",
+              "node": "iam_read",
+              "path": "/nodes/25/label"
+            },
+            "evidence": {
+              "widthPx": 200,
+              "requiredWidthPx": 287
+            },
+            "supportedFixes": []
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[16] id \"ch_decide__ch_deny\" \"ch_decide\" -> \"ch_deny\" crosses edges[17] id \"ag_a2a__pay_view\" \"ag_a2a\" -> \"pay_view\" at [1058.8, 544] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 16,
+              "id": "ch_decide__ch_deny",
+              "from": "ch_decide",
+              "to": "ch_deny"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 17,
+                "id": "ag_a2a__pay_view",
+                "from": "ag_a2a",
+                "to": "pay_view"
+              },
+              "point": [
+                1058.7999999999997,
+                544.0000000000001
+              ],
+              "segmentIndex": 2,
+              "otherSegmentIndex": 0
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/arrowhead-collision",
+            "severity": "error",
+            "message": "[composition/arrowhead-collision] workflow arrows \"kyc_refresh__kyc_docs\" and \"lo_onboard__kyc_docs\" overlap at their destination (clearance 7px; minimum 9.799999999999999px).",
+            "subject": {
+              "diagramType": "workflow",
+              "edge": "kyc_refresh__kyc_docs",
+              "from": "kyc_refresh",
+              "to": "kyc_docs"
+            },
+            "evidence": {
+              "otherEdge": "lo_onboard__kyc_docs",
+              "distancePx": 7,
+              "minimumPx": 9.799999999999999
+            },
+            "supportedFixes": [
+              "use separate destination sides or ports with clearance for both arrow markers"
+            ]
+          }
+        ],
+        "provenance": "absent",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "workflow/node-label-overflow",
+      "severity": "error",
+      "message": "Label \"Read registry, credentials, audit, policies\" (~292px) is wider than component \"iam_read\" (200px) — shorten the label or increase node.width.",
+      "subject": {
+        "diagramType": "workflow",
+        "node": "iam_read",
+        "path": "/nodes/25/label"
+      },
+      "evidence": {
+        "widthPx": 200,
+        "requiredWidthPx": 287
+      },
+      "supportedFixes": []
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[16] id \"ch_decide__ch_deny\" \"ch_decide\" -> \"ch_deny\" crosses edges[17] id \"ag_a2a__pay_view\" \"ag_a2a\" -> \"pay_view\" at [1058.8, 544] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 16,
+        "id": "ch_decide__ch_deny",
+        "from": "ch_decide",
+        "to": "ch_deny"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 17,
+          "id": "ag_a2a__pay_view",
+          "from": "ag_a2a",
+          "to": "pay_view"
+        },
+        "point": [
+          1058.7999999999997,
+          544.0000000000001
+        ],
+        "segmentIndex": 2,
+        "otherSegmentIndex": 0
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/arrowhead-collision",
+      "severity": "error",
+      "message": "[composition/arrowhead-collision] workflow arrows \"kyc_refresh__kyc_docs\" and \"lo_onboard__kyc_docs\" overlap at their destination (clearance 7px; minimum 9.799999999999999px).",
+      "subject": {
+        "diagramType": "workflow",
+        "edge": "kyc_refresh__kyc_docs",
+        "from": "kyc_refresh",
+        "to": "kyc_docs"
+      },
+      "evidence": {
+        "otherEdge": "lo_onboard__kyc_docs",
+        "distancePx": 7,
+        "minimumPx": 9.799999999999999
+      },
+      "supportedFixes": [
+        "use separate destination sides or ports with clearance for both arrow markers"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/review-3/15-role-journeys.finalize.json",
+    "summaryReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/review-3/15-role-journeys.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-11T17:06:58.178Z",
+  "durationMs": 1765,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-11T16:50:31.568Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

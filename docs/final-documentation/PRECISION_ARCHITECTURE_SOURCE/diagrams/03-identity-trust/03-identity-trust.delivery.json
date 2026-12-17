@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "404c8048-2016-4dfa-954c-96af1590efcb",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/03-identity-trust/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/03-identity-trust/03-identity-trust.html",
+  "specification": {
+    "sha256": "e3eac77b23c3f2c1d1dc14f8dd72d1c2632b52b1c26d685feb4019cc0760f7c7",
+    "bytes": 23912
+  },
+  "artifact": {
+    "sha256": "e8df2f7c7b8ed0ac7bb06acc9b91c89d6303eb7b99b0aaf57ca4372f41e71166",
+    "bytes": 993771
+  }
+}

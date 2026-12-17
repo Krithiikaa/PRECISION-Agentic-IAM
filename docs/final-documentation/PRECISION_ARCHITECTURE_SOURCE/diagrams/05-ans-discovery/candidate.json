@@ -1,0 +1,596 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "ANS registration, liveness and capability discovery",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/05-ans-discovery/05-ans-discovery.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Agent / ANS step"
+        },
+        "security": {
+          "label": "Security check or refusal"
+        },
+        "messagebus": {
+          "label": "ANS background task"
+        },
+        "database": {
+          "label": "Database query"
+        }
+      }
+    },
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "lanes": [
+    {
+      "id": "agent",
+      "label": "Specialist agent process: AEM + PDP decide who MAY"
+    },
+    {
+      "id": "ans",
+      "label": "ANS registry :8100"
+    },
+    {
+      "id": "decay",
+      "label": "Refusals, decay, rejection",
+      "variant": "exception"
+    },
+    {
+      "id": "coord",
+      "label": "Coordinator agent"
+    },
+    {
+      "id": "disc",
+      "label": "ANS discovery engine: answers who CAN"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_checks",
+      "label": "Per-candidate checks: first failure rejects (reason persisted)",
+      "lane": "disc",
+      "fromCol": 2,
+      "toCol": 4,
+      "variant": "security"
+    }
+  ],
+  "mainPath": [
+    "c_cap",
+    "c_disc",
+    "d_sql",
+    "d_c1",
+    "d_c2",
+    "d_c3",
+    "d_rank",
+    "c_verify",
+    "c_work"
+  ],
+  "nodes": [
+    {
+      "id": "a_sign",
+      "lane": "agent",
+      "col": 0,
+      "type": "backend",
+      "label": "Sign registration",
+      "sublabel": "own Ed25519 key",
+      "explanation": "The agent builds RegistrationPayload {did, endpoint, sorted capabilities, organization, nonce = token_urlsafe(18), timestamp, proofPurpose 'ansRegistration'}, canonicalises it and signs it with its own Ed25519 key, then POSTs it to /api/v1/ans/register. The route itself is unauthenticated: the registration proof is the authentication.",
+      "sources": [
+        {
+          "path": "backend/app/agents/ans_client.py",
+          "line": 72,
+          "end_line": 81,
+          "label": "build_signed_registration"
+        },
+        {
+          "path": "backend/app/ans/proof.py",
+          "line": 57,
+          "end_line": 100,
+          "label": "RegistrationPayload"
+        }
+      ]
+    },
+    {
+      "id": "r_checks",
+      "lane": "ans",
+      "col": 1,
+      "type": "security",
+      "label": "9 registration checks",
+      "sublabel": "DID, nonce, signature",
+      "explanation": "ANSRegistry.register runs, in order and stopping at the first failure: (1) DID syntax, (2) DID registered in the IAM agent registry, (3) identity eligible (not SUSPENDED or TERMINATED), (4) DID Document resolves to a verification method, (5) endpoint is http(s) with a host and at most 512 chars, (6) 1 to 32 capabilities matching ^[a-z][a-z0-9_]{2,63}$, (7) timestamp within +/-300 s, (8) nonce not used by an accepted proof, (9) Ed25519 signature over the canonical payload. Every attempt, accepted or rejected, is stored in ans_registration_proofs. Endpoint substitution or capability escalation breaks the signature.",
+      "sources": [
+        {
+          "path": "backend/app/ans/registry.py",
+          "line": 159,
+          "end_line": 277,
+          "label": "register(): 9 checks"
+        },
+        {
+          "path": "backend/app/ans/registry.py",
+          "line": 372,
+          "end_line": 390,
+          "label": "_record_proof"
+        }
+      ]
+    },
+    {
+      "id": "r_ok",
+      "lane": "ans",
+      "col": 2,
+      "type": "backend",
+      "label": "Registered ACTIVE",
+      "sublabel": "capabilities + VC index",
+      "explanation": "On acceptance the registry upserts the ans_agents row as ACTIVE, replaces its capability rows, re-indexes its credentials from live database status, records the proof row and audits ANS registration. Response 201.",
+      "sources": [
+        {
+          "path": "backend/app/ans/registry.py",
+          "line": 279,
+          "end_line": 325,
+          "label": "accept branch"
+        }
+      ]
+    },
+    {
+      "id": "x_403",
+      "lane": "decay",
+      "col": 1,
+      "type": "security",
+      "label": "HTTP 403",
+      "sublabel": "failing check named",
+      "explanation": "A rejected registration is answered with HTTP 403 naming the failing check (an answer, not a server error). Rejected attempts are persisted but do not burn the nonce.",
+      "sources": [
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 119,
+          "end_line": 129,
+          "label": "POST /register: 201 or 403"
+        }
+      ]
+    },
+    {
+      "id": "a_hb",
+      "lane": "agent",
+      "col": 3,
+      "type": "backend",
+      "label": "Heartbeat every 15 s",
+      "sublabel": "signed control-plane proof",
+      "explanation": "The agent's heartbeat loop POSTs {did, status ACTIVE, active_tasks, timestamp} to /api/v1/ans/heartbeat with an X-CP-* control-plane proof (method, path, body SHA-256, nonce, timestamp, purpose controlPlaneRequest). On ANY failed heartbeat it re-registers with a fresh signed proof.",
+      "sources": [
+        {
+          "path": "backend/app/agents/ans_client.py",
+          "line": 126,
+          "end_line": 169,
+          "label": "heartbeat / heartbeat_loop"
+        }
+      ]
+    },
+    {
+      "id": "r_hb",
+      "lane": "ans",
+      "col": 3,
+      "type": "backend",
+      "label": "Heartbeat accepted",
+      "sublabel": "guard ans_heartbeat (self)",
+      "tag": "cannot move endpoint",
+      "explanation": "ControlPlaneGuard('ans_heartbeat', target = body.did) authenticates the proof and asks the PDP; agent_self.rego allows it only when principal == did. The registry refuses a heartbeat that tries to change the endpoint (that needs a new signed registration) and heartbeats from REVOKED or TERMINATED agents. It sets status to the agent-asserted value (default ACTIVE), updates last_seen and active_tasks and stores an ans_heartbeats row. At HEAD the route also audits ANS_HEARTBEAT_ACCEPTED on every heartbeat; status changes are audited separately.",
+      "sources": [
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 132,
+          "end_line": 155,
+          "label": "POST /heartbeat (guarded)"
+        },
+        {
+          "path": "backend/app/ans/registry.py",
+          "line": 393,
+          "end_line": 452,
+          "label": "heartbeat()"
+        },
+        {
+          "path": "policies/control_plane/agent_self.rego",
+          "line": 60,
+          "end_line": 81,
+          "label": "self operations"
+        }
+      ]
+    },
+    {
+      "id": "x_sweep",
+      "lane": "decay",
+      "col": 3,
+      "type": "messagebus",
+      "label": "Sweeper every 10 s",
+      "sublabel": "STALE 45 s, OFFLINE 120 s",
+      "explanation": "Background task in the ANS process. sweep(): last_seen older than 45 s -> STALE, older than 120 s -> OFFLINE. reconcile_identities(): a SUSPENDED or missing IAM identity -> REVOKED, TERMINATED -> TERMINATED, so the registry cannot outlive an identity revocation.",
+      "sources": [
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 236,
+          "end_line": 253,
+          "label": "_sweeper"
+        },
+        {
+          "path": "backend/app/ans/registry.py",
+          "line": 454,
+          "end_line": 527,
+          "label": "sweep / reconcile_identities"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 82,
+          "end_line": 89,
+          "label": "timeouts"
+        }
+      ]
+    },
+    {
+      "id": "x_probe",
+      "lane": "decay",
+      "col": 4,
+      "type": "messagebus",
+      "label": "Prober every 30 s",
+      "sublabel": "DEGRADED until next heartbeat",
+      "explanation": "Every max(2 x heartbeat, 20) s the prober calls GET {endpoint}/health on non-OFFLINE/REVOKED/TERMINATED agents (3 s timeout, no TLS/mTLS). OK needs HTTP 200 and, when present, body.did == did. It records last_health_ok and latency and moves ACTIVE -> DEGRADED on failure. CAVEAT: the next heartbeat unconditionally sets status to the agent-asserted value (default ACTIVE), so DEGRADED is overwritten within about 15 s; only last_health_ok persists (used by require_healthy_endpoint).",
+      "sources": [
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 256,
+          "end_line": 277,
+          "label": "_prober"
+        },
+        {
+          "path": "backend/app/ans/registry.py",
+          "line": 530,
+          "end_line": 574,
+          "label": "probe()"
+        },
+        {
+          "path": "backend/app/ans/registry.py",
+          "line": 422,
+          "end_line": 424,
+          "label": "heartbeat overwrites status"
+        }
+      ]
+    },
+    {
+      "id": "c_cap",
+      "lane": "coord",
+      "col": 0,
+      "type": "backend",
+      "label": "Choose capability",
+      "sublabel": "explicit or LLM pick",
+      "explanation": "The coordinator reads GET /ans/capabilities. If the caller passes a capability (as the loan workflow does) it must be in the live catalogue and no LLM is called; otherwise the LLM (JSON mode) must pick from the live catalogue, with no keyword fallback.",
+      "sources": [
+        {
+          "path": "backend/app/agents/coordinator.py",
+          "line": 133,
+          "end_line": 189,
+          "label": "resolve_capability"
+        },
+        {
+          "path": "backend/app/agents/coordinator.py",
+          "line": 266,
+          "end_line": 282,
+          "label": "explicit capability"
+        }
+      ]
+    },
+    {
+      "id": "c_disc",
+      "lane": "coord",
+      "col": 1,
+      "type": "backend",
+      "label": "POST /ans/discover",
+      "sublabel": "open route",
+      "explanation": "Discovery is an OPEN route: requester_did is self-asserted. The query carries the capability, required credential types, organization and require_healthy_endpoint. No match returns NO_MATCHING_AGENT and the coordinator stops: there is no fallback endpoint.",
+      "sources": [
+        {
+          "path": "backend/app/agents/coordinator.py",
+          "line": 284,
+          "end_line": 299,
+          "label": "discover, no fallback"
+        },
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 158,
+          "end_line": 164,
+          "label": "POST /discover"
+        }
+      ]
+    },
+    {
+      "id": "d_sql",
+      "lane": "disc",
+      "col": 1,
+      "type": "database",
+      "label": "SQL narrowing",
+      "sublabel": "capability index",
+      "explanation": "_candidate_agents joins ans_capabilities on the wanted capabilities, filters by organization and excludes REVOKED and TERMINATED agents in SQL.",
+      "sources": [
+        {
+          "path": "backend/app/ans/discovery.py",
+          "line": 201,
+          "end_line": 214,
+          "label": "_candidate_agents"
+        }
+      ]
+    },
+    {
+      "id": "d_c1",
+      "lane": "disc",
+      "col": 2,
+      "type": "security",
+      "label": "Checks 1-3",
+      "sublabel": "capability, status, identity",
+      "explanation": "Per candidate, first failure wins: (1) every wanted capability present (CAPABILITY_MISMATCH); (2) ANS status in the query's allowed set, default ACTIVE only (STATUS_NOT_DISCOVERABLE); (3) the IAM identity is ACTIVE (IDENTITY_NOT_ELIGIBLE).",
+      "sources": [
+        {
+          "path": "backend/app/ans/discovery.py",
+          "line": 217,
+          "end_line": 252,
+          "label": "checks 1-3"
+        }
+      ]
+    },
+    {
+      "id": "d_c2",
+      "lane": "disc",
+      "col": 3,
+      "type": "security",
+      "label": "Checks 4-6",
+      "sublabel": "heartbeat 45 s, org, purpose",
+      "explanation": "(4) last heartbeat no older than 45 s (HEARTBEAT_STALE); (5) organization matches when requested (ORGANIZATION_MISMATCH); (6) purpose substring matches when requested.",
+      "sources": [
+        {
+          "path": "backend/app/ans/discovery.py",
+          "line": 254,
+          "end_line": 277,
+          "label": "checks 4-6"
+        }
+      ]
+    },
+    {
+      "id": "d_c3",
+      "lane": "disc",
+      "col": 4,
+      "type": "security",
+      "label": "Checks 7-9",
+      "sublabel": "live VC, trust=NULL, health",
+      "explanation": "(7) each required credential type is verified LIVE with the Phase 2 CredentialVerifier (expected_subject = the agent), never read from the index (CREDENTIAL_MISSING / CREDENTIAL_INVALID); (8) min_trust_score, if requested (TRUST_TOO_LOW). KNOWN GAP: nothing writes ans_agents.trust_score, so it is always NULL and any min_trust_score excludes every agent, and the trust term in ranking is always 0; (9) require_healthy_endpoint needs last_health_ok == true (ENDPOINT_UNHEALTHY).",
+      "sources": [
+        {
+          "path": "backend/app/ans/discovery.py",
+          "line": 279,
+          "end_line": 306,
+          "label": "checks 7-9"
+        },
+        {
+          "path": "backend/app/ans/discovery.py",
+          "line": 308,
+          "end_line": 344,
+          "label": "_check_credential"
+        }
+      ]
+    },
+    {
+      "id": "d_none",
+      "lane": "coord",
+      "col": 4,
+      "type": "security",
+      "label": "NO_MATCHING_AGENT",
+      "sublabel": "no fallback endpoint",
+      "explanation": "If no candidate passes every check, discovery returns an empty result with reason NO_MATCHING_AGENT; the coordinator records the honest failure and stops (the loan step becomes NOT_DISCOVERED). Every rejected candidate keeps its reason code and per-check reasons in ans_discovery_results.",
+      "sources": [
+        {
+          "path": "backend/app/ans/discovery.py",
+          "line": 376,
+          "end_line": 447,
+          "label": "persist + emit"
+        },
+        {
+          "path": "backend/app/agents/coordinator.py",
+          "line": 293,
+          "end_line": 299,
+          "label": "no fallback"
+        }
+      ]
+    },
+    {
+      "id": "d_rank",
+      "lane": "disc",
+      "col": 5,
+      "type": "backend",
+      "label": "Score + rank",
+      "sublabel": "deterministic, persisted",
+      "explanation": "score = +40 if ACTIVE, +10 per passed credential, +trust/10 if set (never, see gap), -2 per active task, +10 if last probe healthy, minus up to 10 for latency. Sort by (-score, did), apply the limit, persist the request and results, emit MATCH/SELECTED or NO_MATCH. If nothing matched the reason is NO_MATCHING_AGENT.",
+      "sources": [
+        {
+          "path": "backend/app/ans/discovery.py",
+          "line": 347,
+          "end_line": 373,
+          "label": "_score"
+        },
+        {
+          "path": "backend/app/ans/discovery.py",
+          "line": 176,
+          "end_line": 198,
+          "label": "sort, persist, emit"
+        }
+      ]
+    },
+    {
+      "id": "c_verify",
+      "lane": "coord",
+      "col": 5,
+      "type": "security",
+      "label": "Cross-check selection",
+      "sublabel": "endpoint in DID Doc",
+      "explanation": "verify_selection: signed GET of the identity (must be ACTIVE) and open GET of the DID Document; the ANS endpoint must appear in the DID Document's service[].serviceEndpoint, and the document must carry a verification method. This defeats an ANS row pointing at an impostor endpoint. Note: despite a code comment, no public-key comparison is made.",
+      "sources": [
+        {
+          "path": "backend/app/agents/coordinator.py",
+          "line": 192,
+          "end_line": 251,
+          "label": "verify_selection"
+        }
+      ]
+    },
+    {
+      "id": "c_work",
+      "lane": "agent",
+      "col": 5,
+      "type": "backend",
+      "label": "Specialist /work",
+      "sublabel": "calls AEM as itself",
+      "explanation": "The coordinator signs an instruction addressed to the selected agent and POSTs it to {endpoint}/work. The specialist verifies the instruction and then calls the AEM AS ITSELF with its own key and credentials; the PDP decides whether it MAY act. Discovery is explicitly not authorization (coordinator output carries authorization.evaluated = false).",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 255,
+          "end_line": 267,
+          "label": "sign + POST /work"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 668,
+          "end_line": 708,
+          "label": "specialist /work"
+        },
+        {
+          "path": "backend/app/agents/coordinator.py",
+          "line": 84,
+          "end_line": 91,
+          "label": "not authorization"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "a_sign",
+      "to": "r_checks",
+      "label": "register",
+      "variant": "emphasis"
+    },
+    {
+      "from": "r_checks",
+      "to": "r_ok",
+      "label": "all 9 pass",
+      "variant": "emphasis"
+    },
+    {
+      "from": "r_checks",
+      "to": "x_403",
+      "label": "first failure",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "r_ok",
+      "to": "a_hb",
+      "label": "then"
+    },
+    {
+      "from": "a_hb",
+      "to": "r_hb",
+      "label": "POST /ans/heartbeat",
+      "variant": "security"
+    },
+    {
+      "from": "r_hb",
+      "to": "x_sweep",
+      "label": "heartbeats stop",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "r_hb",
+      "to": "x_probe",
+      "label": "GET /health fails",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "c_cap",
+      "to": "c_disc",
+      "variant": "emphasis"
+    },
+    {
+      "from": "c_disc",
+      "to": "d_sql",
+      "label": "query",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "from": "d_sql",
+      "to": "d_c1",
+      "label": "candidates",
+      "variant": "emphasis"
+    },
+    {
+      "from": "d_c1",
+      "to": "d_c2",
+      "label": "pass",
+      "variant": "emphasis"
+    },
+    {
+      "from": "d_c2",
+      "to": "d_c3",
+      "label": "pass",
+      "variant": "emphasis"
+    },
+    {
+      "from": "d_c3",
+      "to": "d_rank",
+      "label": "pass",
+      "variant": "emphasis"
+    },
+    {
+      "from": "d_rank",
+      "to": "d_none",
+      "label": "none pass",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "d_rank",
+      "to": "c_verify",
+      "label": "top",
+      "variant": "emphasis"
+    },
+    {
+      "from": "c_verify",
+      "to": "c_work",
+      "label": "POST /work (signed)",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "ANS answers who CAN",
+      "items": [
+        "Registration proves control of the DID key",
+        "Discovery re-verifies credentials live",
+        "Coordinator cross-checks the endpoint against the DID Document"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Never who MAY",
+      "items": [
+        "Authorization happens later: specialist -> AEM -> PDP",
+        "Discovery and resolve routes are unauthenticated",
+        "ANS trust_score is never written; DEGRADED is transient"
+      ]
+    }
+  ]
+}

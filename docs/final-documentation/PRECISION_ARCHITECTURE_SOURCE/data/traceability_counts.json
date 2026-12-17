@@ -1,0 +1,15 @@
+{
+  "rows": 274,
+  "requirement_rows": 259,
+  "blueprint_rows": 15,
+  "by_status": {
+    "IMPLEMENTED AND VERIFIED": 143,
+    "PARTIALLY IMPLEMENTED": 80,
+    "IMPLEMENTED, NOT FULLY VERIFIED": 3,
+    "DEFERRED": 11,
+    "NOT APPLICABLE": 9,
+    "BLOCKED EXTERNAL": 8,
+    "NOT IMPLEMENTED": 20
+  },
+  "with_review_note": 46
+}

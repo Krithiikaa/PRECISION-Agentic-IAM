@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "affdae0d2f1bf5e238fcac1e43fd67110ea49834c4981e24528c5555e23567a4",
+    "findingsSha256": "88e0f015bed9c29e19cb173e2a67e921d3a526af229f8d4d60f101441e2d160d"
+  },
+  "run": {
+    "locale": "en",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node /home/krithiii/.claude/skills/archify/bin/archify.mjs start /home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT --out /tmp/claude-1000/s/454887501988/scratchpad/code-analysis-py2 --locale en --language py --config /tmp/claude-1000/s/454887501988/scratchpad/analysis.config.json --baseline /tmp/claude-1000/s/454887501988/scratchpad/code-analysis-py2/baseline.json --quality standard",
+      "shell": "POSIX sh"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**"
+    ],
+    "otherLanguages": [
+      {
+        "adapter": "ts",
+        "files": 26
+      }
+    ],
+    "boundaries": {
+      "layers": {
+        "http": [
+          "backend/app/api/**",
+          "backend/app/main.py"
+        ],
+        "core": [
+          "backend/app/core/**",
+          "backend/app/db/**"
+        ],
+        "domain": [
+          "backend/app/agents/**",
+          "backend/app/ans/**",
+          "backend/app/audit/**",
+          "backend/app/authorization/**",
+          "backend/app/banking/**",
+          "backend/app/controlplane/**",
+          "backend/app/credentials/**",
+          "backend/app/enforcement/**",
+          "backend/app/hitl/**",
+          "backend/app/humans/**",
+          "backend/app/identity/**",
+          "backend/app/jit/**",
+          "backend/app/kyc/**",
+          "backend/app/llm/**",
+          "backend/app/monitoring/**",
+          "backend/app/protocols/**",
+          "backend/app/ratelimit/**",
+          "backend/app/sessions/**",
+          "backend/app/trust/**",
+          "backend/app/workflows/**"
+        ]
+      },
+      "rules": [
+        {
+          "from": "core",
+          "disallow": [
+            "http",
+            "domain"
+          ],
+          "reason": "config and persistence models are the foundation; they must not depend on services or HTTP"
+        },
+        {
+          "from": "domain",
+          "disallow": [
+            "http"
+          ],
+          "reason": "security services must not depend on the HTTP route layer"
+        }
+      ]
+    }
+  }
+}

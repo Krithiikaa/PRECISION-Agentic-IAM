@@ -1,0 +1,498 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Human approval (HITL) with cryptographic binding",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/07-hitl-approval/07-hitl-approval.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "legend": {
+      "entries": {
+        "default": {
+          "label": "Call"
+        },
+        "emphasis": {
+          "label": "Main path / state change"
+        },
+        "security": {
+          "label": "Policy decision or refusal"
+        },
+        "return": {
+          "label": "Reply"
+        }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent",
+      "sublabel": "loan agent (DID)",
+      "explanation": "The agent calls the enforcement boundary with a tool, arguments, purpose and request_id. On escalation it receives the approval id and is told to retry the SAME call with the same request_id once a human has approved; the PDP is then asked again with the approval as evidence. An approval is bound to that request_id, so a retry under a new id is a new request needing its own approval.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 344,
+          "end_line": 371,
+          "label": "escalation reply + retry hint"
+        }
+      ]
+    },
+    {
+      "id": "aem",
+      "type": "security",
+      "label": "AEM",
+      "sublabel": "enforces only",
+      "explanation": "AdapterEnforcementMiddleware.enforce. It asks the PDP, and on HUMAN_APPROVAL_REQUIRED opens an approval request carrying required_approvals read off the Rego decision document (default 1 if policy is silent). On ALLOW with a valid approval fact it consumes the approval with an atomic conditional UPDATE BEFORE minting the single-use EnforcementGrant and running the tool. Losing that race is a hard stop: APPROVAL_ALREADY_CONSUMED. The protected tool refuses to run without that grant.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 339,
+          "end_line": 371,
+          "label": "PDP call + open approval"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 459,
+          "end_line": 491,
+          "label": "consume before the tool"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 532,
+          "end_line": 542,
+          "label": "mint grant, call tool"
+        }
+      ]
+    },
+    {
+      "id": "pdp",
+      "type": "security",
+      "label": "PDP + PIP",
+      "sublabel": "facts → OPA",
+      "explanation": "The PIP builds the ApprovalBinding from the request with amount_inr, currency and submitted_by read from SERVER-SIDE resource state (material_attributes), on both sides of the comparison. It asks ApprovalService.fact_for for a verdict (absent at first). The PDP sends everything to OPA; it decides nothing in Python.",
+      "sources": [
+        {
+          "path": "backend/app/authorization/pip.py",
+          "line": 328,
+          "end_line": 342,
+          "label": "approval fact"
+        },
+        {
+          "path": "backend/app/hitl/artifact.py",
+          "line": 178,
+          "end_line": 200,
+          "label": "binding from server state"
+        }
+      ]
+    },
+    {
+      "id": "opa",
+      "type": "external",
+      "label": "OPA",
+      "sublabel": "third-party Rego",
+      "explanation": "Open Policy Agent evaluates the Rego. Data plane: security/sensitive.rego escalates approve_loan, disburse_funds and override_decision with required_approvals 1; loan/amount.rego reads thresholds from policies/data/loan_amount_policy.json and escalates above the single-approver limit with DUAL_APPROVAL_REQUIRED, required_approvals 2. On retry, security/human_approval.rego requires the approval to be present, valid, APPROVED, bound to this request and signed by at least required_approvals distinct humans, with required_approvals recomputed live, not read from the stored row. Control plane: control_plane/humans.rego decides who may view or decide.",
+      "sources": [
+        {
+          "path": "policies/security/sensitive.rego",
+          "line": 43,
+          "end_line": 50,
+          "label": "sensitive actions escalate"
+        },
+        {
+          "path": "policies/loan/amount.rego",
+          "line": 93,
+          "end_line": 121,
+          "label": "1 or 2 approvers by amount"
+        },
+        {
+          "path": "policies/security/human_approval.rego",
+          "line": 55,
+          "end_line": 77,
+          "label": "approval_satisfied"
+        }
+      ]
+    },
+    {
+      "id": "hitl",
+      "type": "backend",
+      "label": "HITL service",
+      "sublabel": "routes, guard, DB",
+      "explanation": "The guarded HITL API (api/routes/hitl.py) plus ApprovalService and its PostgreSQL tables approval_requests and approval_signoffs. Officers' calls pass ControlPlaneGuard, which authenticates the human (OIDC) and asks OPA (control_plane/humans.rego) for approval_view or approval_decide; the target's action, submitted_by and existing_approvers are resolved on the server. decide() locks the row, requires PENDING and not past request expiry, runs the maker-checker hard stop (fails closed if the officer of record is unknown), then INSERTs the sign-off; UNIQUE(approval_id, approver_issuer, approver_subject) is the two-person rule. One REJECTED sign-off ends the request. Reaching required_approvals flips PENDING to APPROVED with a conditional UPDATE (one winner). fact_for verifies the artifact against the live binding; consume() is a conditional UPDATE to CONSUMED.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/hitl.py",
+          "line": 347,
+          "end_line": 397,
+          "label": "guarded POST decide"
+        },
+        {
+          "path": "backend/app/hitl/service.py",
+          "line": 445,
+          "end_line": 544,
+          "label": "decide"
+        },
+        {
+          "path": "backend/app/hitl/service.py",
+          "line": 997,
+          "end_line": 1050,
+          "label": "consume"
+        }
+      ]
+    },
+    {
+      "id": "authority",
+      "type": "security",
+      "label": "Authority",
+      "sublabel": "approval-authority",
+      "explanation": "The service principal did:poc:service:approval-authority signs the HumanApprovalArtifact, never the agent. _sign resolves the ACTIVE key from the register and has no key-id parameter, so a retired key cannot issue a new artifact. The proof is Ed25519 over canonical JSON with proofPurpose humanApproval and domain loan-service inside the signed bytes. The artifact names every approver and expires approval_ttl_seconds (300 s) after approval. Without a keystore it refuses to record an unsigned approval.",
+      "sources": [
+        {
+          "path": "backend/app/hitl/service.py",
+          "line": 813,
+          "end_line": 862,
+          "label": "_sign with ACTIVE key"
+        },
+        {
+          "path": "backend/app/hitl/authority.py",
+          "line": 211,
+          "end_line": 235,
+          "label": "active key register"
+        },
+        {
+          "path": "backend/app/hitl/artifact.py",
+          "line": 64,
+          "end_line": 66,
+          "label": "proofPurpose humanApproval"
+        }
+      ]
+    },
+    {
+      "id": "officerA",
+      "type": "frontend",
+      "icon": "person",
+      "label": "Officer A",
+      "sublabel": "LOAN_OFFICER",
+      "explanation": "A human using the operations console. The bearer token is a Keycloak access token validated against the realm JWKS: alg allow-list RS256, exact issuer, audience agentic-iam-api, required exp/iat/iss/aud/sub, 30 s skew. Roles come from realm_access.roles. A locally suspended human is refused even with a valid token. An OIDC token proves identity only; it is never treated as an approval.",
+      "sources": [
+        {
+          "path": "backend/app/humans/oidc.py",
+          "line": 184,
+          "end_line": 202,
+          "label": "token validation"
+        },
+        {
+          "path": "backend/app/controlplane/authenticator.py",
+          "line": 438,
+          "end_line": 466,
+          "label": "human authentication"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 103,
+          "end_line": 123,
+          "label": "who may decide"
+        }
+      ]
+    },
+    {
+      "id": "officerB",
+      "type": "frontend",
+      "icon": "person",
+      "label": "Officer B",
+      "sublabel": "distinct human",
+      "explanation": "Only needed when policy returned required_approvals 2 (dual control). Must be a different person, identified by (issuer, subject), not by username. One REJECTED sign-off from either officer ends the request immediately.",
+      "sources": [
+        {
+          "path": "backend/app/db/models/hitl.py",
+          "line": 238,
+          "end_line": 245,
+          "label": "UNIQUE(approval, issuer, subject)"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 204,
+          "end_line": 222,
+          "label": "self / already-signed denials"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 145,
+      "to": 422,
+      "label": "1 · Escalation opens a bound request"
+    },
+    {
+      "from": 432,
+      "to": 745,
+      "label": "2 · Sign-off: maker-checker, dual control"
+    },
+    {
+      "from": 750,
+      "to": 1085,
+      "label": "3 · Re-evaluation and single use"
+    },
+    {
+      "from": 1095,
+      "to": 1285,
+      "label": "Refusals"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m01",
+      "from": "agent",
+      "to": "aem",
+      "y": 165,
+      "label": "enforce(tool, args, request_id)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m02",
+      "from": "aem",
+      "to": "pdp",
+      "y": 195,
+      "label": "decide(request)",
+      "note": "PIP reads amount, currency, submitted_by server-side"
+    },
+    {
+      "id": "m03",
+      "from": "pdp",
+      "to": "opa",
+      "y": 274,
+      "label": "evaluate (no approval yet)",
+      "variant": "security"
+    },
+    {
+      "id": "m04",
+      "from": "opa",
+      "to": "pdp",
+      "y": 304,
+      "label": "HUMAN_APPROVAL_REQUIRED, n = 1 or 2",
+      "variant": "return"
+    },
+    {
+      "id": "m05",
+      "from": "aem",
+      "to": "hitl",
+      "y": 334,
+      "label": "request_approval(binding, n)",
+      "note": "PENDING · digest of 9 fields · TTL 900 s"
+    },
+    {
+      "id": "m06",
+      "from": "aem",
+      "to": "agent",
+      "y": 402,
+      "label": "blocked: approval_id + retry hint",
+      "variant": "return"
+    },
+    {
+      "id": "m07",
+      "from": "officerA",
+      "to": "hitl",
+      "y": 452,
+      "label": "GET approval + Keycloak Bearer",
+      "note": "OIDC RS256 · aud agentic-iam-api"
+    },
+    {
+      "id": "m08",
+      "from": "hitl",
+      "to": "opa",
+      "y": 507,
+      "label": "approval_view / approval_decide?",
+      "variant": "security",
+      "note": "role · not maker · not already signed"
+    },
+    {
+      "id": "m09",
+      "from": "officerA",
+      "to": "hitl",
+      "y": 562,
+      "label": "POST decide APPROVED",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m10",
+      "from": "hitl",
+      "to": "officerA",
+      "y": 592,
+      "label": "sign-off 1 of 2 · still PENDING",
+      "variant": "return"
+    },
+    {
+      "id": "m11",
+      "from": "officerB",
+      "to": "hitl",
+      "y": 622,
+      "label": "POST decide APPROVED",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m12",
+      "from": "hitl",
+      "to": "authority",
+      "y": 652,
+      "label": "2 of 2 → APPROVED · sign",
+      "variant": "emphasis",
+      "note": "conditional UPDATE; ACTIVE key only"
+    },
+    {
+      "id": "m13",
+      "from": "authority",
+      "to": "hitl",
+      "y": 720,
+      "label": "Ed25519 artifact · expires +300 s",
+      "variant": "return"
+    },
+    {
+      "id": "m14",
+      "from": "agent",
+      "to": "aem",
+      "y": 770,
+      "label": "retry: same request_id",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m15",
+      "from": "aem",
+      "to": "pdp",
+      "y": 800,
+      "label": "decide(request)"
+    },
+    {
+      "id": "m16",
+      "from": "pdp",
+      "to": "hitl",
+      "y": 830,
+      "label": "fact_for → verify_artifact",
+      "note": "signature · key · domain · binding · expiry · distinct approvers"
+    },
+    {
+      "id": "m17",
+      "from": "hitl",
+      "to": "pdp",
+      "y": 920,
+      "label": "approval fact: valid",
+      "variant": "return"
+    },
+    {
+      "id": "m18",
+      "from": "pdp",
+      "to": "opa",
+      "y": 950,
+      "label": "evaluate (pip.approval)",
+      "variant": "security"
+    },
+    {
+      "id": "m19",
+      "from": "opa",
+      "to": "pdp",
+      "y": 980,
+      "label": "ALLOW (approval_satisfied)",
+      "variant": "return"
+    },
+    {
+      "id": "m20",
+      "from": "aem",
+      "to": "hitl",
+      "y": 1010,
+      "label": "consume(): APPROVED → CONSUMED",
+      "variant": "emphasis",
+      "note": "atomic UPDATE, before the tool"
+    },
+    {
+      "id": "m21",
+      "from": "aem",
+      "to": "agent",
+      "y": 1065,
+      "label": "tool executed (grant minted)",
+      "variant": "return"
+    },
+    {
+      "id": "m22",
+      "from": "hitl",
+      "to": "officerA",
+      "y": 1115,
+      "label": "403 HUMAN_MAY_NOT_APPROVE_THIS · wrong role",
+      "variant": "security"
+    },
+    {
+      "id": "m23",
+      "from": "hitl",
+      "to": "officerA",
+      "y": 1145,
+      "label": "403 SELF_APPROVAL_PROHIBITED · maker",
+      "variant": "security"
+    },
+    {
+      "id": "m24",
+      "from": "hitl",
+      "to": "officerA",
+      "y": 1175,
+      "label": "APPROVER_ALREADY_SIGNED · same human",
+      "variant": "security"
+    },
+    {
+      "id": "m25",
+      "from": "hitl",
+      "to": "pdp",
+      "y": 1205,
+      "label": "BINDING_MISMATCH · amount changed",
+      "variant": "security"
+    },
+    {
+      "id": "m26",
+      "from": "hitl",
+      "to": "aem",
+      "y": 1235,
+      "label": "ALREADY_CONSUMED · replay",
+      "variant": "security"
+    },
+    {
+      "id": "m27",
+      "from": "hitl",
+      "to": "pdp",
+      "y": 1265,
+      "label": "APPROVAL_EXPIRED · TTL passed",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "What the binding covers",
+      "items": [
+        "request_id, agent_did, action, resource_type, resource_id, purpose",
+        "amount_inr, currency, submitted_by: read from server state, never the request",
+        "The artifact's bindingHash must equal the live digest at re-evaluation"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Three layers per separation rule",
+      "items": [
+        "Policy: humans.rego denies wrong role, maker = checker, already signed",
+        "Service: maker-checker hard stop; fails closed if officer of record unknown",
+        "Database: UNIQUE(approval_id, issuer, subject); verifier counts distinct humans"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Not shown / limits",
+      "items": [
+        "The artifact nonce is never verified; single use comes from the status machine",
+        "sessionId in the artifact is always null (no session binding)",
+        "Maker-checker compares usernames; dual control compares (issuer, subject)"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+<section class="chapter" id="ch-objectives">
+<h1 id="objectives-and-scope">Objectives and Scope</h1>
+
+<h2>Project objectives</h2>
+<ol>
+<li><b>Verifiable agent identity.</b> Give every agent its own DID and Ed25519 key, with the private key never leaving encrypted custody. Bind every agent action to that identity by signature.</li>
+<li><b>Credential-based trust.</b> Issue W3C-style Verifiable Credentials that attest an agent's capabilities and purposes. Verify them independently: issuer, proof purpose, audience, expiry and revocation status.</li>
+<li><b>Discovery without authorization.</b> Let agents find each other by capability and verified credentials through the Agent Naming Service, without discovery ever granting permission.</li>
+<li><b>Dynamic, per-action authorization.</b> Decide every protected action in a dedicated PDP over facts collected fresh by a PIP, using declarative Rego policies in OPA, and fail closed.</li>
+<li><b>Mandatory enforcement.</b> Execute tools only through an enforcement middleware (the AEM) that requires an allow decision and a single-use grant. Make the direct API, A2A and MCP converge on that same path.</li>
+<li><b>Human oversight for high-risk actions.</b> Require cryptographically bound, single-use human approvals with amount thresholds, dual control and maker-checker.</li>
+<li><b>Least privilege over time.</b> Provide just-in-time mandates that are time- and use-bounded, capped by policy, revocable and re-decided on every use.</li>
+<li><b>Secure agent-to-agent transactions.</b> Use signed envelopes bound to a receiver, with replay protection, exactly-once execution and amount reconciliation.</li>
+<li><b>Containment during execution.</b> Provide a Session Authority with a durable ledger, a global kill switch, recursive containment of delegated agents, approval cancellation and a guarded reinstatement process.</li>
+<li><b>Accountability.</b> Keep a tamper-evident, HMAC-chained audit trail with an offline verifier.</li>
+<li><b>Operability.</b> Provide a role-aware Operations Console that shows every mechanism's live state, with the server, not the UI, enforcing every restriction.</li>
+<li><b>Honest evidence.</b> Back every claim with tests and live gates, and record gaps explicitly rather than hiding them.</li>
+</ol>
+
+<h2>Scope</h2>
+<table class="fixed" data-caption="In-scope capabilities">
+<colgroup><col style="width:30%"><col></colgroup>
+<tr><th>Area</th><th>In scope (implemented in the repository)</th></tr>
+<tr><td>Agent runtime</td><td>Independent agent processes with their own keys, an LLM-backed or deterministic task handler, registration and heartbeats.</td></tr>
+<tr><td>Identity and credentials</td><td>The <code>did:poc</code> DID method, DID Documents, an encrypted keystore, credential issuers, verifier, presentations with holder proof, status and revocation.</td></tr>
+<tr><td>Naming</td><td>Signed ANS registration, capability- and credential-aware discovery, heartbeat and health probing.</td></tr>
+<tr><td>Authorization</td><td>PIP, PDP, PAP, OPA with Rego bundles, decision records, AEM grants and the control-plane guard.</td></tr>
+<tr><td>Governance</td><td>Keycloak OIDC humans, approvals (HITL), JIT mandates, dual control and maker-checker.</td></tr>
+<tr><td>Protocols</td><td>A signed A2A envelope protocol and an MCP endpoint implementing a documented subset of MCP 2025-06-18 with OAuth resource binding.</td></tr>
+<tr><td>Security operations</td><td>Trust engine, rule-based anomaly detector, Session Authority, kill switch, containment, reinstatement and rate limiting.</td></tr>
+<tr><td>Audit</td><td>HMAC hash-chained audit events, an in-process integrity monitor and an offline verifier script.</td></tr>
+<tr><td>Business demonstration</td><td>A durable retail-loan workflow, and in Phase 13a customer onboarding, KYC documents and sanctions screening.</td></tr>
+<tr><td>Console</td><td>13 pages plus the Command Center, and browser end-to-end checks.</td></tr>
+</table>
+
+<h2>Out of scope</h2>
+<table class="fixed" data-caption="Out-of-scope or externally blocked capabilities">
+<colgroup><col style="width:30%"><col style="width:16%"><col></colgroup>
+<tr><th>Capability</th><th>Status</th><th>Reason</th></tr>
+<tr><td>Real credit bureau, CKYC, UIDAI or payment-rail integration</td><td>[[NA]]</td><td>These need regulated contracts. Phase 13 uses the bank's own records and public sanctions lists instead, and never invents bureau data.</td></tr>
+<tr><td>Hardware key custody (HSM/KMS)</td><td>[[BE]]</td><td>Needs hardware or a cloud KMS. Keys are held in an AES-GCM encrypted file keystore.</td></tr>
+<tr><td>Production TLS/mTLS between services</td><td>[[BE]]</td><td>Needs certificates and network infrastructure. Configuration refuses non-TLS URLs in production.</td></tr>
+<tr><td>Independent penetration test and security review</td><td>[[BE]]</td><td>Needs an independent party.</td></tr>
+<tr><td>Data protection impact assessment (DPIA)</td><td>[[BE]]</td><td>An organisational and legal activity.</td></tr>
+<tr><td>Machine-learning anomaly detection, zero-knowledge proofs, OAuth token exchange, DPoP</td><td>[[DF]]</td><td>Recorded as deferred against the CSA framework (Chapter 25).</td></tr>
+<tr><td>Loan-applicant self-service portal</td><td>[[NI]]</td><td>No applicant-facing interface exists. Applications are submitted by staff through the API or console.</td></tr>
+</table>
+
+<h2>Stakeholders</h2>
+<table class="fixed" data-caption="Stakeholders and their interest">
+<colgroup><col style="width:26%"><col></colgroup>
+<tr><th>Stakeholder</th><th>Interest</th></tr>
+<tr><td>Bank operations staff (loan, payment and KYC officers)</td><td>Process applications, approve high-risk actions within their authority, and never exceed it.</td></tr>
+<tr><td>IAM and security administrators</td><td>Register agents, manage credentials and policies, contain and reinstate agents, monitor threats.</td></tr>
+<tr><td>Auditors and compliance</td><td>Reconstruct and verify who did what, under which policy and approval.</td></tr>
+<tr><td>Engineering teams</td><td>A reproducible reference architecture for agentic IAM.</td></tr>
+<tr><td>Evaluators and reviewers</td><td>Evidence that each control is real, tested, and honestly bounded.</td></tr>
+<tr><td>Loan applicants (indirect)</td><td>Fair, accountable and privacy-respecting decisions. They do not interact with the system directly.</td></tr>
+</table>
+
+<h2>Expected outcomes</h2>
+<ul>
+<li>A reproducible stack in which each control can be observed working (allow and deny) against real cryptography, a real policy engine and a real identity provider.</li>
+<li>A traceability matrix from the CSA requirements to code and tests.</li>
+<li>A clear separation between software completion, verification, operational readiness, production readiness and independent assurance.</li>
+</ul>
+
+<h2>Practical enterprise use cases</h2>
+<ul>
+<li><b>Retail lending</b> (the demonstrated case): KYC, risk, fraud and decision agents cooperate on a loan, with human approval above policy thresholds and a payments agent that disburses through a ledger.</li>
+<li><b>Payments operations:</b> agent-initiated transfers that need dual control and exactly-once execution. This is the A2A Phase 7 mechanism.</li>
+<li><b>Tool-using copilots:</b> internal LLM agents calling enterprise tools through MCP, with the same policy as the direct API.</li>
+<li><b>Incident response:</b> containing a misbehaving agent and its delegates mid-execution, then reinstating it under review.</li>
+</ul>
+
+<h2>Why retail loan processing is the demonstration</h2>
+<p>A loan exercises every control in one coherent flow:</p>
+<ul>
+<li>It needs <b>several specialists</b> (identity and KYC, credit and risk, fraud, decision, disbursement), which exercises discovery, delegation and A2A.</li>
+<li>It touches <b>regulated personal data</b>, which exercises purpose-bound credentials and per-action authorization.</li>
+<li>It has natural <b>amount thresholds</b> that call for human approval and dual control.</li>
+<li>It ends in a <b>money movement</b> that must happen exactly once.</li>
+<li>Its decisions must be <b>auditable</b> afterwards.</li>
+</ul>
+<p>The same controls would apply to any regulated multi-step process.</p>
+</section>
+
+<section class="chapter" id="ch-limitations-existing">
+<h1 id="existing-system-limitations">Existing System Limitations</h1>
+<p class="lead">"Existing system" here means the typical way agent platforms are integrated today: shared service credentials, a gateway, coarse roles and application logs. This chapter states the gaps that PRECISION addresses. It does not claim that every product on the market has all of them.</p>
+<table class="fixed" data-caption="Common limitations and the PRECISION response">
+<colgroup><col style="width:30%"><col style="width:35%"><col></colgroup>
+<tr><th>Limitation</th><th>Risk</th><th>PRECISION response</th></tr>
+<tr><td>Agents share one API key or service account.</td><td>No attribution; revoking one agent revokes all of them.</td><td>Per-agent DID and Ed25519 key; per-agent containment.</td></tr>
+<tr><td>Static role grants given in advance.</td><td>Standing privilege that far exceeds the task.</td><td>Purpose-scoped credentials, per-action PDP, JIT mandates.</td></tr>
+<tr><td>Authorization embedded in each service's code.</td><td>Inconsistent rules; new paths (A2A, MCP) bypass checks.</td><td>A central PDP with Rego and one AEM path shared by API, A2A and MCP.</td></tr>
+<tr><td>Discovery returns any registered endpoint.</td><td>Impostor or degraded agents are selected.</td><td>Signed registration, credential-aware discovery, health probing that marks agents DEGRADED.</td></tr>
+<tr><td>Human approval is an approval flag in a database.</td><td>Replay, amount substitution, self-approval.</td><td>Signed approval artifact bound to the request and amount, single use, maker-checker, dual control.</td></tr>
+<tr><td>Revocation waits for token expiry.</td><td>Damage continues during the token lifetime.</td><td>A Session Authority ledger checked on every action, plus a Redis push for fast fail.</td></tr>
+<tr><td>Logs can be edited.</td><td>No reliable evidence after an incident.</td><td>HMAC chain with continuous and offline verification.</td></tr>
+<tr><td>Admin and control-plane APIs are trusted internally.</td><td>An internal attacker can mint identities or credentials.</td><td>Every control-plane request is authenticated (OIDC or signed machine proof) and authorized in Rego. Findings S-4 to S-7 were closed in Phases 4.5 and 5.</td></tr>
+</table>
+</section>
+
+<section class="chapter" id="ch-solution">
+<h1 id="proposed-solution">Proposed Solution</h1>
+<p class="lead">PRECISION layers four responsibilities, following the CSA framework: <b>identity</b>, <b>discovery</b>, <b>access control</b> and <b>sessions</b>. Governance (human approval, JIT, audit) runs across all four. Each layer answers one question and does not answer the others' questions.</p>
+<table class="fixed" data-caption="The four layers and the question each answers">
+<colgroup><col style="width:17%"><col style="width:28%"><col></colgroup>
+<tr><th>Layer</th><th>Question answered</th><th>Mechanisms</th></tr>
+<tr><td>Identity</td><td>Who is this agent, provably, and what is attested about it?</td><td>DIDs, Ed25519 keys in an encrypted keystore, DID Documents, Verifiable Credentials from two issuers (<code>bank-demo</code> and <code>compliance-authority</code>), presentations with holder proof, revocation.</td></tr>
+<tr><td>Discovery</td><td>Who <i>can</i> do X right now?</td><td>The ANS: signed registration, capability plus credential filters, heartbeats, health probing. It never answers "may they".</td></tr>
+<tr><td>Access control</td><td>May this agent do this action on this resource now?</td><td>The PIP gathers facts (live credential verification, trust, session state, approvals, mandates, delegation chain). The PDP evaluates them in OPA/Rego with deny-overrides. The AEM enforces with a single-use grant per invocation.</td></tr>
+<tr><td>Sessions</td><td>Is this agent still allowed to act at all?</td><td>The Session Authority and its PostgreSQL ledger (authoritative), a Redis push channel (fast fail), the kill switch, recursive containment, and reinstatement with review.</td></tr>
+<tr><td>Governance (cross-cutting)</td><td>Who approved, for how long, and can we prove it?</td><td>HITL approvals, JIT mandates, maker-checker and dual control, PAP policy lifecycle, HMAC-chained audit, the Operations Console.</td></tr>
+</table>
+<p>This summary follows the project's own one-paragraph architecture statement in <code>docs/FINAL_DEMO_GUIDE.md</code> (line 64). The phrase "all protocols — direct API, MCP, A2A — reach the same PDP" in that statement is checked against code in Chapter 11.</p>
+
+<h2>Design principles visible in the code</h2>
+<ul>
+<li><b>Fail closed.</b> If OPA is unreachable, a policy document is missing, or a credential cannot be verified, the result is deny, not allow (Chapter 11).</li>
+<li><b>One enforcement path.</b> New protocols do not get their own shortcut to tools. The AEM's <code>enforce()</code> signature is guarded by a test that allows only additive, optional parameters (<code>docs/PHASE_STATUS.md</code>).</li>
+<li><b>Authoritative state in PostgreSQL, notifications in Redis.</b> A lost Redis message can delay a fast-fail but can never authorize.</li>
+<li><b>No stubs presented as features.</b> Empty modules carry a docstring naming their phase, and simulated business adapters are labelled as simulated. Phase 13 is removing them.</li>
+</ul>
+</section>

@@ -1,0 +1,73 @@
+<section class="chapter" id="ch-security">
+<h1 id="security-model-and-threat-analysis">Security Model and Threat Analysis</h1>
+<p class="lead">This chapter states the security principles PRECISION applies, maps concrete threats to the controls that address them and the tests that exercise those controls, and lists the residual risk that remains. It does not claim that any threat is eliminated.</p>
+
+<h2>Principles and how they are realised</h2>
+<table class="fixed dense" data-caption="Security principles and their implementation">
+<colgroup><col style="width:20%"><col style="width:58%"><col></colgroup>
+<tr><th>Principle</th><th>Implementation</th><th>Status</th></tr>
+<tr><td>Zero trust / continuous verification</td><td>Every protected action is decided by OPA from facts the PIP gathers fresh: live VC re-verification, identity status, trust, session ledger. There is no decision cache.</td><td>[[IV]]</td></tr>
+<tr><td>Least privilege</td><td>Capability VCs list allowed resources and actions. Each specialist reaches only its own resource row. Delegated children receive a non-empty subset of the parent's scope.</td><td>[[IV]]</td></tr>
+<tr><td>Separation of duties</td><td>IAM_ADMIN cannot approve. LOAN_OFFICER and PAYMENT_OFFICER cannot approve each other's actions. Machine-only operations are refused to humans. Containment and reinstatement need different principals.</td><td>[[IV]]</td></tr>
+<tr><td>Maker-checker</td><td>Loan approvals (Rego plus service hard stop); KYC (Rego, service and database CHECK)</td><td>[[IV]]</td></tr>
+<tr><td>Cryptographic identity</td><td>Agent-held Ed25519 keys; DID Documents; signed control-plane requests; agents refuse to start on a key mismatch</td><td>[[IV]]; key custody [[BE]]</td></tr>
+<tr><td>Replay protection</td><td>Nonce ledgers for control-plane proofs, ANS registration, VP challenges and A2A; conditional state transitions for approvals, JIT, A2A and MCP</td><td>[[IV]]</td></tr>
+<tr><td>Confused-deputy prevention</td><td>An agent may act only as itself (<code>agent_self.rego</code>). The PDP decides on the subject's own credentials. A2A receiver binding. The tool is derived from signed fields.</td><td>[[IV]]</td></tr>
+<tr><td>Fail closed</td><td>OPA error or timeout gives DENY. Production configuration validators refuse insecure settings with no opt-out. A missing policy configuration denies.</td><td>[[IV]]</td></tr>
+<tr><td>Global containment</td><td>Session Authority (Chapter 16)</td><td>[[IV]]</td></tr>
+<tr><td>Audit integrity</td><td>MAC + hash chain + signed checkpoints (Chapter 17)</td><td>[[IV]] within the stated coverage</td></tr>
+<tr><td>Sensitive-data protection</td><td>No private keys in the database; data minimisation of findings; Aadhaar stored as an HMAC. <b>But:</b> PAN in plaintext, KYC documents in the database, MCP arguments unredacted, and no TLS in front of the IAM API, ANS or OPA (the production overlay enables TLS only for PostgreSQL and Keycloak, with operator-supplied certificates).</td><td>[[PI]]</td></tr>
+</table>
+
+<figure class="diagram" data-src="19-threat-control-map">Threat-to-control map. Five threat categories and 23 threats; each card names the control that addresses the threat and the module that implements it. The rose RESIDUAL branch lists what is not controlled: unauthenticated agent <code>/sign</code> and <code>/present</code>, the shared compose keystore and master key, rate limiting keyed on the unverified <code>X-CP-Principal</code> header, master-key theft (which also makes audit MACs forgeable), and the ANS selection key that is not compared (partial).</figure>
+
+<h2>Threat-to-control mapping</h2>
+<table class="fixed dense" data-caption="Threats, mitigations, evidence and residual risk">
+<colgroup><col style="width:17%"><col style="width:12%"><col style="width:27%"><col style="width:24%"><col></colgroup>
+<tr><th>Threat / attack path</th><th>Component</th><th>Mitigation (file)</th><th>Test evidence</th><th>Residual risk</th></tr>
+<tr><td>Agent impersonates another agent on the control plane</td><td>Control plane</td><td>Ed25519 proof bound to the principal's registered key; offered key ids not honoured (<code>controlplane/authenticator.py</code>)</td><td><code>test_control_plane_auth.py</code></td><td>Theft of the key from the keystore (shared master key)</td></tr>
+<tr><td><b>Anyone on the network asks an agent to sign or present for it</b></td><td>Agent HTTP</td><td><b>None</b>: <code>/sign</code>, <code>/present</code>, <code>/task</code>, <code>/coordinate</code> and <code>/a2a/send</code> are unauthenticated and bind to 0.0.0.0 (<code>agents/service.py:73, 533-760</code>)</td><td>—</td><td><b>High.</b> An agent's key can be used as a signing oracle by anyone who can reach its port. Not covered by the route inventory test. [[NI]]</td></tr>
+<tr><td>Self-asserted context ("allow", "trust_score") in a request</td><td>PDP</td><td>Keys stripped and logged; policies read only <code>input.pip</code> (<code>contracts.py:379-424</code>)</td><td><code>test_aem_enforcement.py</code></td><td>Low</td></tr>
+<tr><td>Credential revoked mid-session</td><td>PIP</td><td>Live re-verification on every decision</td><td><code>test_mcp_authorization.py::test_revoking_the_credential_stops_the_next_call</code></td><td>Low</td></tr>
+<tr><td>Approval replay or reuse on another request</td><td>HITL</td><td>Binding digest; conditional consume before the tool runs</td><td><code>test_approval_artifact.py</code>; <code>test_hitl_security_matrix.py</code></td><td>Low</td></tr>
+<tr><td>Self-approval; one person satisfying dual control</td><td>HITL</td><td>Rego plus hard stop; database UNIQUE; verifier distinctness</td><td><code>test_dual_control.py</code></td><td>Usernames compared for maker-checker (Chapter 12)</td></tr>
+<tr><td>Amount changed after approval</td><td>HITL / A2A</td><td>Server-read amount in the binding; 4-way A2A reconciliation</td><td><code>test_phase55_security_matrix.py</code>; <code>test_a2a_financial.py</code></td><td>Low</td></tr>
+<tr><td>A2A envelope replay, redirection or double spend</td><td>A2A</td><td>Receiver binding; UNIQUE(sender, txid); nonce index; execution claim</td><td><code>test_a2a_replay.py</code>; <code>test_a2a_concurrency.py</code></td><td>Low</td></tr>
+<tr><td>JIT budget overspend</td><td>JIT</td><td>Conditional UPDATE; CHECK uses ≤ max</td><td><code>test_jit_lifecycle.py</code></td><td>Low</td></tr>
+<tr><td>MCP token reuse across audiences; session hijack; DNS rebinding</td><td>MCP</td><td>Audience <code>agentic-iam-mcp</code>; session bound to <code>azp</code>; Origin checked first</td><td><code>test_mcp_security.py</code>; <code>test_mcp_conformance.py</code></td><td>Scopes not enforced; no TLS</td></tr>
+<tr><td>Compromised agent keeps acting</td><td>Session Authority</td><td>Ledger lockout read by the PDP; cascading revocation</td><td><code>test_trust_and_containment.py</code>; <code>test_phase12_containment.py</code></td><td>Until detection or a human acts; detection is rule-based</td></tr>
+<tr><td>A delegated child outlives or escalates beyond its parent</td><td>Delegation</td><td>Depth ≤ 2; scope narrowing; TTL clamp; <code>DELEGATION_CHAIN_INACTIVE</code></td><td><code>test_delegated_identities.py</code>; <code>test_session_trust_sync.py</code></td><td>Low</td></tr>
+<tr><td>Forged identity in telemetry used to lower another agent's trust</td><td>Trust</td><td>Only authenticated-subject events move trust</td><td><code>::test_a_forged_identity_claim_alerts_but_never_moves_trust</code></td><td>Low</td></tr>
+<tr><td>Audit tampering</td><td>Audit</td><td>MAC, chain, checkpoints, append-only trigger</td><td><code>test_audit_integrity.py</code> (35)</td><td>Medium: ~2 s window; tail plus checkpoint truncation; master key holder; legacy rows</td></tr>
+<tr><td>Brute force or flooding</td><td>API</td><td>Redis rate limiting (fail closed in production)</td><td><code>test_rate_limiting.py</code></td><td>Per-identity buckets keyed on an unverified header. ANS and agents are not limited.</td></tr>
+<tr><td>Host or master-key compromise</td><td>Keystore</td><td>AES-GCM keystore; production refuses the development key</td><td>Config validator tests</td><td><b>High</b> (no HSM; one master key for all agent keys in compose) [[BE]]</td></tr>
+<tr><td>Human account takeover</td><td>Keycloak</td><td>OIDC with PKCE</td><td><code>test_oidc_human_identity.py</code></td><td><b>Medium–High</b>: no MFA, no brute-force protection, ROPC enabled on the console client, <code>sslRequired: none</code>, demo users with documented passwords</td></tr>
+<tr><td>LLM manipulates authorization (prompt injection)</td><td>Agents</td><td>The LLM never reaches PDP, PIP or AEM code; protected tools are not in agent registries; the loan workflow makes no LLM calls</td><td><code>test_aem_enforcement.py::test_protected_tools_are_not_in_any_agent_tool_registry</code></td><td>The LLM can choose which capability the coordinator discovers (<code>/coordinate</code>); no prompt guardrails [[NI]]</td></tr>
+<tr><td>Eavesdropping or tampering on the wire</td><td>All</td><td>Production validators require https URLs</td><td>—</td><td>Development runs in plaintext. The production overlay turns on PostgreSQL <code>ssl=on</code> and Keycloak HTTPS with operator-supplied certificates (<code>docker-compose.prod.yml:36-46, 86-93</code>), but supplies no TLS terminator for the API; no mTLS [[BE]]</td></tr>
+<tr><td>Forged Redis SSS message</td><td>SSS</td><td>The ledger is authoritative; malformed messages are ignored</td><td><code>::test_malformed_messages_change_nothing</code></td><td>Local denial of service possible; no grant of access</td></tr>
+</table>
+
+<h2>Framework mappings</h2>
+<table class="fixed dense" data-caption="Threat-framework mappings present in the project">
+<colgroup><col style="width:24%"><col style="width:14%"><col></colgroup>
+<tr><th>Framework</th><th>Present?</th><th>Detail</th></tr>
+<tr><td>CSA MAESTRO</td><td>Yes (self-assessed)</td><td><code>FRAMEWORK_COMPLETION_REPORT.md</code> §5 maps 27 threats across layers L1–L7 plus cross-layer, each with mitigation, evidence and residual. Two residuals are rated High: L4 IAM infrastructure compromise and L6 IAM key compromise. Phase 12 lowered L5 audit tampering from High to Medium. Requirement R-249 is marked "VERIFIED (document)". This is a project self-assessment, not an independent one.</td></tr>
+<tr><td>OWASP Top 10 for LLM / Agentic AI</td><td><b>No</b></td><td>No project document mentions OWASP. This report does not create a mapping, because the prompt allows one only "after verifying the actual mapping", and no project source exists to verify against.</td></tr>
+<tr><td>MITRE ATLAS</td><td><b>No</b></td><td>Not referenced anywhere in the repository. No mapping is made.</td></tr>
+</table>
+
+<h2>Findings from this review not in the project's own records</h2>
+<table class="fixed dense" data-caption="New findings (verified by reading code)">
+<colgroup><col style="width:4%"><col style="width:30%"><col style="width:44%"><col></colgroup>
+<tr><th>#</th><th>Finding</th><th>Evidence</th><th>Severity (reviewer)</th></tr>
+<tr><td>1</td><td>Agent signing and presentation endpoints are unauthenticated and bind to all interfaces</td><td><code>agents/service.py:73, 533-760</code></td><td>High</td></tr>
+<tr><td>2</td><td>All compose agents share one keystore volume and master key</td><td><code>docker-compose.yml:22-27, 253-330</code></td><td>High (compose mode)</td></tr>
+<tr><td>3</td><td>JIT mandates never contribute an ALLOW</td><td><code>policies/jit/use.rego:77</code>; <code>decision.rego:82</code></td><td>Low (functional)</td></tr>
+<tr><td>4</td><td>Enforcement-grant subject check is tautological</td><td><code>enforcement/tools.py:190-194</code></td><td>Low (defence in depth)</td></tr>
+<tr><td>5</td><td>Rate-limit identity keyed on an unverified header</td><td><code>ratelimit/middleware.py:131-154</code></td><td>Low–Medium</td></tr>
+<tr><td>6</td><td>ANS trust score is read but never written</td><td><code>ans/discovery.py</code>; no writer</td><td>Low (functional)</td></tr>
+<tr><td>7</td><td>JIT Revoke is offered in the console but refused to every human</td><td><code>administration.rego:66</code></td><td>Low (operability)</td></tr>
+<tr><td>8</td><td>CSV export is open to formula injection</td><td><code>frontend/src/lib/format.ts</code></td><td>Low</td></tr>
+</table>
+<p class="small">Severities are the reviewer's judgement, not a scored assessment. No finding was exploited live. Findings 1 and 2 matter most if agent ports are reachable beyond localhost.</p>
+</section>

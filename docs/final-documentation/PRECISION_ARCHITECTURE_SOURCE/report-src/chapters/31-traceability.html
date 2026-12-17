@@ -1,0 +1,60 @@
+<section class="chapter" id="ch-trace">
+<h1 id="requirements-traceability">Requirements Traceability</h1>
+<p class="lead">The project traces 259 requirement rows from the CSA paper and 15 blueprint workflow steps to implementation and evidence. This chapter summarises that matrix. The full normalised matrix, with the columns the brief asked for, is in <code>PRECISION_REQUIREMENTS_TRACEABILITY.md</code>.</p>
+
+<div class="callout plain"><span class="t">Method</span>The source is the project's own <code>docs/REQUIREMENTS_TRACEABILITY.md</code>. <code>report-src/gen_traceability.py</code> normalises its five table shapes into the columns: Requirement, Expected capability, Implementation module (indicative), Source evidence, Test evidence, Status, Remaining gap. It also adds a Review note.
+<ul>
+<li>Project statuses are mapped onto this report's categories but <b>never raised</b>.</li>
+<li>Where this review found a problem, a review note is attached (46 rows) instead of the status being changed.</li>
+<li>Some rows cover a range of requirements (for example R-276 to R-284), so row counts are not requirement counts.</li>
+</ul></div>
+
+<table class="fixed dense" data-caption="Traceability status by row (all 274 rows)">
+<colgroup><col style="width:46%"><col style="width:18%"><col></colgroup>
+<tr><th>Status</th><th>Rows</th><th>Of which requirement rows (R)</th></tr>
+<tr><td>[[IV]]</td><td>143</td><td>130</td></tr>
+<tr><td>[[PI]] (including SIMULATED)</td><td>80</td><td>78</td></tr>
+<tr><td>[[INV]]</td><td>3</td><td>3</td></tr>
+<tr><td>[[NI]]</td><td>20</td><td>20</td></tr>
+<tr><td>[[DF]]</td><td>11</td><td>11</td></tr>
+<tr><td>[[BE]]</td><td>8</td><td>8</td></tr>
+<tr><td>[[NA]]</td><td>9</td><td>9</td></tr>
+<tr><td>[[DO]]</td><td>0</td><td>0 (the closest are rows "VERIFIED (document)", such as R-249 MAESTRO)</td></tr>
+<tr><td><b>Total</b></td><td><b>274</b></td><td><b>259</b> (+15 blueprint steps)</td></tr>
+</table>
+
+<table class="fixed dense" data-caption="Status by area of the CSA paper">
+<colgroup><col style="width:40%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col></colgroup>
+<tr><th>Area</th><th>Verified</th><th>Partial</th><th>Not impl.</th><th>Deferred / blocked</th><th>Other</th></tr>
+<tr><td>1. Traditional IAM gaps and OAuth changes</td><td>11</td><td>10</td><td>0</td><td>1</td><td>2 INV, 1 N/A</td></tr>
+<tr><td>2. Human-scoped and multi-agent insufficiencies</td><td>13</td><td>8</td><td>2</td><td>2</td><td>1 N/A</td></tr>
+<tr><td>3. The Agent ID</td><td>26</td><td>9</td><td>3</td><td>0</td><td>2 N/A</td></tr>
+<tr><td>4. Framework architecture and Layer 4</td><td>43</td><td>15</td><td>5</td><td>3</td><td>—</td></tr>
+<tr><td>5. Applications</td><td>17</td><td>19</td><td>8</td><td>1</td><td>1 INV, 2 N/A</td></tr>
+<tr><td>6. Deployment and governance</td><td>4</td><td>10</td><td>1</td><td>9</td><td>2 N/A</td></tr>
+<tr><td>7. Security considerations and MAESTRO</td><td>11</td><td>3</td><td>1</td><td>2</td><td>1 N/A</td></tr>
+<tr><td>8. Contributions, KPIs and future work</td><td>5</td><td>4</td><td>0</td><td>1</td><td>—</td></tr>
+<tr><td>9. Blueprint workflow</td><td>13</td><td>2</td><td>0</td><td>0</td><td>—</td></tr>
+</table>
+
+<h2>Reading the numbers</h2>
+<ul>
+<li>The core identity, authorization and enforcement layers (areas 3 and 4) are mostly verified.</li>
+<li>Deployment and governance (area 6) is mostly partial, deferred or blocked. That is where production readiness is decided (Chapter 27).</li>
+<li>Blueprint steps 5–9 (KYC, risk, credit, documents, fraud) are "VERIFIED (simulated adapters)". The mechanism is verified; the business data is not real.</li>
+<li>Several VERIFIED rows carry qualifiers in the project matrix, such as "(document)", "(POC method)", "(POC scale)", "(rule-based)" or "(centralized)". The Markdown matrix keeps these in the status text.</li>
+<li>The project's statement that "every in-scope requirement [is] implemented and verified" (PHASE_12 §9) is <b>not supported</b> by its own matrix, which has 78 PARTIAL, 20 NOT IMPL and 11 DEFERRED requirement rows.</li>
+</ul>
+
+<h2>Rows most affected by this review</h2>
+<table class="fixed dense" data-caption="Examples of review notes attached to verified rows">
+<colgroup><col style="width:30%"><col></colgroup>
+<tr><th>Rows</th><th>Note</th></tr>
+<tr><td>JIT rows (R-11, R-39, R-56, R-154, R-163, R-177)</td><td>A mandate never contributes an ALLOW (Chapter 13). The verified properties (bounds, budget, revocation) hold.</td></tr>
+<tr><td>ANS discovery and ranking rows</td><td>The ANS <code>trust_score</code> used in ranking is never written.</td></tr>
+<tr><td>A2A rows</td><td>The agent-side <code>/a2a/send</code> and <code>/a2a/inbound</code> endpoints are unauthenticated.</td></tr>
+<tr><td>Agent key and signing rows</td><td>The agent <code>/sign</code> and <code>/present</code> endpoints are unauthenticated; compose agents share one keystore and master key.</td></tr>
+<tr><td>Rate-limit rows (R-22, R-126, R-219)</td><td>Per-identity keying uses an unverified header.</td></tr>
+<tr><td>Row R-285 – R-317 (its R-311 management-UI exception)</td><td>The Command Center has no recorded e2e result, and its screenshots show FAILED runs.</td></tr>
+</table>
+</section>

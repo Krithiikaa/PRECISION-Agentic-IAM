@@ -1,0 +1,42 @@
+<section class="front" id="sec-executive-summary">
+<h1 id="executive-summary">Executive Summary</h1>
+<p class="lead">PRECISION is a working proof of concept of identity and access management for autonomous AI agents. It shows that every action an agent takes can be decided per request by policy, over cryptographically verifiable identity, with human approval, temporary authority, global containment and tamper-evident audit. It is functionally rich and heavily tested. It is <b>not production-ready</b>.</p>
+
+<div class="kpis">
+<div><b>9</b><span>agent processes with their own Ed25519 identities</span></div>
+<div><b>21</b><span>Rego policy modules decided by OPA</span></div>
+<div><b>109</b><span>IAM API routes (89 guarded)</span></div>
+<div><b>51</b><span>PostgreSQL tables, 15 migrations</span></div>
+<div><b>1,718</b><span>backend tests run in this review; all pass*</span></div>
+<div><b>274</b><span>traceability rows, 143 verified</span></div>
+</div>
+<p class="small">* 1,690 passed in the full run. The 28 failures came from a test-harness defect (session-cached Keycloak tokens that expire after 15 minutes during a 27-minute run), and all of them passed when re-run in isolation (Chapter 24).</p>
+
+<h2 class="nonum notoc">What the system does</h2>
+<p>A loan officer submits an application. A coordinator agent claims it and, for each of five checks (KYC, affordability, credit, documents, fraud), discovers a specialist through the Agent Naming Service. It cross-checks that agent's DID Document and sends it a signed instruction. Every specialist then asks the IAM API for data <i>as itself</i>. A Policy Information Point gathers fresh facts: live credential verification, identity status, trust level and kill-switch state. OPA decides, and the Adapter Enforcement Middleware is the only component that can run the tool. Large loans pause for one or two loan officers, with maker-checker enforced. The approval is a signed, single-use artifact bound to the exact amount. Beyond the loan flow, the system implements just-in-time mandates, signed agent-to-agent payment instructions, an MCP tool gateway and a one-transaction kill switch with recursive containment. A hash-chained audit trail is verifiable offline.</p>
+
+<h2 class="nonum notoc">Verdict by dimension</h2>
+<table class="fixed dense" data-caption="Overall assessment">
+<colgroup><col style="width:22%"><col style="width:24%"><col></colgroup>
+<tr><th>Dimension</th><th>Status</th><th>Basis</th></tr>
+<tr><td>Core identity, authorization and enforcement</td><td>[[IV]]</td><td>Code read end to end; extensive targeted tests passed in this review; project gates recorded as passing</td></tr>
+<tr><td>HITL, JIT, A2A, MCP, containment, audit</td><td>[[IV]] with stated gaps</td><td>Chapters 12–17. Gaps: JIT never grants on its own; MCP scopes not enforced; audit coverage windows.</td></tr>
+<tr><td>Loan workflow</td><td>[[IV]] (mechanism) / [[PI]] (data)</td><td>Durable, multi-agent and policy-enforced, but runs on simulated KYC, credit and fraud data with no disbursement</td></tr>
+<tr><td>Phase 13 (real data)</td><td>[[PI]]</td><td>13a (KYC, sanctions) built and gated but <b>uncommitted</b>; 13b–13d not started</td></tr>
+<tr><td>Operations console</td><td>[[IV]] (13 pages) / [[INV]] (Command Center)</td><td>Recorded browser e2e runs; the Command Center is uncommitted and undocumented, with no recorded e2e result</td></tr>
+<tr><td>Production readiness</td><td>Not ready</td><td>No HSM, no TLS terminator, Keycloak in dev mode, no observability or load test, no independent review</td></tr>
+</table>
+
+<h2 class="nonum notoc">Most important findings</h2>
+<ol>
+<li><b>Agent HTTP endpoints are open (High).</b> <code>/sign</code>, <code>/present</code>, <code>/task</code>, <code>/coordinate</code> and <code>/a2a/send</code> on every agent are unauthenticated and bind to all interfaces. Anyone who can reach an agent port can obtain signatures made with that agent's key. This is not in the project's own records. Compose agents also share one keystore volume and master key.</li>
+<li><b>JIT mandates never grant on their own.</b> The Rego fact <code>jit_satisfied</code> is computed but used by no rule. Mandates add limits, but contribute no permission, contrary to the documented design.</li>
+<li><b>Several verified-looking features are partial:</b> the ANS trust score is never written; MCP OAuth scopes are not enforced; the console's JIT Revoke button is refused for every human role; the rate limiter keys identity on an unverified header.</li>
+<li><b>Operational state blocks approvals.</b> Per the project's notes, <code>decision-001</code> has been contained since 2026-11-11. The latest Command Center screenshots show FAILED workflows (<code>NO_MATCHING_AGENT</code>) despite filenames saying "approved" and "awaiting".</li>
+<li><b>Documentation drift is significant.</b> README, API.md, ARCHITECTURE.md, SECURITY_MODEL.md, HITL_READINESS.md and PHASE_STATUS describe earlier phases. Phase 12 is called "final" although Phase 13 exists. Gate counts disagree in places (Chapter 9).</li>
+<li><b>Assurance is self-produced.</b> A MAESTRO self-assessment exists. There is no OWASP or MITRE ATLAS mapping, and no independent security review.</li>
+</ol>
+
+<h2 class="nonum notoc">How this document was produced</h2>
+<p>The whole repository (commit <code>29d34c0</code> plus the uncommitted working tree) was read and cross-checked against the project's documents. It was diagnosed with Archify code analysis and a source-level import graph, and illustrated with Archify diagrams whose source citations were verified against the commit. The backend test suite was executed against an isolated test database. Live gates and browser end-to-end tests were <b>not</b> re-run; their results are quoted from project records. Console screenshots are real captures made by the project's own scripts on 2026-11-11. No application code was changed.</p>
+</section>

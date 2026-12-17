@@ -1,0 +1,61 @@
+<section class="chapter" id="ch-limits">
+<h1 id="limitations-and-production-readiness">Limitations and Production Readiness</h1>
+<p class="lead">PRECISION is <b>not production-ready</b>. Every project report says so, and this review agrees. This chapter separates five different kinds of "done" so that none is mistaken for another.</p>
+
+<table class="fixed dense" data-caption="Five kinds of completion">
+<colgroup><col style="width:22%"><col style="width:44%"><col></colgroup>
+<tr><th>Kind</th><th>Where PRECISION stands</th><th>Main gaps</th></tr>
+<tr><td><b>Software completion</b></td><td>Phases 1–12 committed; 13a built but uncommitted; 13b–d not started</td><td>Real ledger, credit history, fraud and affordability data (13b/13c). KYC wired into the workflow. KYC console pages. Agent key-rotation operation. Persistence of the A2A response. MCP scopes and resource indicators. Background expiry sweeps.</td></tr>
+<tr><td><b>Verification completion</b></td><td>1,718 tests run in this review. All passed once a test-harness token-expiry defect was accounted for (Chapter 24). The project records the live gates as passing.</td><td>Gates not re-run here. No recorded run of <code>command_center_e2e.py</code>. Some rules untested (JIT_ESCALATION, RATE_SPIKE, SPAWN_BURST). No test of the global SSE, the ANS outage branch or the approval-expiry branch. LLM capability routing (the Phase 3 gate's LLM section) not re-run; live generation passed once in this review.</td></tr>
+<tr><td><b>Operational completion</b></td><td>Runbook, scripts and config validators</td><td>No metrics, tracing or alerting. No backup/DR rehearsal. No TLS terminator. Keycloak in dev mode. A single coordinator and single instance. No load test. In-memory fixtures lost on restart. <code>decision-001</code> contained (per project notes).</td></tr>
+<tr><td><b>Production completion</b></td><td>Not attempted</td><td>HSM/KMS key custody. PKI and mTLS. Hardened Keycloak (MFA, brute-force protection, no ROPC, TLS). Removal of demo users. Data-protection controls (PAN encryption, document object store, argument redaction, retention). Network isolation of agent ports. Change management for policies (signed bundles, version history).</td></tr>
+<tr><td><b>Independent assurance</b></td><td>None</td><td>Independent security review, penetration test and red team ([[BE]]). DPIA, ethics review and regulator engagement ([[BE]]). Legal non-repudiation (not provided).</td></tr>
+</table>
+
+<h2>Consolidated open issues</h2>
+<table class="fixed dense" data-caption="Open issues preserved from the project records and this review">
+<colgroup><col style="width:4%"><col style="width:50%"><col style="width:12%"><col></colgroup>
+<tr><th>#</th><th>Issue</th><th>Source</th><th>Status</th></tr>
+<tr><td>1</td><td>Agent HTTP <code>/sign</code>, <code>/present</code>, <code>/task</code>, <code>/coordinate</code> and <code>/a2a/send</code> are unauthenticated and bind to 0.0.0.0</td><td>This review</td><td>[[NI]]</td></tr>
+<tr><td>2</td><td>Compose agents share one keystore volume and master key</td><td>This review</td><td>[[PI]]</td></tr>
+<tr><td>3</td><td>Host or master-key compromise allows forgery (no HSM)</td><td>P12 §6</td><td>[[BE]]</td></tr>
+<tr><td>4</td><td>Audit coverage windows: ~2 s pre-seal; tail plus checkpoint truncation; 710,340 legacy rows</td><td>P12 §2B, §6</td><td>[[PI]]</td></tr>
+<tr><td>5</td><td>JIT mandate contributes no ALLOW; console JIT Revoke refused to humans</td><td>This review</td><td>[[PI]]</td></tr>
+<tr><td>6</td><td>MCP: no scope enforcement, no RFC 8707, no TLS, arguments unredacted, no third-party interop test</td><td>PHASE_8 §11</td><td>[[NI]]</td></tr>
+<tr><td>7</td><td>Rate-limit identity keyed on an unverified header; ANS and agents not rate-limited</td><td>This review; dossier E</td><td>[[PI]]</td></tr>
+<tr><td>8</td><td>ANS reads and discovery are public; the ANS trust score is never written</td><td>P9; this review</td><td>[[PI]]</td></tr>
+<tr><td>9</td><td>Simulated KYC, credit, fraud and payments; only <code>customer-007</code> is approvable; no disbursement</td><td>PHASE_13</td><td>[[DF]]</td></tr>
+<tr><td>10</td><td>Customer id formats incompatible (<code>customer-</code> vs <code>cust-</code>)</td><td>Dossier D</td><td>[[DF]] (13c)</td></tr>
+<tr><td>11</td><td>ANS outage in the loan runner is not caught; there is no coordinator failover</td><td>Dossier D</td><td>[[PI]]</td></tr>
+<tr><td>12</td><td>Global SSE skips late commits; the event bus has no subscribers; some event types are never emitted</td><td>Dossier D</td><td>[[PI]]</td></tr>
+<tr><td>13</td><td>Approval-authority rotation retires the key before the collision check</td><td>PHASE_6 §17.3</td><td>[[PI]]</td></tr>
+<tr><td>14</td><td>The <code>approval_requests.sessionId</code> and A2A <code>response_envelope</code> columns are never populated</td><td>Dossier C</td><td>[[NI]]</td></tr>
+<tr><td>15</td><td>Weak Keycloak realm (no MFA, ROPC on, <code>sslRequired: none</code>, demo users)</td><td>P10 §10; dossier F</td><td>[[PI]]</td></tr>
+<tr><td>16</td><td>PAN stored in plaintext; KYC documents stored as bytes in PostgreSQL; Aadhaar HMAC tied to the master key</td><td>Dossier E</td><td>[[PI]]</td></tr>
+<tr><td>17</td><td>Production overlay's ANS would likely refuse to start; OPA has no TLS while the default URL is https</td><td>Dossier E (static)</td><td>[[INV]]</td></tr>
+<tr><td>18</td><td>Three Phase 9 LOW findings (credential seeding accumulates, setup steps not in startup, demo data served) dropped without status</td><td>P9 vs P10</td><td>Unresolved</td></tr>
+<tr><td>19</td><td>Documentation drift (README, API.md, ARCHITECTURE.md, SECURITY_MODEL.md, HITL_READINESS.md, PHASE_STATUS, OPERATIONS_CONSOLE)</td><td>Chapter 9</td><td>Documentation issue</td></tr>
+<tr><td>20</td><td>Phase 13a, console redesign and Command Center uncommitted; Command Center undocumented, its e2e has no result, and its screenshots show FAILED runs</td><td>Dossier F</td><td>[[INV]]</td></tr>
+<tr><td>21</td><td>The test suite cannot pass in one run longer than 15 minutes: the session-cached Keycloak tokens expire (<code>tests/conftest.py:609-640</code>), and 28 false failures appeared in this review's run</td><td>This review</td><td>[[PI]]</td></tr>
+</table>
+</section>
+
+<section class="chapter" id="ch-future">
+<h1 id="future-improvements">Future Improvements</h1>
+<p class="lead">These recommendations are ordered by how much risk they remove per unit of effort. They are the reviewer's suggestions, not a project commitment.</p>
+<table class="fixed dense" data-caption="Recommended next steps">
+<colgroup><col style="width:5%"><col style="width:40%"><col></colgroup>
+<tr><th>#</th><th>Recommendation</th><th>Why</th></tr>
+<tr><td>1</td><td>Authenticate agent HTTP endpoints (at least <code>/sign</code>, <code>/present</code>, <code>/a2a/send</code>, <code>/coordinate</code>, <code>/task</code>) and bind agents to localhost by default</td><td>Closes the most serious gap found (signing oracle)</td></tr>
+<tr><td>2</td><td>Give each agent its own keystore volume or KMS key; plan HSM custody for the authority and checkpoint keys</td><td>Removes the shared-key blast radius</td></tr>
+<tr><td>3</td><td>Commit Phase 13a, then complete 13b and 13c; reinstate <code>decision-001</code> through the proper two-person procedure</td><td>Turns the demonstration into real data flows and unblocks approvals</td></tr>
+<tr><td>4</td><td>Fix the JIT semantics (use <code>jit_satisfied</code> or document mandates as restriction-only) and the console revoke permission</td><td>Aligns code, policy and documentation</td></tr>
+<tr><td>5</td><td>Harden Keycloak: MFA, brute-force protection, disable ROPC, TLS, remove demo users</td><td>Human account takeover is the most likely external path</td></tr>
+<tr><td>6</td><td>Add TLS everywhere, with a terminator in the production overlay, and fix the overlay's ANS settings</td><td>Required by the project's own production validators</td></tr>
+<tr><td>7</td><td>Enforce MCP scopes and RFC 8707 resource indicators; redact stored tool arguments</td><td>Completes the MCP security model</td></tr>
+<tr><td>8</td><td>Add observability (metrics, tracing, alert export) and a load test with stated SLOs</td><td>Needed before any performance claim</td></tr>
+<tr><td>9</td><td>Anchor audit checkpoints externally on a schedule; encrypt PAN; move documents to an object store</td><td>Closes the audit and data-protection gaps</td></tr>
+<tr><td>10</td><td>Bring documentation up to date, including PHASE_STATUS, README and API.md, and record the Command Center</td><td>Removes the contradictions in Chapter 9</td></tr>
+<tr><td>11</td><td>Commission an independent security review</td><td>All current assurance is self-produced</td></tr>
+</table>
+</section>

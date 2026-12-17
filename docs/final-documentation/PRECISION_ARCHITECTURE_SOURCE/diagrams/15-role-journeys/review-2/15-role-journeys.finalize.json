@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "startedAt": "2026-12-11T17:06:41.136Z",
+  "specification": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+    "sha256": "67d02bf6df00e09606b56289252d8ba4487953bd85337889e2a28bf86e3d4656",
+    "bytes": 34299
+  },
+  "artifact": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html"
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/usr/bin/node",
+        "/home/krithiii/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "workflow",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "5be7080a-803e-4ef5-92fe-e3cc04970cda",
+        "stage": "render",
+        "type": "workflow",
+        "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+        "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html",
+        "error": "Workflow edge \"ag_proof__ag_a2a\" cannot satisfy route preset \"bottom-channel\": candidate violates placed edge-label clearance.",
+        "diagnostics": [
+          {
+            "code": "workflow/route-preset-conflict",
+            "severity": "error",
+            "message": "Workflow edge \"ag_proof__ag_a2a\" cannot satisfy route preset \"bottom-channel\": candidate violates placed edge-label clearance.",
+            "subject": {
+              "diagramType": "workflow",
+              "edge": "ag_proof__ag_a2a",
+              "from": "ag_proof",
+              "to": "ag_a2a",
+              "route": "bottom-channel",
+              "path": "/edges/12/route"
+            },
+            "evidence": {
+              "invariant": "placed edge-label clearance",
+              "conflictType": "label-route",
+              "candidateEdge": {
+                "edge": "ag_proof__ag_a2a",
+                "from": "ag_proof",
+                "to": "ag_a2a",
+                "path": "/edges/12"
+              },
+              "otherEdge": {
+                "edge": "ag_loan__ch_view",
+                "from": "ag_loan",
+                "to": "ch_view",
+                "path": "/edges/14"
+              },
+              "candidateLabel": {
+                "label": "signed envelope",
+                "rect": {
+                  "x": 557.4,
+                  "y": 405,
+                  "width": 82,
+                  "height": 14
+                }
+              },
+              "segment": {
+                "edge": "other",
+                "index": 0,
+                "from": [
+                  590.4,
+                  393
+                ],
+                "to": [
+                  590.4,
+                  465
+                ]
+              },
+              "measuredClearancePx": 0,
+              "requiredClearancePx": 4,
+              "attemptedCandidateFamily": "bottom-channel",
+              "points": [
+                [
+                  138,
+                  393
+                ],
+                [
+                  138,
+                  425
+                ],
+                [
+                  1058.8,
+                  425
+                ],
+                [
+                  1058.8,
+                  393
+                ]
+              ],
+              "fromSide": "bottom",
+              "toSide": "bottom",
+              "requiredEndpointStubPx": 8,
+              "requiredInteriorSegmentPx": 16,
+              "requiredDirectClearancePx": 28
+            },
+            "supportedFixes": []
+          }
+        ],
+        "provenance": "absent",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "workflow/route-preset-conflict",
+      "severity": "error",
+      "message": "Workflow edge \"ag_proof__ag_a2a\" cannot satisfy route preset \"bottom-channel\": candidate violates placed edge-label clearance.",
+      "subject": {
+        "diagramType": "workflow",
+        "edge": "ag_proof__ag_a2a",
+        "from": "ag_proof",
+        "to": "ag_a2a",
+        "route": "bottom-channel",
+        "path": "/edges/12/route"
+      },
+      "evidence": {
+        "invariant": "placed edge-label clearance",
+        "conflictType": "label-route",
+        "candidateEdge": {
+          "edge": "ag_proof__ag_a2a",
+          "from": "ag_proof",
+          "to": "ag_a2a",
+          "path": "/edges/12"
+        },
+        "otherEdge": {
+          "edge": "ag_loan__ch_view",
+          "from": "ag_loan",
+          "to": "ch_view",
+          "path": "/edges/14"
+        },
+        "candidateLabel": {
+          "label": "signed envelope",
+          "rect": {
+            "x": 557.4,
+            "y": 405,
+            "width": 82,
+            "height": 14
+          }
+        },
+        "segment": {
+          "edge": "other",
+          "index": 0,
+          "from": [
+            590.4,
+            393
+          ],
+          "to": [
+            590.4,
+            465
+          ]
+        },
+        "measuredClearancePx": 0,
+        "requiredClearancePx": 4,
+        "attemptedCandidateFamily": "bottom-channel",
+        "points": [
+          [
+            138,
+            393
+          ],
+          [
+            138,
+            425
+          ],
+          [
+            1058.8,
+            425
+          ],
+          [
+            1058.8,
+            393
+          ]
+        ],
+        "fromSide": "bottom",
+        "toSide": "bottom",
+        "requiredEndpointStubPx": 8,
+        "requiredInteriorSegmentPx": 16,
+        "requiredDirectClearancePx": 28
+      },
+      "supportedFixes": []
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/review-2/15-role-journeys.finalize.json",
+    "summaryReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/review-2/15-role-journeys.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-11T17:06:46.146Z",
+  "durationMs": 5009,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-11T16:50:31.568Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a23fef7e-c594-441a-9a42-b7c22641f0c0",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/06-authorization-pipeline/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/06-authorization-pipeline/06-authorization-pipeline.html",
+  "specification": {
+    "sha256": "efeaceef3e723dce00ad767cb17243a4caec1002bdfa73a24859b273f71c089d",
+    "bytes": 16208
+  },
+  "artifact": {
+    "sha256": "d21805bfd50a0c5eecff55c9c98d60d64283575d176fd73e7d463de81f1b13fc",
+    "bytes": 963941
+  }
+}

@@ -1,0 +1,215 @@
+{
+ "app.cli": {
+  "agents": 1,
+  "core": 1,
+  "credentials": 4,
+  "db": 4,
+  "identity": 1
+ },
+ "app.main": {
+  "ratelimit": 1,
+  "api": 3,
+  "core": 3,
+  "authorization": 1,
+  "controlplane": 1,
+  "hitl": 1,
+  "jit": 1,
+  "humans": 1,
+  "credentials": 1,
+  "db": 1,
+  "agents": 1,
+  "sessions": 1,
+  "trust": 2,
+  "audit": 2,
+  "monitoring": 1
+ },
+ "trust": {
+  "audit": 2,
+  "core": 3,
+  "db": 3,
+  "monitoring": 2,
+  "identity": 1,
+  "sessions": 2
+ },
+ "db": {
+  "core": 2,
+  "audit": 1
+ },
+ "jit": {
+  "enforcement": 1,
+  "credentials": 2,
+  "identity": 7,
+  "audit": 2,
+  "core": 6,
+  "db": 4,
+  "monitoring": 2
+ },
+ "audit": {
+  "db": 3,
+  "monitoring": 2,
+  "core": 2,
+  "identity": 1
+ },
+ "credentials": {
+  "core": 11,
+  "db": 12,
+  "identity": 10,
+  "audit": 4,
+  "monitoring": 4
+ },
+ "sessions": {
+  "audit": 2,
+  "core": 7,
+  "db": 11,
+  "monitoring": 2,
+  "identity": 1,
+  "trust": 1,
+  "jit": 1,
+  "protocols": 1,
+  "hitl": 1,
+  "agents": 2,
+  "credentials": 1
+ },
+ "controlplane": {
+  "identity": 7,
+  "core": 7,
+  "db": 6,
+  "api": 1,
+  "audit": 2,
+  "authorization": 1,
+  "monitoring": 2,
+  "humans": 2,
+  "credentials": 2
+ },
+ "protocols": {
+  "identity": 3,
+  "core": 13,
+  "enforcement": 2,
+  "credentials": 6,
+  "audit": 1,
+  "db": 6,
+  "monitoring": 2,
+  "authorization": 1
+ },
+ "hitl": {
+  "core": 7,
+  "enforcement": 3,
+  "credentials": 2,
+  "identity": 7,
+  "audit": 2,
+  "db": 3,
+  "monitoring": 2
+ },
+ "core": {
+  "identity": 2
+ },
+ "ans": {
+  "audit": 3,
+  "core": 7,
+  "credentials": 4,
+  "db": 10,
+  "identity": 4,
+  "monitoring": 3,
+  "api": 2,
+  "controlplane": 1
+ },
+ "banking": {
+  "enforcement": 4,
+  "core": 2,
+  "db": 1,
+  "audit": 1,
+  "monitoring": 1
+ },
+ "api": {
+  "agents": 3,
+  "core": 15,
+  "db": 26,
+  "identity": 2,
+  "llm": 2,
+  "audit": 8,
+  "controlplane": 20,
+  "authorization": 6,
+  "humans": 3,
+  "enforcement": 9,
+  "hitl": 4,
+  "kyc": 2,
+  "monitoring": 6,
+  "protocols": 6,
+  "sessions": 2,
+  "trust": 2,
+  "jit": 2,
+  "credentials": 7,
+  "banking": 1,
+  "workflows": 1
+ },
+ "enforcement": {
+  "agents": 1,
+  "banking": 3,
+  "audit": 1,
+  "authorization": 3,
+  "core": 2,
+  "hitl": 3,
+  "identity": 1,
+  "jit": 2,
+  "protocols": 3,
+  "monitoring": 1
+ },
+ "workflows": {
+  "db": 2,
+  "agents": 1,
+  "core": 1,
+  "identity": 3,
+  "controlplane": 2
+ },
+ "agents": {
+  "audit": 2,
+  "core": 14,
+  "db": 7,
+  "identity": 13,
+  "monitoring": 4,
+  "credentials": 5,
+  "sessions": 2,
+  "trust": 1,
+  "controlplane": 4,
+  "workflows": 4,
+  "llm": 3,
+  "protocols": 2,
+  "ans": 1
+ },
+ "authorization": {
+  "audit": 2,
+  "core": 9,
+  "db": 7,
+  "monitoring": 2,
+  "identity": 2,
+  "controlplane": 1,
+  "credentials": 2,
+  "hitl": 2,
+  "jit": 2,
+  "protocols": 2,
+  "sessions": 1,
+  "trust": 1,
+  "enforcement": 1
+ },
+ "kyc": {
+  "core": 8,
+  "db": 3,
+  "audit": 1,
+  "monitoring": 1
+ },
+ "llm": {
+  "core": 1
+ },
+ "identity": {
+  "core": 3
+ },
+ "ratelimit": {
+  "core": 4
+ },
+ "humans": {
+  "audit": 1,
+  "core": 3,
+  "db": 1,
+  "monitoring": 1
+ }
+}

@@ -57,6 +57,10 @@ KNOWN_ROLES = frozenset({
     # being able to change it is as consequential as being able to approve, and
     # must not arrive as a side effect of administering identity or policy.
     "loan_admin",
+    # Phase 13a. Downloading the official sanctions lists. Its own role: the
+    # lists decide who is screened as a potential match, so loading them
+    # must not be a side privilege of administering identity or policy.
+    "sanctions_admin",
 })
 
 

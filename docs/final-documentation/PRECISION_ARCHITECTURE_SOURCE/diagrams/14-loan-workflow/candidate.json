@@ -1,0 +1,696 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Retail loan workflow as implemented",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/14-loan-workflow/14-loan-workflow.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Human (loan officer)"
+        },
+        "backend": {
+          "label": "Agent step (coordinator or specialist)"
+        },
+        "database": {
+          "label": "Durable PostgreSQL state"
+        },
+        "security": {
+          "label": "Policy decision or business rule"
+        },
+        "external": {
+          "label": "Outcome"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "intake",
+      "label": "Intake and claim"
+    },
+    {
+      "id": "assess",
+      "label": "Five specialist steps"
+    },
+    {
+      "id": "decide",
+      "label": "Decision and approval"
+    },
+    {
+      "id": "outcome",
+      "label": "Outcome",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "delegate",
+    "kyc",
+    "afford",
+    "credit",
+    "docs",
+    "fraud"
+  ],
+  "nodes": [
+    {
+      "id": "submit",
+      "lane": "intake",
+      "col": 0,
+      "type": "frontend",
+      "label": "Officer submits",
+      "sublabel": "POST /loan-workflows",
+      "tag": "Idempotency-Key",
+      "explanation": "A LOAN_OFFICER (control-plane guard loan_workflow_submit) submits customer_id, amount, term, declared monthly income and documents as content. With an Idempotency-Key, a repeat by the same officer returns the original workflow; the same key with a different body is a 409.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/loan_workflows.py",
+          "line": 60,
+          "end_line": 88,
+          "label": "submit route"
+        },
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 206,
+          "end_line": 215,
+          "label": "idempotency"
+        }
+      ]
+    },
+    {
+      "id": "rows",
+      "lane": "intake",
+      "col": 1,
+      "type": "database",
+      "label": "Durable rows",
+      "sublabel": "workflow SUBMITTED",
+      "explanation": "In the request's transaction: loan_applications (status AWAITING_DECISION, id loan-w…), loan_documents (SHA-256 digests only), loan_workflows (SUBMITTED) and a loan_workflow_transitions row audited as LOAN_WORKFLOW_TRANSITION.",
+      "sources": [
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 217,
+          "end_line": 246,
+          "label": "store.submit"
+        },
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 177,
+          "end_line": 191,
+          "label": "_transition"
+        }
+      ]
+    },
+    {
+      "id": "claim",
+      "lane": "intake",
+      "col": 2,
+      "type": "backend",
+      "label": "Coordinator claims",
+      "sublabel": "AEM · SKIP LOCKED",
+      "tag": "120 s lease",
+      "explanation": "coordinator-001 calls the protected tool claim_next_loan_workflow through the AEM, signed with its own key (PDP row loan_workflows/claim). store.claim_next first returns expired leases to the queue, then picks the oldest SUBMITTED workflow, or an AWAITING_APPROVAL one untouched for 15 s, with FOR UPDATE SKIP LOCKED, and takes a 120 s lease with a fencing token. A refused claim backs off exponentially (5 s × 2^n, at most 300 s). The runner does not claim while its own DID is locked out.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 135,
+          "end_line": 151,
+          "label": "run_once claim"
+        },
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 283,
+          "end_line": 337,
+          "label": "claim_next"
+        }
+      ]
+    },
+    {
+      "id": "route",
+      "lane": "intake",
+      "col": 3,
+      "type": "security",
+      "label": "Route the claim",
+      "sublabel": "new · resuming · decided",
+      "explanation": "A new workflow is assessed. A resuming one (claimed from AWAITING_APPROVAL) goes straight to the decision re-check with its approval id. If the application is already APPROVED or DECLINED (an earlier run decided but did not record), the outcome is recorded as recovered without deciding again.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 152,
+          "end_line": 170,
+          "label": "recover, resume, assess"
+        }
+      ]
+    },
+    {
+      "id": "kyc",
+      "lane": "assess",
+      "col": 1,
+      "type": "backend",
+      "label": "1 KYC",
+      "sublabel": "kyc-001",
+      "tag": "SIMULATED",
+      "explanation": "Capability kyc_verification, tool get_kyc_record on kyc_records. Data is the in-process _KYC fixture (customer-007, -042, -666 only; any other customer fails here with ResourceNotFound). Phase 13a real KYC (uncommitted) is not wired to this tool.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 59,
+          "end_line": 66,
+          "label": "PLAN"
+        },
+        {
+          "path": "backend/app/banking/adapters.py",
+          "line": 55,
+          "end_line": 70,
+          "label": "_KYC fixture"
+        }
+      ]
+    },
+    {
+      "id": "afford",
+      "lane": "assess",
+      "col": 2,
+      "type": "backend",
+      "label": "2 Affordability",
+      "sublabel": "risk-002",
+      "tag": "declared income",
+      "explanation": "Capability affordability_assessment, held only by risk-002. Deterministic: flat 11% annual EMI against the applicant's declared monthly income; it does not read payroll.",
+      "sources": [
+        {
+          "path": "backend/app/banking/adapters.py",
+          "line": 111,
+          "end_line": 136,
+          "label": "assess_loan_risk"
+        },
+        {
+          "path": "backend/app/agents/definitions.py",
+          "line": 102,
+          "end_line": 112,
+          "label": "risk-002"
+        }
+      ]
+    },
+    {
+      "id": "credit",
+      "lane": "assess",
+      "col": 3,
+      "type": "backend",
+      "label": "3 Credit",
+      "sublabel": "risk-001/2/3 via ANS",
+      "tag": "SIMULATED",
+      "explanation": "Capability credit_analysis is held by risk-001, risk-002 and risk-003; the ANS selects the provider. Tool get_credit_profile reads the synthetic _CREDIT_RECORDS fixture (scores 742, 588, 701).",
+      "sources": [
+        {
+          "path": "backend/app/agents/definitions.py",
+          "line": 68,
+          "end_line": 128,
+          "label": "credit_analysis holders"
+        },
+        {
+          "path": "backend/app/enforcement/resources.py",
+          "line": 52,
+          "end_line": 90,
+          "label": "_CREDIT_RECORDS"
+        }
+      ]
+    },
+    {
+      "id": "docs",
+      "lane": "assess",
+      "col": 4,
+      "type": "backend",
+      "label": "4 Documents",
+      "sublabel": "docs-001",
+      "tag": "digest present",
+      "explanation": "Checks that the store holds a digest for IDENTITY_PROOF, INCOME_PROOF and ADDRESS_PROOF. 'Verified' means a digest exists for the type; content is not inspected.",
+      "sources": [
+        {
+          "path": "backend/app/banking/adapters.py",
+          "line": 94,
+          "end_line": 108,
+          "label": "verify_loan_documents"
+        }
+      ]
+    },
+    {
+      "id": "fraud",
+      "lane": "assess",
+      "col": 5,
+      "type": "backend",
+      "label": "5 Fraud",
+      "sublabel": "fraud-001",
+      "tag": "SIMULATED",
+      "explanation": "Reads the in-process _FRAUD fixture and derives signal_level HIGH, ELEVATED or LOW.",
+      "sources": [
+        {
+          "path": "backend/app/banking/adapters.py",
+          "line": 73,
+          "end_line": 91,
+          "label": "_FRAUD fixture"
+        }
+      ]
+    },
+    {
+      "id": "screen",
+      "lane": "decide",
+      "col": 0,
+      "type": "security",
+      "label": "Screening rule",
+      "sublabel": "business rule, not authz",
+      "explanation": "Decline if KYC identity not verified or a sanctions hit, fraud signal HIGH, documents incomplete, affordability HIGH or UNASSESSABLE, or credit score below 620. Otherwise ask for the decision. No rule here can make an approval happen.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 69,
+          "end_line": 87,
+          "label": "screen()"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 189,
+          "end_line": 207,
+          "label": "_assess"
+        }
+      ]
+    },
+    {
+      "id": "decision",
+      "lane": "decide",
+      "col": 1,
+      "type": "backend",
+      "label": "Decision step",
+      "sublabel": "decision-001 · approve_loan",
+      "explanation": "The same delegation to decision-001 (capability loan_decision, tool approve_loan_application, purpose loan_decision, request_id <wf>-decision). decision-001 calls the AEM as itself.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 209,
+          "end_line": 216,
+          "label": "_decide"
+        },
+        {
+          "path": "backend/app/agents/definitions.py",
+          "line": 184,
+          "end_line": 189,
+          "label": "decision-001"
+        }
+      ]
+    },
+    {
+      "id": "bands",
+      "lane": "decide",
+      "col": 2,
+      "type": "security",
+      "label": "OPA amount bands",
+      "sublabel": "≤₹10L agent · ≤₹50L 1 · >2",
+      "explanation": "loan/amount.rego with data/loan_amount_policy.json: up to ₹10,00,000 the agent may decide alone (ALLOW); above that up to ₹50,00,000 one LOAN_OFFICER must approve (sensitive.rego); above ₹50,00,000 two distinct humans (DUAL_APPROVAL_REQUIRED). REDUCED trust also escalates to one human (trust.rego); UNTRUSTED denies. The PDP decides; the AEM only carries the verdict.",
+      "sources": [
+        {
+          "path": "policies/loan/amount.rego",
+          "line": 64,
+          "end_line": 121,
+          "label": "bands"
+        },
+        {
+          "path": "policies/data/loan_amount_policy.json",
+          "line": 36,
+          "end_line": 37,
+          "label": "thresholds"
+        },
+        {
+          "path": "policies/security/trust.rego",
+          "line": 35,
+          "end_line": 46,
+          "label": "REDUCED trust"
+        }
+      ]
+    },
+    {
+      "id": "awaiting",
+      "lane": "decide",
+      "col": 3,
+      "type": "database",
+      "label": "AWAITING_APPROVAL",
+      "sublabel": "approval opened by AEM",
+      "explanation": "On HUMAN_APPROVAL_REQUIRED the AEM opens an approval request bound to this request and returns it; the coordinator records AWAITING_APPROVAL with the approval id, required approvals and request id, releasing the lease.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 344,
+          "end_line": 371,
+          "label": "open approval"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 222,
+          "end_line": 229,
+          "label": "AWAITING_APPROVAL"
+        }
+      ]
+    },
+    {
+      "id": "human",
+      "lane": "decide",
+      "col": 4,
+      "type": "frontend",
+      "label": "LOAN_OFFICER decides",
+      "sublabel": "maker-checker",
+      "explanation": "POST /api/v1/hitl/approvals/{id}/decide. The officer of record cannot approve (Rego cp-humans self_approval, plus the service's fail-closed _refuse_self_approval). Dual control requires distinct sign-offs.",
+      "sources": [
+        {
+          "path": "backend/app/api/routes/hitl.py",
+          "line": 347,
+          "end_line": 348,
+          "label": "decide route"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 135,
+          "end_line": 150,
+          "label": "self_approval"
+        },
+        {
+          "path": "backend/app/hitl/service.py",
+          "line": 546,
+          "end_line": 560,
+          "label": "hard stop"
+        }
+      ]
+    },
+    {
+      "id": "recheck",
+      "lane": "decide",
+      "col": 5,
+      "type": "backend",
+      "label": "Resume, re-ask PDP",
+      "sublabel": "consume, approve once",
+      "explanation": "After at least 15 s in AWAITING_APPROVAL the workflow is claimable again; the runner sees resuming=true and re-runs only the decision step with the approval id. The PDP re-evaluates with the approval as evidence. On ALLOW the AEM consumes the approval with a conditional UPDATE before the tool runs; store.approve then updates the application only WHERE status = AWAITING_DECISION, so a second decision is refused. A rejected approval yields APPROVAL_REJECTED and the workflow is DECLINED.",
+      "sources": [
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 309,
+          "end_line": 321,
+          "label": "re-claim after 15 s"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 459,
+          "end_line": 467,
+          "label": "consume first"
+        },
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 415,
+          "end_line": 429,
+          "label": "approve once"
+        }
+      ]
+    },
+    {
+      "id": "failed",
+      "lane": "outcome",
+      "col": 2,
+      "type": "external",
+      "icon": "failure",
+      "label": "FAILED",
+      "sublabel": "any step or decision fails",
+      "explanation": "Any step or decision not executed: ANS no match or endpoint mismatch, instruction refused, specialist unreachable, PDP DENY (credentials, session lockout, trust, consumed or cancelled approval), or a tool error. Recorded with the claim token as fencing.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 195,
+          "end_line": 200,
+          "label": "step failure"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 240,
+          "end_line": 242,
+          "label": "decision refused"
+        }
+      ]
+    },
+    {
+      "id": "declined",
+      "lane": "outcome",
+      "col": 0,
+      "type": "external",
+      "icon": "stop",
+      "label": "DECLINED",
+      "sublabel": "screening or human rejection",
+      "explanation": "Screening reasons, or APPROVAL_REJECTED on the re-check. record_outcome also declines the application.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 236,
+          "end_line": 239,
+          "label": "rejected"
+        },
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 377,
+          "end_line": 386,
+          "label": "record_outcome"
+        }
+      ]
+    },
+    {
+      "id": "approved",
+      "lane": "outcome",
+      "col": 5,
+      "type": "external",
+      "icon": "success",
+      "label": "APPROVED",
+      "sublabel": "no disbursement step",
+      "explanation": "Recorded through record_loan_workflow_outcome with the claim token. No workflow step moves money: payments-001 is not used.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 217,
+          "end_line": 221,
+          "label": "APPROVED"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 171,
+          "end_line": 186,
+          "label": "record with fencing"
+        }
+      ]
+    },
+    {
+      "id": "delegate",
+      "lane": "assess",
+      "col": 0,
+      "type": "backend",
+      "label": "Delegate each step",
+      "sublabel": "ANS · DID check · signed /work",
+      "tag": "→ AEM as itself",
+      "explanation": "For each of the five steps in PLAN, in order: ANS discovery by the explicit capability (so no LLM call), cross-check of the selected agent against its DID Document (identity ACTIVE, ANS endpoint published in the DID Document's service list), then a signed instruction (audience = specialist DID) to POST {endpoint}/work. The specialist refuses if locked out (423), verifies headers, freshness (120 s), nonce, audience, sender and Ed25519 signature, checks the tool is in its own toolset, and calls the AEM as itself, signed with its own key and decided on its own credentials. Results are minimised before they return. A step that is not executed makes the workflow FAILED naming the step.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 244,
+          "end_line": 282,
+          "label": "_delegate"
+        },
+        {
+          "path": "backend/app/agents/coordinator.py",
+          "line": 192,
+          "end_line": 251,
+          "label": "verify_selection"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 668,
+          "end_line": 708,
+          "label": "/work"
+        }
+      ]
+    },
+    {
+      "id": "notused",
+      "lane": "outcome",
+      "col": 3,
+      "type": "external",
+      "icon": "neutral",
+      "label": "Not in this flow",
+      "sublabel": "LLM, JIT, A2A, MCP, payments",
+      "explanation": "The workflow passes explicit capabilities, so the coordinator makes no LLM call; no JIT mandate is requested; peer hops use signed control-plane instructions, not the A2A transaction protocol; no MCP session is used; payments-001 is never called, so no money moves.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 250,
+          "end_line": 260,
+          "label": "explicit capability"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "submit",
+      "to": "rows",
+      "role": "main",
+      "label": "201"
+    },
+    {
+      "id": "e2",
+      "from": "rows",
+      "to": "claim",
+      "role": "main",
+      "label": "queue"
+    },
+    {
+      "id": "e3",
+      "from": "claim",
+      "to": "route",
+      "role": "main",
+      "label": "lease"
+    },
+    {
+      "id": "e4",
+      "from": "route",
+      "to": "delegate",
+      "role": "main",
+      "label": "new"
+    },
+    {
+      "id": "e4b",
+      "from": "delegate",
+      "to": "kyc",
+      "role": "main",
+      "label": "step 1"
+    },
+    {
+      "id": "e5",
+      "from": "kyc",
+      "to": "afford",
+      "role": "main"
+    },
+    {
+      "id": "e6",
+      "from": "afford",
+      "to": "credit",
+      "role": "main"
+    },
+    {
+      "id": "e7",
+      "from": "credit",
+      "to": "docs",
+      "role": "main"
+    },
+    {
+      "id": "e8",
+      "from": "docs",
+      "to": "fraud",
+      "role": "main"
+    },
+    {
+      "id": "e9",
+      "from": "fraud",
+      "to": "screen",
+      "role": "main",
+      "label": "findings"
+    },
+    {
+      "id": "e10",
+      "from": "screen",
+      "to": "decision",
+      "role": "main",
+      "label": "pass"
+    },
+    {
+      "id": "e11",
+      "from": "screen",
+      "to": "declined",
+      "role": "error",
+      "label": "decline",
+      "variant": "security"
+    },
+    {
+      "id": "e12",
+      "from": "decision",
+      "to": "bands",
+      "role": "main",
+      "label": "PDP"
+    },
+    {
+      "id": "e13",
+      "from": "bands",
+      "to": "awaiting",
+      "role": "main",
+      "label": "HUMAN_REQ"
+    },
+    {
+      "id": "e22",
+      "from": "bands",
+      "to": "failed",
+      "role": "error",
+      "label": "DENY",
+      "variant": "security"
+    },
+    {
+      "id": "e15",
+      "from": "awaiting",
+      "to": "human",
+      "role": "main",
+      "label": "request"
+    },
+    {
+      "id": "e16",
+      "from": "human",
+      "to": "recheck",
+      "role": "main",
+      "label": "≥ 15 s"
+    },
+    {
+      "id": "e18",
+      "from": "recheck",
+      "to": "approved",
+      "role": "main",
+      "label": "ALLOW",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e19",
+      "from": "recheck",
+      "to": "declined",
+      "role": "error",
+      "label": "rejected",
+      "variant": "security"
+    },
+    {
+      "id": "e14",
+      "from": "bands",
+      "to": "approved",
+      "label": "≤ ₹10L: ALLOW",
+      "role": "branch",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Simulated data",
+      "items": [
+        "KYC, fraud and credit come from in-process fixtures; only customer-007 can be approved.",
+        "Affordability uses declared income; documents are checked by digest presence."
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Not in this flow",
+      "items": [
+        "No LLM call (capabilities are passed explicitly), no JIT mandate, no A2A transaction, no MCP.",
+        "No payment or disbursement step."
+      ]
+    }
+  ]
+}

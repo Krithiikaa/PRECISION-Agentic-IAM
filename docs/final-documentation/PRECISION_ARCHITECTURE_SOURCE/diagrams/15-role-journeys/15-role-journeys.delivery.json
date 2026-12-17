@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "df571167-b6ee-42c7-932a-d992aa3127e8",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html",
+  "specification": {
+    "sha256": "b2df90f17130cfa01a9c8239a95e9d8c904821ff9ef7d70f185512877542fe93",
+    "bytes": 33313
+  },
+  "artifact": {
+    "sha256": "74221562d5e55ce161522dfe85ea234acae2b47e329503544044a9453f34b5be",
+    "bytes": 1009167
+  }
+}

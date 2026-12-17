@@ -24,7 +24,11 @@
       },
       {
         "name": "PAYMENT_OFFICER",
-        "description": "Approves agent-to-agent payment instructions (Phase 7). A DEDICATED role, deliberately not LOAN_OFFICER: approving a lending decision and approving the movement of money are different authorities, and neither is a superset of the other. Has NO authority over IAM and cannot approve a loan."
+        "description": "Approves agent-to-agent payment instructions (Phase 7). Deliberately NOT LOAN_OFFICER: approving lending and approving money movement are different authorities. No IAM authority; cannot approve a loan."
+      },
+      {
+        "name": "KYC_OFFICER",
+        "description": "Verifies customer identity (Phase 13a): opens KYC documents, disposes of sanctions matches, verifies or rejects. The CHECKER: never for a customer they onboarded; cannot onboard. No IAM, loan or payment authority."
       }
     ]
   },
@@ -32,7 +36,7 @@
     {
       "clientId": "agentic-iam-console",
       "name": "Agentic IAM Console",
-      "description": "The human-facing console. Public client, Authorization Code + PKCE.",
+      "description": "Human console. Public client, Auth Code + PKCE. Claims are mapped here explicitly: this realm declares its own clientScopes, which drops Keycloak's built-in profile/roles/basic scopes on import.",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
@@ -66,6 +70,75 @@
             "id.token.claim": "false",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "subject",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "full name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "email",
+            "claim.name": "email",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "claim.name": "realm_access.roles",
+            "multivalued": "true",
+            "jsonType.label": "String"
           }
         }
       ]
@@ -195,12 +268,48 @@
       "realmRoles": [
         "PAYMENT_OFFICER"
       ]
+    },
+    {
+      "username": "kyc.officer",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Meera",
+      "lastName": "Iyer",
+      "email": "kyc.officer@bank-demo.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "kyc-officer-demo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "KYC_OFFICER"
+      ]
+    },
+    {
+      "username": "kyc.officer.2",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Arjun",
+      "lastName": "Menon",
+      "email": "kyc.officer.2@bank-demo.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "kyc-officer-2-demo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "KYC_OFFICER"
+      ]
     }
   ],
   "clientScopes": [
     {
       "name": "mcp-invoke",
-      "description": "Phase 8. Adds the agentic-iam-mcp audience to an access token. Assigned to AGENT clients only -- the human console must never receive it, because a token valid at both the console API and the MCP endpoint is exactly the cross-service reuse the MCP authorization spec forbids.",
+      "description": "Phase 8. Adds the agentic-iam-mcp audience. AGENT clients only: the human console must never receive it, since a token valid at both the console API and MCP is the cross-service reuse the MCP authorization spec forbids.",
       "protocol": "openid-connect",
       "attributes": {
         "include.in.token.scope": "true",

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "8d3a8806-1074-4c54-ad6b-8d6bf29d65a0",
+  "status": "current",
+  "command": "deliver",
+  "type": "timeline",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/21-phase-timeline/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/21-phase-timeline/21-phase-timeline.html",
+  "specification": {
+    "sha256": "fa076e441e7e88c47ecb383f50665346af10b709820635b27024545651722006",
+    "bytes": 10660
+  },
+  "artifact": {
+    "sha256": "0b7115db53ae2a13602e83ce074d8af7210e5918f7d99914fcb7b0215b300207",
+    "bytes": 970844
+  }
+}

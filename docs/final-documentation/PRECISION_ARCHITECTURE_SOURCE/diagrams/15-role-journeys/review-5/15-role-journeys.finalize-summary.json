@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "standard",
+  "specification": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/candidate.json",
+    "sha256": "18a23c48818f30a527a10ca2e54d95f6ad4e43d5f5fea243aa02ae40a70f839e",
+    "bytes": 33802
+  },
+  "artifact": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html",
+    "sha256": "7b42d3180c323293b1977b9a15f87a7a71242cac74ac099fca09f3ca069066d2",
+    "bytes": 1013915
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/viewport-overflow",
+      "severity": "error",
+      "message": "The rendered artifact overflows 2 viewport/theme combinations.",
+      "subject": {},
+      "evidence": {
+        "overflows": [
+          {
+            "detection": "browser-measurement",
+            "subject": {
+              "viewport": {
+                "width": 1440,
+                "height": 900,
+                "theme": "light"
+              }
+            },
+            "evidence": {
+              "scrollWidth": 1440,
+              "scrollHeight": 1073,
+              "overflowX": false,
+              "overflowY": true,
+              "overflowDisposition": "unexpected-overflow",
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 930,
+                "cardsPx": 0,
+                "viewBoxHeight": 1024
+              },
+              "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight",
+              "workflowLanes": [
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 94,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "kyc_login",
+                    "kyc_refresh",
+                    "kyc_docs",
+                    "kyc_screen",
+                    "kyc_verify",
+                    "kyc_deny"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 94,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "lo_login",
+                    "lo_onboard",
+                    "lo_submit",
+                    "lo_track",
+                    "lo_deny"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 94,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "ag_proof",
+                    "ag_loan",
+                    "ag_deny",
+                    "ag_a2a"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 94,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "ch_login",
+                    "ch_view",
+                    "ch_decide",
+                    "ch_deny"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 94,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "pay_login",
+                    "pay_read",
+                    "pay_deny",
+                    "pay_decide"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                },
+                {
+                  "frameId": "lane-5",
+                  "heightPx": 94,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "iam_login",
+                    "iam_read",
+                    "iam_revoke",
+                    "iam_contain",
+                    "iam_reinstate",
+                    "iam_deny"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                }
+              ],
+              "measurement": "CSS pixels; rendered node boxes geometrically contained in each lane frame; spaces include headers and routing, not guaranteed removable space"
+            }
+          },
+          {
+            "detection": "browser-measurement",
+            "subject": {
+              "viewport": {
+                "width": 1440,
+                "height": 900,
+                "theme": "dark"
+              }
+            },
+            "evidence": {
+              "scrollWidth": 1440,
+              "scrollHeight": 1073,
+              "overflowX": false,
+              "overflowY": true,
+              "overflowDisposition": "unexpected-overflow",
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 930,
+                "cardsPx": 0,
+                "viewBoxHeight": 1024
+              },
+              "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight",
+              "workflowLanes": [
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 94,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "kyc_login",
+                    "kyc_refresh",
+                    "kyc_docs",
+                    "kyc_screen",
+                    "kyc_verify",
+                    "kyc_deny"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 94,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "lo_login",
+                    "lo_onboard",
+                    "lo_submit",
+                    "lo_track",
+                    "lo_deny"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 94,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "ag_proof",
+                    "ag_loan",
+                    "ag_deny",
+                    "ag_a2a"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 94,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "ch_login",
+                    "ch_view",
+                    "ch_decide",
+                    "ch_deny"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 94,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "pay_login",
+                    "pay_read",
+                    "pay_deny",
+                    "pay_decide"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                },
+                {
+                  "frameId": "lane-5",
+                  "heightPx": 94,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "iam_login",
+                    "iam_read",
+                    "iam_revoke",
+                    "iam_contain",
+                    "iam_reinstate",
+                    "iam_deny"
+                  ],
+                  "nodeSpanPx": 47,
+                  "spaceAboveNodesPx": 37,
+                  "spaceBelowNodesPx": 10
+                }
+              ],
+              "measurement": "CSS pixels; rendered node boxes geometrically contained in each lane frame; spaces include headers and routing, not guaranteed removable space"
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "contain the rendered layout within 1440x900 (smallest reported viewport), then rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/projected-text-readability",
+      "severity": "error",
+      "message": "Projected context text is below the readability floor at 1440x900.",
+      "subject": {
+        "artifact": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/15-role-journeys.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "text": "APPROVER_ALREADY_SIGNED",
+        "detail": "context",
+        "owner": {
+          "kind": "node",
+          "id": "ch_deny"
+        },
+        "minimumProjectedNodeTextPx": 5.449392712550607,
+        "minimumRequiredNodeTextPx": 6
+      },
+      "supportedFixes": [
+        "increase projected node text to at least 6px at 1440x900, then rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 2,
+    "shown": 2,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/review-5/15-role-journeys.finalize.json",
+    "summaryReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/review-5/15-role-journeys.finalize-summary.json",
+    "browserCheckReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/15-role-journeys/review-5/15-role-journeys.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-11T16:50:31.568Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 7740,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

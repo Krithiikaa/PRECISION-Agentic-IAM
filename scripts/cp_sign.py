@@ -87,6 +87,8 @@ IDENTITY_ADMIN = "did:poc:administrator:identity-authority"
 # Phase 5.5. The only principal that may restate a loan amount, and the only
 # thing it may do.
 CORE_BANKING = "did:poc:administrator:core-banking"
+# Phase 13a. Downloads the official sanctions lists, and nothing else.
+SANCTIONS_SERVICE = "did:poc:administrator:sanctions-list-service"
 
 
 def signer() -> Signer:

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { ApiError, http, workflows, type Json } from "../api/client";
+import { CommandCenter } from "../components/CommandCenter";
 import { Badge, Button, Did, Disclosure, Input, Load, Notice, PageHeader, Section, Table, Updated } from "../components/ds";
 import { ago, inr, stamp } from "../lib/format";
 import { useResource } from "../lib/useResource";
@@ -28,6 +29,9 @@ export function Workflow({ go }: { go: (r: Route) => void }) {
 
       <div className="space-y-6">
         <Submit onSubmitted={(id) => { setSelectedId(id); list.reload(); }} signedIn={!!identity} />
+        {/* Activated by submission (and by selecting a workflow): it subscribes
+            to the server's execution trail for that workflow at once. */}
+        {selectedId && <CommandCenter key={selectedId} workflowId={selectedId} />}
         <div className="grid gap-6 xl:grid-cols-[1fr_1.4fr]">
           <Section title="Workflows" hint="Polled every 3 s while you watch.">
             <Load r={list} rows={6}>{(rows) => (
@@ -69,21 +73,66 @@ function newIdempotencyKey(): string {
 
 type SubmitMsg = { tone: "ok" | "bad" | "info" | "warn"; title?: string; text: string };
 
+type SubmitForm = { customer_id: string; applicant_name: string; amount_inr: string;
+                    term_months: string; declared_monthly_income_inr: string };
+
+// Mirrors SubmitIn in backend/app/api/routes/loan_workflows.py. Only to say
+// what is wrong before a round-trip: the server stays the authority, and its
+// own 422 is still shown, field by field, if the two ever drift apart.
+const CUSTOMER_ID = /^customer-[0-9a-z]{3,16}$/;
+const WHOLE = /^\d+$/;
+
+function formErrors(f: SubmitForm): Partial<Record<keyof SubmitForm, string>> {
+  const errors: Partial<Record<keyof SubmitForm, string>> = {};
+  const id = f.customer_id.trim();
+  if (!CUSTOMER_ID.test(id)) {
+    errors.customer_id = id.startsWith("customer-")
+      ? "After “customer-”, use 3–16 lowercase letters or digits, no spaces or hyphens."
+      : "Must start with “customer-”, e.g. customer-007.";
+  }
+  const name = f.applicant_name.trim();
+  if (name.length < 2 || name.length > 128) errors.applicant_name = "2–128 characters.";
+  const amount = Number(f.amount_inr);
+  if (!WHOLE.test(f.amount_inr) || amount <= 0 || amount > 1_000_000_000)
+    errors.amount_inr = "A whole number of rupees, 1 to 1,00,00,00,000.";
+  const term = Number(f.term_months);
+  if (!WHOLE.test(f.term_months) || term < 6 || term > 360) errors.term_months = "6 to 360 months.";
+  const income = Number(f.declared_monthly_income_inr);
+  if (!WHOLE.test(f.declared_monthly_income_inr) || income > 100_000_000)
+    errors.declared_monthly_income_inr = "A whole number of rupees, 0 to 10,00,00,000.";
+  return errors;
+}
+
 function Submit({ onSubmitted, signedIn }: { onSubmitted: (id: string) => void; signedIn: boolean }) {
-  const [form, setForm] = useState({ customer_id: "customer-007", applicant_name: "A. Demo Applicant",
+  const [form, setForm] = useState<SubmitForm>({ customer_id: "customer-007", applicant_name: "A. Demo Applicant",
                                      amount_inr: "400000", term_months: "36", declared_monthly_income_inr: "150000" });
+  // A field's error shows once it has been edited, or after a submit attempt.
+  const [touched, setTouched] = useState<Partial<Record<keyof SubmitForm, boolean>>>({});
+  const [attempted, setAttempted] = useState(false);
+  const errors = formErrors(form);
+  const errorFor = (k: keyof SubmitForm) => (attempted || touched[k] ? errors[k] ?? null : null);
   const [docs, setDocs] = useState<string[]>(DOCS);
   const [msg, setMsg] = useState<SubmitMsg | null>(null);
   const [busy, setBusy] = useState(false);
   // Synchronous guard: two clicks in the same tick both see `busy === false`.
   const inFlight = useRef(false);
   const pending = useRef<{ key: string; payload: string } | null>(null);
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
+  const set = (k: keyof SubmitForm) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm({ ...form, [k]: e.target.value });
+    setTouched({ ...touched, [k]: true });
+  };
 
   const submit = async () => {
     if (inFlight.current) return;
+    setAttempted(true);
+    const invalid = Object.keys(errors).length;
+    if (invalid) {
+      setMsg({ tone: "bad", title: "Not sent",
+               text: `Fix the ${invalid === 1 ? "highlighted field" : `${invalid} highlighted fields`} first. Nothing was submitted.` });
+      return;
+    }
     const body = {
-      customer_id: form.customer_id, applicant_name: form.applicant_name, amount_inr: Number(form.amount_inr),
+      customer_id: form.customer_id.trim(), applicant_name: form.applicant_name.trim(), amount_inr: Number(form.amount_inr),
       term_months: Number(form.term_months), declared_monthly_income_inr: Number(form.declared_monthly_income_inr),
       documents: docs.map((t) => ({ type: t, content: `${t} (uploaded via console)` })) };
     const payload = JSON.stringify(body);
@@ -130,11 +179,11 @@ function Submit({ onSubmitted, signedIn }: { onSubmitted: (id: string) => void; 
   return (
     <Section title="Submit an application" hint="As a signed-in LOAN_OFFICER (the officer of record may not approve it later).">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Input label="Customer" value={form.customer_id} onChange={set("customer_id")} />
-        <Input label="Applicant" value={form.applicant_name} onChange={set("applicant_name")} />
-        <Input label="Amount (INR)" inputMode="numeric" value={form.amount_inr} onChange={set("amount_inr")} />
-        <Input label="Term (months)" inputMode="numeric" value={form.term_months} onChange={set("term_months")} />
-        <Input label="Monthly income (INR)" inputMode="numeric" value={form.declared_monthly_income_inr} onChange={set("declared_monthly_income_inr")} />
+        <Input label="Customer" placeholder="customer-007" value={form.customer_id} onChange={set("customer_id")} error={errorFor("customer_id")} />
+        <Input label="Applicant" value={form.applicant_name} onChange={set("applicant_name")} error={errorFor("applicant_name")} />
+        <Input label="Amount (INR)" inputMode="numeric" value={form.amount_inr} onChange={set("amount_inr")} error={errorFor("amount_inr")} />
+        <Input label="Term (months)" inputMode="numeric" value={form.term_months} onChange={set("term_months")} error={errorFor("term_months")} />
+        <Input label="Monthly income (INR)" inputMode="numeric" value={form.declared_monthly_income_inr} onChange={set("declared_monthly_income_inr")} error={errorFor("declared_monthly_income_inr")} />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-4 text-[12.5px] text-ink-2">
         {DOCS.map((d) => (
@@ -190,6 +239,8 @@ function Timeline({ w, go }: { w: Json; go: (r: Route) => void }) {
                 <dt className="text-muted">Capability</dt><dd className="mono min-w-0 break-all text-[12px] text-ink-2">{s.capability}</dd>
                 <dt className="text-muted">Reason</dt><dd className="mono min-w-0 break-all text-[11.5px] text-ink-2">{s.reason ?? "—"}</dd>
                 <dt className="text-muted">Policy</dt><dd className="mono min-w-0 break-all text-[11.5px] text-ink-2">{s.policy ?? "—"}</dd>
+                {/* Allowed by policy, then the tool itself failed (e.g. no record). */}
+                {s.error && <><dt className="text-bad">Error</dt><dd className="mono min-w-0 break-words text-[11.5px] text-bad">{s.error}</dd></>}
               </dl>
               {s.result && <div className="mt-2 flex flex-wrap gap-1.5">{Object.entries(s.result as Json).filter(([k]) => k !== "adapter").map(([k, v]) => (
                 <span key={k} className="rounded-md bg-sunken px-2 py-0.5 text-[11.5px] text-ink-2">{k}: <span className="font-medium">{String(v)}</span></span>))}</div>}

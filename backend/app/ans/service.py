@@ -99,6 +99,9 @@ class DiscoverRequest(BaseModel):
     require_healthy_endpoint: bool = False
     requester_did: str | None = None
     limit: int = Field(default=20, ge=1, le=100)
+    # Phase 12: display correlation only (see DiscoveryQuery.correlation_id).
+    correlation_id: str | None = Field(default=None, max_length=128,
+                                       pattern=r"^[A-Za-z0-9_.:-]{1,128}$")
 
     def to_query(self) -> DiscoveryQuery:
         return DiscoveryQuery(
@@ -108,6 +111,7 @@ class DiscoverRequest(BaseModel):
             min_trust_score=self.min_trust_score,
             require_healthy_endpoint=self.require_healthy_endpoint,
             requester_did=self.requester_did, limit=self.limit,
+            correlation_id=self.correlation_id,
         )
 
 

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "8349e1d7-7314-4704-ad85-a62db51d128c",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16f-erd-loan-kyc/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16f-erd-loan-kyc/16f-erd-loan-kyc.html",
+  "specification": {
+    "sha256": "c218f07ff9dc5befc9cd2c62feb14de85dbf73461550dbe79f72963f7e16e00f",
+    "bytes": 19058
+  },
+  "artifact": {
+    "sha256": "c42b04fed201a1a754720748a660dd4cb168bf7a645f6eb8dd76bd91d9ca48dc",
+    "bytes": 1017344
+  }
+}

@@ -1,0 +1,794 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "PostgreSQL schema (4/6): human approvals (HITL) and JIT mandates",
+    "locale": "en",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16d-erd-hitl-jit/16d-erd-hitl-jit.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "human_principals",
+      "label": "human_principals",
+      "tag": "OIDC humans",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "subject",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "issuer",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "provider",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "username",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "display_name",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "last_seen_roles",
+          "type": "JSONB"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "first_seen_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "last_seen_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "authentications",
+          "type": "INTEGER"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "HumanPrincipal \u00b7 hitl.py:96",
+      "sources": [
+        {
+          "path": "backend/app/db/models/hitl.py",
+          "line": 96,
+          "end_line": 126,
+          "label": "HumanPrincipal"
+        }
+      ]
+    },
+    {
+      "id": "approval_requests",
+      "label": "approval_requests",
+      "tag": "Human approval (HITL)",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "approval_id",
+          "type": "VARCHAR(64)",
+          "key": "uk"
+        },
+        {
+          "name": "request_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "resource_type",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "resource_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "purpose",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "binding_sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "binding",
+          "type": "JSONB"
+        },
+        {
+          "name": "presentation",
+          "type": "JSONB"
+        },
+        {
+          "name": "context",
+          "type": "JSONB"
+        },
+        {
+          "name": "reason",
+          "type": "TEXT"
+        },
+        {
+          "name": "required_approvals",
+          "type": "INTEGER"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "requested_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "request_expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "decided_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "consumed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "consumed_by_request",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "first_viewed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "approver_subject",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "approver_issuer",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "approver_username",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "approver_roles",
+          "type": "JSONB"
+        },
+        {
+          "name": "decision",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "nonce",
+          "type": "VARCHAR(128)",
+          "key": "uk"
+        },
+        {
+          "name": "domain",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "artifact",
+          "type": "JSONB"
+        },
+        {
+          "name": "artifact_signed_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "session_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "decision_latency_ms",
+          "type": "FLOAT"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "ApprovalRequest \u00b7 hitl.py:129",
+      "sources": [
+        {
+          "path": "backend/app/db/models/hitl.py",
+          "line": 129,
+          "end_line": 222,
+          "label": "ApprovalRequest"
+        }
+      ]
+    },
+    {
+      "id": "approval_signoffs",
+      "label": "approval_signoffs",
+      "tag": "Human approval (HITL)",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "approval_id",
+          "type": "VARCHAR(64)",
+          "key": "fk",
+          "references": "approval_requests.approval_id"
+        },
+        {
+          "name": "sequence",
+          "type": "INTEGER"
+        },
+        {
+          "name": "approver_subject",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "approver_issuer",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "approver_username",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "approver_provider",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "approver_roles",
+          "type": "JSONB"
+        },
+        {
+          "name": "decision",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "decided_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "note",
+          "type": "TEXT"
+        },
+        {
+          "name": "decision_latency_ms",
+          "type": "FLOAT"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "ApprovalSignoff \u00b7 hitl.py:225",
+      "sources": [
+        {
+          "path": "backend/app/db/models/hitl.py",
+          "line": 225,
+          "end_line": 284,
+          "label": "ApprovalSignoff"
+        }
+      ]
+    },
+    {
+      "id": "jit_grants",
+      "label": "jit_grants",
+      "tag": "JIT mandates",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "grant_id",
+          "type": "VARCHAR(64)",
+          "key": "uk"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "resource_type",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "resource_ids",
+          "type": "JSONB"
+        },
+        {
+          "name": "purpose",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "constraints",
+          "type": "JSONB"
+        },
+        {
+          "name": "binding_sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "binding",
+          "type": "JSONB"
+        },
+        {
+          "name": "justification",
+          "type": "JSONB"
+        },
+        {
+          "name": "presentation",
+          "type": "JSONB"
+        },
+        {
+          "name": "issued_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "not_before",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "max_uses",
+          "type": "INTEGER"
+        },
+        {
+          "name": "uses",
+          "type": "INTEGER"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "revoked_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "revoked_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "revocation_reason",
+          "type": "TEXT"
+        },
+        {
+          "name": "exhausted_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "expired_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "issuing_request_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "approval_id",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "nonce",
+          "type": "VARCHAR(128)",
+          "key": "uk"
+        },
+        {
+          "name": "domain",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "artifact",
+          "type": "JSONB"
+        },
+        {
+          "name": "signed_by_kid",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "issuer_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "session_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "JITGrant \u00b7 jit.py:71",
+      "sources": [
+        {
+          "path": "backend/app/db/models/jit.py",
+          "line": 71,
+          "end_line": 213,
+          "label": "JITGrant"
+        }
+      ]
+    },
+    {
+      "id": "jit_grant_uses",
+      "label": "jit_grant_uses",
+      "tag": "JIT mandates",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "grant_id",
+          "type": "VARCHAR(64)",
+          "key": "fk",
+          "references": "jit_grants.grant_id"
+        },
+        {
+          "name": "sequence",
+          "type": "INTEGER"
+        },
+        {
+          "name": "request_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "resource_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "decision",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "used_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "JITGrantUse \u00b7 jit.py:216",
+      "sources": [
+        {
+          "path": "backend/app/db/models/jit.py",
+          "line": 216,
+          "end_line": 257,
+          "label": "JITGrantUse"
+        }
+      ]
+    },
+    {
+      "id": "approval_authority_keys",
+      "label": "approval_authority_keys",
+      "tag": "Signing-authority key registers",
+      "row": 0,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "kid",
+          "type": "VARCHAR(255)",
+          "key": "uk"
+        },
+        {
+          "name": "generation",
+          "type": "INTEGER"
+        },
+        {
+          "name": "algorithm",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "public_key_multibase",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "public_key_b64",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "keystore_backend",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "keystore_ref",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "not_before",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "retired_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "revoked_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "reason",
+          "type": "TEXT"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "ApprovalAuthorityKey \u00b7 hitl.py:287",
+      "sources": [
+        {
+          "path": "backend/app/db/models/hitl.py",
+          "line": 287,
+          "end_line": 351,
+          "label": "ApprovalAuthorityKey"
+        }
+      ]
+    },
+    {
+      "id": "jit_authority_keys",
+      "label": "jit_authority_keys",
+      "tag": "Signing-authority key registers",
+      "row": 1,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "kid",
+          "type": "VARCHAR(255)",
+          "key": "uk"
+        },
+        {
+          "name": "generation",
+          "type": "INTEGER"
+        },
+        {
+          "name": "algorithm",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "public_key_multibase",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "public_key_b64",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "keystore_backend",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "keystore_ref",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "not_before",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "retired_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "revoked_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "reason",
+          "type": "TEXT"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "JITAuthorityKey \u00b7 jit.py:260",
+      "sources": [
+        {
+          "path": "backend/app/db/models/jit.py",
+          "line": 260,
+          "end_line": 315,
+          "label": "JITAuthorityKey"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "signoff_req",
+      "from": "approval_signoffs",
+      "to": "approval_requests",
+      "label": "approval_id",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "use_grant",
+      "from": "jit_grant_uses",
+      "to": "jit_grants",
+      "label": "grant_id",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "grant_approval",
+      "from": "jit_grants",
+      "to": "approval_requests",
+      "label": "approval_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "signoff_human",
+      "from": "approval_signoffs",
+      "to": "human_principals",
+      "label": "approver issuer+subject",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "How to read",
+      "items": [
+        "Solid line = physical FOREIGN KEY declared in the model and migration.",
+        "Dashed line = logical reference by value (string id/DID) with NO FK constraint.",
+        "Every column is listed with its PostgreSQL type; 'enum' = VARCHAR + CHECK (native_enum=False), JSON columns are JSONB.",
+        "created_at / updated_at come from TimestampMixin (TIMESTAMPTZ NOT NULL, server_default now())."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Rules enforced by the schema",
+      "items": [
+        "approval_signoffs UNIQUE(approval_id, approver_issuer, approver_subject): one person cannot sign the same approval twice (two-person rule).",
+        "approval_signoffs UNIQUE(approval_id, sequence); approval_requests UNIQUE(nonce).",
+        "jit_grants CHECK uses <= max_uses and CHECK max_uses >= 1; UNIQUE(nonce); jit_grant_uses UNIQUE(grant_id, sequence) and UNIQUE(grant_id, request_id)."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "By-value links",
+      "items": [
+        "approval_requests.request_id and jit_grants.issuing_request_id correlate with authorization_decisions.request_id (diagram 3/6).",
+        "approval_requests.agent_did and jit_grants.agent_did name agents.did; no FK.",
+        "human_principals is UNIQUE(issuer, subject): one row per OIDC identity seen."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Authority keys",
+      "items": [
+        "approval_authority_keys and jit_authority_keys have the same shape: UNIQUE(did, generation), public key only, keystore_ref locator.",
+        "approval_requests.artifact and jit_grants.artifact hold the signed approval artifact / signed mandate."
+      ]
+    }
+  ]
+}

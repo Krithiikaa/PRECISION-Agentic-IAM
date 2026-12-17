@@ -1,0 +1,89 @@
+<section class="chapter" id="ch-loan">
+<h1 id="end-to-end-loan-workflow">End-to-End Loan Workflow</h1>
+<p class="lead">This chapter follows the retail loan demonstration from submission to outcome, exactly as the code runs it. It shows every decision point, and what each failure produces.</p>
+
+<div class="callout plain"><span class="t">What this workflow is, and is not</span>The workflow is durable and multi-agent. Every specialist reads data through the AEM using its own identity, and large amounts pause for human approval. It is <b>not</b> a real lending system:
+<ul>
+<li>KYC, fraud and credit data are simulated fixtures, and only <code>customer-007</code> can be approved.</li>
+<li>No money moves; there is no disbursement step.</li>
+<li>The workflow makes no LLM, JIT, Phase 7 A2A or MCP calls (<code>console.py:306</code>; <code>workflows/loan.py:251-253</code>).</li>
+</ul>
+Phase 13 is replacing the fixtures (13b and 13c have not started).</div>
+
+<figure class="diagram" data-src="14-loan-workflow">Loan workflow steps. Submission; claim with a lease; five sequential specialist steps (KYC, affordability, credit, documents, fraud), each through ANS discovery, a signed instruction and the AEM; the screening rule; then the decision step, which may pause for HITL and later resume.</figure>
+
+<h2>Participants</h2>
+<table class="fixed dense" data-caption="Participants in the loan workflow">
+<colgroup><col style="width:24%"><col style="width:18%"><col style="width:30%"><col></colgroup>
+<tr><th>Participant</th><th>Identity / port</th><th>Protected tool (through the AEM)</th><th>Data</th></tr>
+<tr><td>Loan officer (human)</td><td>LOAN_OFFICER</td><td><code>POST /api/v1/loan-workflows</code></td><td>Real rows</td></tr>
+<tr><td>Coordinator</td><td>coordinator-001 :9001</td><td><code>claim_next_loan_workflow</code>, <code>record_loan_workflow_outcome</code></td><td>Real rows</td></tr>
+<tr><td>KYC agent</td><td>kyc-001 :9002</td><td><code>get_kyc_record</code></td><td>Simulated <code>_KYC</code></td></tr>
+<tr><td>Affordability agent</td><td>risk-002 :9006</td><td><code>assess_loan_risk</code></td><td>Deterministic: 11% EMI on declared income</td></tr>
+<tr><td>Credit agent</td><td>risk-001/002/003 (ANS choice)</td><td><code>get_credit_profile</code></td><td>Simulated <code>_CREDIT_RECORDS</code></td></tr>
+<tr><td>Document agent</td><td>docs-001 :9009</td><td><code>verify_loan_documents</code></td><td>Stored digests; "verified" means a digest exists for each type</td></tr>
+<tr><td>Fraud agent</td><td>fraud-001 :9004</td><td><code>get_fraud_signals</code></td><td>Simulated <code>_FRAUD</code></td></tr>
+<tr><td>Decision agent</td><td>decision-001 :9005</td><td><code>approve_loan_application</code></td><td>Real rows</td></tr>
+<tr><td>ANS, PIP/PDP/OPA, AEM, HITL</td><td>IAM API, ANS :8100, OPA</td><td>—</td><td>—</td></tr>
+</table>
+
+<h2>Step by step (with the brief's numbering)</h2>
+<table class="fixed dense" data-caption="Implemented path of a loan through PRECISION">
+<colgroup><col style="width:5%"><col style="width:23%"><col style="width:48%"><col></colgroup>
+<tr><th>#</th><th>Brief item</th><th>What happens</th><th>Evidence</th></tr>
+<tr><td>1</td><td>Loan submission</td><td>The officer submits (Workflow G, Chapter 18). The officer becomes officer of record.</td><td><code>routes/loan_workflows.py:54-98</code></td></tr>
+<tr><td>2</td><td>Workflow initialization</td><td>Rows are written: application AWAITING_DECISION, workflow SUBMITTED, first transition.</td><td><code>workflows/store.py:194-249</code></td></tr>
+<tr><td>3</td><td>Coordinator execution</td><td>The runner loop skips if the coordinator itself is locked out. It claims through the AEM (<code>loan/workflow.rego</code>). <code>FOR UPDATE SKIP LOCKED</code> picks the oldest SUBMITTED workflow, or an AWAITING_APPROVAL one older than 15 s, and takes a 120 s lease with a fencing token.</td><td><code>loan.py:117-144</code>; <code>store.py:283-337</code></td></tr>
+<tr><td>4–7</td><td>ANS discovery, DID verification, credential trust, agent selection</td><td>Per step, with an explicit capability and no LLM:
+  <ul>
+  <li>ANS <code>discover</code>, which includes live VC verification and the trust and health filters</li>
+  <li><code>verify_selection</code>: identity ACTIVE and endpoint in the DID Document</li>
+  </ul></td><td><code>coordinator.py:192-312</code></td></tr>
+<tr><td>8</td><td>A2A delegation</td><td>A signed peer instruction is sent to <code>/work</code> (audience, nonce, freshness). This is <i>not</i> the Phase 7 A2A protocol.</td><td><code>loan.py:259-274</code>; <code>peer.py:57-119</code></td></tr>
+<tr><td>9–11</td><td>KYC, risk, credit</td><td>Five sequential steps run: KYC, affordability, credit, documents, fraud. Each specialist calls the AEM <b>as itself</b> and returns only minimised findings.</td><td><code>loan.py:191-206</code>; <code>peer.py:156-176</code></td></tr>
+<tr><td>12–15</td><td>Protected data access; PIP; PDP/OPA; AEM</td><td>Each call runs the full pipeline (Chapter 11). Each specialist may reach only its own row.</td><td><code>aem.py:266-590</code></td></tr>
+<tr><td>—</td><td>Screening (decision point 1)</td><td>Decline if any of these hold:
+  <ul>
+  <li>KYC not verified, or a sanctions hit</li>
+  <li>fraud HIGH</li>
+  <li>documents incomplete</li>
+  <li>affordability HIGH or UNASSESSABLE</li>
+  <li>credit &lt; 620</li>
+  </ul></td><td><code>loan.py:72-87</code></td></tr>
+<tr><td>—</td><td>Decision (decision point 2)</td><td><code>decision-001</code> calls <code>approve_loan_application</code>. <code>loan/amount.rego</code> applies the bands: ≤ ₹10,00,000 ALLOW; ≤ ₹50,00,000 one officer; above that two. REDUCED trust also escalates.</td><td><code>loan.py:209-214</code></td></tr>
+<tr><td>16–17</td><td>HITL and approval validation (decision point 3)</td><td>On escalation the workflow moves to AWAITING_APPROVAL. Officers decide with maker-checker and dual control. After 15 s the workflow is re-claimable. The PDP is asked again with the approval, and the AEM consumes it before <code>store.approve</code>, which runs at most once.</td><td><code>loan.py:166-168, 209-239</code>; <code>store.py:415-429</code></td></tr>
+<tr><td>18–19</td><td>JIT, MCP</td><td><b>Not used</b> by this workflow.</td><td>[[NA]]</td></tr>
+<tr><td>20–22</td><td>Execution, audit, completion</td><td>The outcome is recorded with the claim token (fencing). The workflow becomes APPROVED, DECLINED or FAILED. Every step writes audit events correlated by <code>&lt;wf&gt;-&lt;step&gt;</code> request ids.</td><td><code>loan.py:173-185</code>; <code>store.py:340-389</code></td></tr>
+</table>
+
+<figure class="diagram" data-src="20-end-to-end-sequence">End-to-end sequence of one large loan from submission through human approval to APPROVED, with every tool call enforced by the AEM against the PDP. To fit the page, OPA shares a “PDP + OPA” lifeline, the decision agent shares the “Agent” lifeline with the specialists, and the HITL service is drawn inside “IAM API”.</figure>
+
+<figure class="diagram" data-src="23-loan-state-lifecycle">Durable loan workflow states. SUBMITTED → IN_PROGRESS → AWAITING_APPROVAL / APPROVED / DECLINED / FAILED; AWAITING_APPROVAL → IN_PROGRESS on resume; IN_PROGRESS returns to SUBMITTED or AWAITING_APPROVAL on lease expiry. The application's own status runs AWAITING_DECISION → APPROVED or DECLINED.</figure>
+
+<h2>What each failure produces</h2>
+<table class="fixed dense" data-caption="Loan workflow failure handling">
+<colgroup><col style="width:22%"><col style="width:50%"><col></colgroup>
+<tr><th>Case</th><th>Outcome</th><th>Evidence</th></tr>
+<tr><td>Successful workflow</td><td><code>customer-007</code> at ≤ ₹10,00,000 is APPROVED by the agent alone; above that, once officers approve</td><td><code>test_loan_workflow.py::TestRunner::test_a_large_loan_pauses_for_a_human_and_resumes</code>; loan E2E 33/33 (project record)</td></tr>
+<tr><td>Invalid or revoked specialist credential</td><td>PIP live verification fails, AEM DENY, the workflow is FAILED naming the step</td><td><code>::test_a_revoked_specialist_fails_the_workflow_at_its_step</code></td></tr>
+<tr><td>Coordinator credential missing</td><td>Nothing is claimed; exponential back-off</td><td><code>::test_without_a_coordinator_credential_nothing_is_claimed</code></td></tr>
+<tr><td>Revoked or suspended agent</td><td>PIP <code>subject.active</code> false: DENY, then FAILED. A revoked ANS entry gives <code>NOT_DISCOVERED</code>.</td><td><code>test_session_trust_sync.py::TestIdentityChangesTakeEffectOnTheNextRequest</code></td></tr>
+<tr><td>Invalid signature on an instruction</td><td>401 <code>INSTRUCTION_REFUSED</code>, then FAILED</td><td><code>TestPeerInstructions::test_a_tampered_instruction_is_refused</code></td></tr>
+<tr><td>ANS discovery failure: no match</td><td><code>NOT_DISCOVERED</code>, then FAILED</td><td><code>coordinator.py:295-301</code></td></tr>
+<tr><td>ANS unreachable</td><td><b>Not handled</b> explicitly. The HTTP error propagates; the workflow stays IN_PROGRESS until the lease expires, then every step re-runs. [[PI]]</td><td><code>loan.py:254</code> (catches only <code>CoordinationError</code>)</td></tr>
+<tr><td>OPA denial</td><td><code>AEM_BLOCKED</code>, then FAILED (or DECLINED for <code>APPROVAL_REJECTED</code>)</td><td><code>aem.py:368-457</code></td></tr>
+<tr><td>OPA unreachable</td><td><code>AUTHORIZATION_UNAVAILABLE</code>, then FAILED</td><td><code>TestFailClosed</code></td></tr>
+<tr><td>AEM / tool failure</td><td><code>executed=False</code>, then FAILED. Durable tools roll back via a SAVEPOINT.</td><td><code>test_durable_loan_workflow.py::test_a_failing_durable_tool_leaves_no_partial_write</code></td></tr>
+<tr><td>Human rejection</td><td>DECLINED; the application is declined</td><td><code>loan.py:236-239</code></td></tr>
+<tr><td>Approval replay</td><td><code>APPROVAL_ALREADY_CONSUMED</code>, then DENY. If the application is already decided, the outcome is recorded without re-deciding.</td><td><code>TestRecoveryWithoutRepetition</code></td></tr>
+<tr><td>Approval expiry</td><td>No dedicated branch. The re-check yields a new HUMAN_APPROVAL_REQUIRED or a DENY. Inferred from the code; not tested.</td><td>[[INV]]</td></tr>
+<tr><td>JIT expiry</td><td>Not applicable: no JIT is used</td><td>[[NA]]</td></tr>
+<tr><td>Containment of a specialist</td><td>FAILED at that step. Live record: <code>fraud-001</code> contained in 145 ms (FRAMEWORK §7, E2E-E).</td><td>Project record</td></tr>
+<tr><td>Containment of <code>decision-001</code> while awaiting approval</td><td>Approval CANCELLED. On resume the ANS has no match, so FAILED.</td><td><code>sessions/authority.py:310</code></td></tr>
+<tr><td>Containment of the coordinator</td><td>It stops claiming. Workflows wait; there is no second coordinator.</td><td>[[PI]]</td></tr>
+<tr><td>Database failure</td><td>API errors; claim refusals back off. Not handled beyond fail-closed behaviour.</td><td>[[PI]]</td></tr>
+<tr><td>Agent crash or timeout</td><td>A specialist timeout (45 s) gives <code>UNREACHABLE</code>, then FAILED. A coordinator crash leads to lease expiry and reclaim. A stale run is fenced off.</td><td><code>TestRecovery</code>; <code>::test_a_stale_run_cannot_overwrite_the_run_that_replaced_it</code></td></tr>
+</table>
+
+<div class="callout warn"><span class="t">Operational state that blocks approvals</span>According to the project's working notes, which are kept outside the repository, <code>decision-001</code> was automatically contained on 2026-11-11 and has not been reinstated. A different principal must reinstate it with a written review (Chapter 16). While it stays contained, the decision step cannot discover it and every workflow ends FAILED. The live database was <b>not</b> inspected in this review to confirm the current state. The Command Center screenshots 70 and 71 in Chapter 20 show FAILED workflows with <code>NO_MATCHING_AGENT</code>, which is consistent with this.</div>
+</section>

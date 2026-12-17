@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "diagram_type": "timeline",
+  "meta": {
+    "title": "PRECISION implementation history: phase completions and commits (Aug\u2013Nov 2026)",
+    "locale": "en",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/21-phase-timeline/21-phase-timeline.html",
+    "evidence": "observed",
+    "timezone": "Asia/Kolkata",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "breaks": "auto"
+  },
+  "lanes": [
+    {
+      "id": "identity",
+      "label": "Identity & trust"
+    },
+    {
+      "id": "authz",
+      "label": "Authorization & governance"
+    },
+    {
+      "id": "protocols",
+      "label": "Protocols (A2A, MCP)"
+    },
+    {
+      "id": "ops",
+      "label": "Operations & assurance"
+    },
+    {
+      "id": "banking",
+      "label": "Banking data (Phase 13)"
+    },
+    {
+      "id": "commits",
+      "label": "Repository commits"
+    }
+  ],
+  "events": [
+    {
+      "id": "p13_baseline",
+      "at": "2026-08-30T12:00:00+05:30",
+      "lane": "identity",
+      "title": "Phases 1\u20133 complete: baseline + audit",
+      "detail": "Phase 1-3 baseline captured 2026-08-30 (Phase 1 COMPLETE, Phase 2 COMPLETE + HARDENED, Phase 3 COMPLETE + VERIFIED); the same-day Phase 2/3 audit fixed S-1..S-3. Date-only record, plotted at local noon.",
+      "sources": [
+        {
+          "path": "docs/PHASE_1_3_BASELINE.md",
+          "line": 1,
+          "end_line": 37,
+          "label": "baseline, captured 2026-08-30"
+        },
+        {
+          "path": "PHASE_2_3_AUDIT.md",
+          "line": 1,
+          "end_line": 12,
+          "label": "audit dated 2026-08-30"
+        }
+      ]
+    },
+    {
+      "id": "p55_baseline",
+      "at": "2026-08-30T12:00:00+05:30",
+      "lane": "authz",
+      "title": "Phases 4, 4.5, 5 gates green (567 tests)",
+      "detail": "The Phase 5.5 plan's measured baseline, run 2026-08-30: 567/567 tests and live gates Phase 4 31/31, Phase 4.5 46/46, Phase 5 67/67. Date-only record, plotted at local noon.",
+      "sources": [
+        {
+          "path": "docs/PHASE_5_5_PLAN.md",
+          "line": 7,
+          "end_line": 32,
+          "label": "baseline run 2026-08-30"
+        }
+      ]
+    },
+    {
+      "id": "p55_close",
+      "at": "2026-09-16T12:00:00+05:30",
+      "lane": "authz",
+      "title": "Phase 5.5 closed: 664/664",
+      "detail": "HITL hardening (amount bands, dual control, maker-checker, approval-key rotation) re-verified at the close of the phase: 664 collected, 664 passed.",
+      "sources": [
+        {
+          "path": "docs/PHASE_5_5_PLAN.md",
+          "line": 34,
+          "end_line": 45,
+          "label": "re-verified 2026-09-16"
+        }
+      ]
+    },
+    {
+      "id": "p6_measured",
+      "at": "2026-09-18T12:00:00+05:30",
+      "lane": "authz",
+      "title": "Phase 6 JIT measured live",
+      "detail": "Ten real mandate cycles measured against the running stack on 2026-09-18 and again on 2026-09-21 (medians in the Phase 6 architecture document).",
+      "sources": [
+        {
+          "path": "docs/PHASE_6_ARCHITECTURE.md",
+          "line": 458,
+          "end_line": 469,
+          "label": "measured 2026-09-18 / 09-21"
+        }
+      ]
+    },
+    {
+      "id": "p3_gate",
+      "at": "2026-09-21T12:00:00+05:30",
+      "lane": "identity",
+      "title": "Phase 3 gate 40/40 confirmed",
+      "detail": "Confirmed 40/40 on 2026-09-21 after being blocked on 2026-09-18 by host memory (llama3 needs 4.6 GiB).",
+      "sources": [
+        {
+          "path": "docs/PHASE_STATUS.md",
+          "line": 115,
+          "end_line": 119,
+          "label": "Phase 3 gate 2026-09-21"
+        }
+      ]
+    },
+    {
+      "id": "p7_sweep",
+      "at": "2026-10-22T12:00:00+05:30",
+      "lane": "protocols",
+      "title": "Phase 7 A2A gate 132/132",
+      "detail": "Phase 7 (signed A2A envelope, exactly-once execution, PAYMENT_OFFICER dual control) was in the first sweep of nine gates confirmed green on 2026-10-22.",
+      "sources": [
+        {
+          "path": "docs/PHASE_STATUS.md",
+          "line": 69,
+          "end_line": 75,
+          "label": "gate sweeps"
+        }
+      ]
+    },
+    {
+      "id": "sweep9",
+      "at": "2026-10-22T12:00:00+05:30",
+      "lane": "ops",
+      "title": "First nine gates green in one sweep",
+      "detail": "Phases 1, 2, 3, 4, 4.5, 5, 5.5, 6 and 7 gates confirmed green together on 2026-10-22.",
+      "sources": [
+        {
+          "path": "docs/PHASE_STATUS.md",
+          "line": 69,
+          "end_line": 75,
+          "label": "gate sweeps"
+        }
+      ]
+    },
+    {
+      "id": "c8e1ce6e",
+      "at": "2026-10-22T23:04:05+05:30",
+      "lane": "commits",
+      "kind": "change",
+      "title": "8e1ce6e \u00b7 Phases 1\u20137 committed",
+      "detail": "git commit 8e1ce6e 'Agentic AI IAM POC: Phases 1-7 complete and verified' (committer time from git log). No file records the commit itself."
+    },
+    {
+      "id": "cb689a08",
+      "at": "2026-10-22T23:37:12+05:30",
+      "lane": "commits",
+      "kind": "change",
+      "title": "b689a08 \u00b7 dev master key fix",
+      "detail": "git commit b689a08 'Stop storing the development master key as a base64 blob' (committer time from git log)."
+    },
+    {
+      "id": "p8_gate",
+      "at": "2026-10-24T12:00:00+05:30",
+      "lane": "protocols",
+      "title": "Phase 8 MCP gate 38/38",
+      "detail": "The MCP tool gateway gate was added and confirmed on 2026-10-24.",
+      "sources": [
+        {
+          "path": "docs/PHASE_STATUS.md",
+          "line": 69,
+          "end_line": 75,
+          "label": "Phase 8 confirmed 2026-10-24"
+        }
+      ]
+    },
+    {
+      "id": "sweep11",
+      "at": "2026-11-03T12:00:00+05:30",
+      "lane": "ops",
+      "title": "All 11 gates incl. Phase 9 E2E 36/36",
+      "detail": "All eleven gates (Phases 1-8 plus the Phase 9 end-to-end gate, 36/36) re-confirmed in one sweep on 2026-11-03; suite 1,272/1,272.",
+      "sources": [
+        {
+          "path": "docs/PHASE_STATUS.md",
+          "line": 55,
+          "end_line": 75,
+          "label": "tests + gate sweeps"
+        }
+      ]
+    },
+    {
+      "id": "p10_close",
+      "at": "2026-11-11T12:00:00+05:30",
+      "lane": "ops",
+      "title": "Phase 10 closed, Phase 11 console: 1,520 pass",
+      "detail": "Phase 10 closure fixes and the Phase 11 Operations Console; final results 2026-11-11: 1,520 passed / 0 failed / 1 skipped, all gates passed with rate limiting on, loan E2E 33/33, console 31/31.",
+      "sources": [
+        {
+          "path": "docs/PHASE_10_CLOSURE_AND_PHASE_11.md",
+          "line": 20,
+          "end_line": 29,
+          "label": "final results 2026-11-11"
+        }
+      ]
+    },
+    {
+      "id": "fc",
+      "at": "2026-11-11T12:00:00+05:30",
+      "lane": "identity",
+      "title": "Framework completion measured",
+      "detail": "Trust & risk engine, anomaly detection, Session Authority + SSS kill switch, delegated identities and the end-to-end loan workflow; all results measured 2026-11-11 (suite 1,394 -> 1,496 -> 1,520).",
+      "sources": [
+        {
+          "path": "docs/FRAMEWORK_COMPLETION_REPORT.md",
+          "line": 256,
+          "end_line": 266,
+          "label": "results measured 2026-11-11"
+        }
+      ]
+    },
+    {
+      "id": "p12",
+      "at": "2026-11-11T12:00:00+05:30",
+      "lane": "ops",
+      "title": "Phase 12 final: 1,615 passed",
+      "detail": "Tamper-evident audit, durable loan workflow, containment hardening, CORS, delegation-chain enforcement; console integration; final suite 1,615 passed / 0 failed / 1 skipped (2026-11-11).",
+      "sources": [
+        {
+          "path": "docs/PHASE_STATUS.md",
+          "line": 877,
+          "end_line": 879,
+          "label": "Phase 12 (2026-11-11)"
+        },
+        {
+          "path": "docs/PHASE_12_FINAL_REPORT.md",
+          "line": 129,
+          "end_line": 147,
+          "label": "validation 2026-11-11"
+        },
+        {
+          "path": "docs/PHASE_12_FINAL_REPORT.md",
+          "line": 188,
+          "end_line": 215,
+          "label": "final validation"
+        }
+      ]
+    },
+    {
+      "id": "c6dcdcba",
+      "at": "2026-11-11T13:21:39+05:30",
+      "lane": "commits",
+      "kind": "change",
+      "title": "6dcdcba \u00b7 Phases 8\u201310 committed",
+      "detail": "git commit 6dcdcba 'Phases 8-10: MCP gateway, release validation, production hardening' (committer time from git log)."
+    },
+    {
+      "id": "c29d34c0",
+      "at": "2026-11-11T20:05:00+05:30",
+      "lane": "commits",
+      "kind": "change",
+      "title": "29d34c0 \u00b7 Phases 10\u201312 committed (HEAD)",
+      "detail": "git commit 29d34c0 'Phases 10-12: framework completion, operations console, final hardening' -- the revision every diagram in this report is pinned to."
+    },
+    {
+      "id": "p13a",
+      "at": "2026-11-24T12:00:00+05:30",
+      "lane": "banking",
+      "title": "Phase 13a gate 43/43 (uncommitted)",
+      "detail": "Phase 13a (customers, KYC review, UN/OFAC sanctions screening, KYC_OFFICER role): gate 43/43 on the live system, 2026-11-24, per docs/PHASE_13.md. That file and all 13a code are untracked at 29d34c0, so this event has no source link. Date-only record, plotted at local noon."
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "Where the times come from",
+      "items": [
+        "Commit events use the committer time from git log (+05:30).",
+        "Every other event is a date recorded in a document at commit 29d34c0 and is plotted at local noon; the docs record gate confirmations and measured runs, not one completion date per phase.",
+        "No committed document records a 2026-08-27 date; the earliest recorded date is 2026-08-30."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Reading the record",
+      "items": [
+        "Phases 1\u20137 were verified by 2026-10-22 but committed only that evening; Phase 8 was confirmed 2026-10-24 and committed with Phases 9\u201310 on 2026-11-11.",
+        "On 2026-08-30 the Phase 1\u20133 baseline says it was taken before any Phase 4 work, while the Phase 5.5 plan's baseline of the same date already lists Phase 4, 4.5 and 5 gates green."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Not yet committed",
+      "items": [
+        "Phase 13a (2026-11-24) exists only in the working tree (docs/PHASE_13.md and the KYC code), so it has no source link. Phases 13b\u201313d are not started."
+      ]
+    }
+  ]
+}

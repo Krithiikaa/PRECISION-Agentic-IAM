@@ -1,0 +1,667 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Agent process runtime (one app.agents.service process)",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/02-agent-runtime/02-agent-runtime.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "caller",
+      "type": "external",
+      "label": "Any network caller",
+      "sublabel": "reaches 0.0.0.0:900X",
+      "explanation": "Agent processes bind AGENT_HOST, default 0.0.0.0, and apply no rate limiting. CORS restricts which browser origins may READ responses; it does not stop a direct HTTP call. Anyone who can route to an agent port can call its unauthenticated routes.",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 52,
+          "end_line": 77,
+          "label": "AGENT_HOST 0.0.0.0"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 461,
+          "end_line": 469,
+          "label": "CORS only"
+        }
+      ],
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "openroutes",
+      "type": "security",
+      "label": "Unauthenticated routes",
+      "sublabel": "/sign /present /task /a2a/send …",
+      "tag": "FINDING",
+      "explanation": "STATIC FINDING (not exercised). These HTTP routes authenticate no caller. /sign signs an ARBITRARY string with the agent's own Ed25519 key, the same key used for control-plane proofs (a signing oracle, the S-6 class already closed on the registry's own /sign). /present returns a holder-signed presentation for any challenge; /task runs an LLM task and signs the output; /a2a/send signs and sends an A2A envelope as this agent; /coordinate (coordinator only) runs LLM capability choice and ANS discovery. Authorization of any resulting action still happens at the IAM PDP, but the signatures are attributable to the agent. Only /work authenticates its caller.",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 533,
+          "end_line": 570,
+          "label": "/task and /sign"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 592,
+          "end_line": 666,
+          "label": "/present and /coordinate"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 710,
+          "end_line": 724,
+          "label": "/a2a/send"
+        }
+      ],
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "keystore",
+      "type": "security",
+      "label": "Agent keystore",
+      "sublabel": "own subdir, AES-GCM",
+      "explanation": "EncryptedFileKeyStore at AGENT_KEYSTORE_DIR/<slug> (one subdirectory per agent), keys sealed with AES-256-GCM under an HKDF-derived key from KEYSTORE_MASTER_KEY. Loaded at boot, or generated if absent. Private bytes never leave the store: every component here signs through Signer(keystore) (identity read, wallet presentations, ANS proofs, /work enforcement, A2A envelopes, task output, audit forwarding).",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 262,
+          "end_line": 271,
+          "label": "own keystore subdir"
+        },
+        {
+          "path": "backend/app/identity/keys.py",
+          "line": 85,
+          "end_line": 120,
+          "label": "EncryptedFileKeyStore"
+        }
+      ],
+      "pos": [
+        40,
+        320
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "boot",
+      "type": "security",
+      "label": "Identity confirmation",
+      "sublabel": "at boot; fatal on mismatch",
+      "explanation": "The agent does not create its identity (scripts/provision_agents.py does). At startup it CONFIRMS it with a signed GET /api/v1/agents/did/{did}: NOT PROVISIONED (404) or IDENTITY CONFLICT (published key differs from the held key) stops the process.",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 186,
+          "end_line": 241,
+          "label": "_confirm_identity_with_iam"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 287,
+          "end_line": 310,
+          "label": "fatal on conflict"
+        }
+      ],
+      "pos": [
+        40,
+        460
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "wallet",
+      "type": "backend",
+      "label": "Credential wallet",
+      "sublabel": "own VCs, holder-signed VPs",
+      "explanation": "Fetches the VCs issued about this agent with a signed GET /api/v1/agents/did/{self}/credentials and builds Verifiable Presentations signed with the agent's own key. Attested capabilities feed the LLM system prompt; they are not authorization.",
+      "sources": [
+        {
+          "path": "backend/app/agents/wallet.py",
+          "line": 102,
+          "end_line": 149,
+          "label": "refresh (signed GET)"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 347,
+          "end_line": 368,
+          "label": "wallet wiring"
+        }
+      ],
+      "pos": [
+        330,
+        320
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "ansclient",
+      "type": "backend",
+      "label": "ANS client",
+      "sublabel": "signed register + 15 s heartbeat",
+      "explanation": "Registers with an Ed25519 registration proof (DID, endpoint, capabilities, nonce, timestamp), then runs a heartbeat loop every ans_heartbeat_interval_seconds (15 s) with a control-plane proof; any failed heartbeat triggers re-registration. Signed unregister on graceful shutdown. Also resolves and discovers for /a2a/send and the coordinator.",
+      "sources": [
+        {
+          "path": "backend/app/agents/ans_client.py",
+          "line": 72,
+          "end_line": 108,
+          "label": "signed registration"
+        },
+        {
+          "path": "backend/app/agents/ans_client.py",
+          "line": 144,
+          "end_line": 170,
+          "label": "heartbeat loop"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 370,
+          "end_line": 403,
+          "label": "register + start loop"
+        }
+      ],
+      "pos": [
+        620,
+        600
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "sessionview",
+      "type": "security",
+      "label": "LocalSessionView",
+      "sublabel": "locked-out DIDs, versioned",
+      "explanation": "Subscribed to the Redis channel agentic-iam:sss. Keeps a versioned local set of locked-out DIDs: if this agent is locked out it refuses /work (423) and the runner stops claiming; a locked-out sender's instruction is refused. This is fast failure only; the PDP's ledger is the real control.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/subscriber.py",
+          "line": 1,
+          "end_line": 15,
+          "label": "fast failure, not the control"
+        },
+        {
+          "path": "backend/app/sessions/subscriber.py",
+          "line": 31,
+          "end_line": 81,
+          "label": "view + subscribe"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 391,
+          "end_line": 394,
+          "label": "started at boot"
+        }
+      ],
+      "pos": [
+        620,
+        180
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "runtime",
+      "type": "backend",
+      "label": "AgentRuntime",
+      "sublabel": "LLM /task, signs its output",
+      "explanation": "Builds the system prompt (identity, declared vs attested capabilities) and task prompt, calls the LLM, and signs JSON{task_id, agent_did, status, output} with the agent's key. No LLM means the task FAILS (503/502), never fabricated text. Its tool registry is empty: protected tools are reached only through /work and the AEM. Runtime events are forwarded to the IAM audit trail as signed POST /api/v1/audit/events.",
+      "sources": [
+        {
+          "path": "backend/app/agents/runtime.py",
+          "line": 179,
+          "end_line": 199,
+          "label": "execute_task -> LLM"
+        },
+        {
+          "path": "backend/app/agents/runtime.py",
+          "line": 234,
+          "end_line": 260,
+          "label": "signs output"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 320,
+          "end_line": 345,
+          "label": "signed audit forwarding"
+        }
+      ],
+      "pos": [
+        620,
+        320
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "work",
+      "type": "security",
+      "label": "/work handler",
+      "sublabel": "verify instruction, enforce as self",
+      "tag": "authenticated",
+      "explanation": "The only route that authenticates its caller. Order: own session locked? (423) -> InstructionVerifier: proof headers present, timestamp fresh (120 s), nonce unseen, audience == this DID, sender DID Document ACTIVE, Ed25519 signature valid (401 otherwise) -> sender locked out? (401) -> tool in this agent's own toolset (403) -> enforce_as_self: POST /api/v1/enforce signed with THIS agent's key, so the PDP decides on its own credentials (the sender's authority is never borrowed). Results are minimised before return.",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 668,
+          "end_line": 708,
+          "label": "/work route"
+        },
+        {
+          "path": "backend/app/workflows/peer.py",
+          "line": 66,
+          "end_line": 119,
+          "label": "InstructionVerifier"
+        },
+        {
+          "path": "backend/app/workflows/peer.py",
+          "line": 122,
+          "end_line": 149,
+          "label": "enforce_as_self"
+        }
+      ],
+      "pos": [
+        330,
+        180
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "a2arelay",
+      "type": "backend",
+      "label": "A2A send / inbound",
+      "sublabel": "sign envelope; relay unchanged",
+      "explanation": "/a2a/send resolves the receiver through the ANS, refuses an endpoint not published in the receiver's DID Document, signs the envelope with this agent's key and POSTs it to the receiver's /a2a/inbound. /a2a/inbound decides nothing: it relays the envelope UNCHANGED to POST /api/v1/a2a/transactions with its own control-plane proof, and returns a signed response.",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 725,
+          "end_line": 804,
+          "label": "/a2a/send"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 806,
+          "end_line": 871,
+          "label": "/a2a/inbound relay"
+        }
+      ],
+      "pos": [
+        330,
+        460
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "coord",
+      "type": "backend",
+      "label": "LoanWorkflowRunner",
+      "sublabel": "coordinator-001 only",
+      "tag": "coordinator only",
+      "explanation": "Started only when agent_type is COORDINATOR (and LOAN_WORKFLOW_ENABLED is not false). Claims and records workflows through protected tools (enforce_as_self), discovers each specialist in the ANS with an explicit capability (no LLM), checks the endpoint against the DID Document, and sends a signed /work instruction. The separate /coordinate route uses the LLM to choose a capability when none is given.",
+      "sources": [
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 405,
+          "end_line": 429,
+          "label": "coordinator only"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 244,
+          "end_line": 282,
+          "label": "_delegate: signed /work"
+        },
+        {
+          "path": "backend/app/agents/coordinator.py",
+          "line": 254,
+          "end_line": 290,
+          "label": "LLM only without capability"
+        }
+      ],
+      "pos": [
+        620,
+        460
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "peer",
+      "type": "external",
+      "label": "Peer agent process",
+      "sublabel": "another :900X instance",
+      "explanation": "Another app.agents.service process: the coordinator sending a /work instruction, a specialist receiving one, or the A2A receiver (payments-001).",
+      "sources": [
+        {
+          "path": "backend/app/agents/definitions.py",
+          "line": 35,
+          "end_line": 53,
+          "label": "agent catalogue"
+        }
+      ],
+      "pos": [
+        330,
+        40
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "iam",
+      "type": "backend",
+      "label": "IAM API :8000",
+      "sublabel": "guard, PDP, AEM, audit",
+      "explanation": "Every agent call to the IAM API carries an Ed25519 control-plane proof (X-CP-* headers) and passes the ControlPlaneGuard and the PDP; /enforce runs the AEM. DID Document reads are public.",
+      "sources": [
+        {
+          "path": "backend/app/controlplane/guard.py",
+          "line": 1,
+          "end_line": 29,
+          "label": "guard"
+        },
+        {
+          "path": "backend/app/workflows/peer.py",
+          "line": 1,
+          "end_line": 23,
+          "label": "two hops, own authority"
+        }
+      ],
+      "pos": [
+        40,
+        760
+      ],
+      "size": [
+        790,
+        64
+      ]
+    },
+    {
+      "id": "ans",
+      "type": "backend",
+      "label": "ANS :8100",
+      "sublabel": "registry, discovery",
+      "explanation": "Agent Naming Service process. Verifies the registration proof; heartbeat is guarded; discovery and resolve are open.",
+      "sources": [
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 119,
+          "end_line": 133,
+          "label": "register, heartbeat"
+        }
+      ],
+      "pos": [
+        910,
+        460
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis",
+      "sublabel": "channel agentic-iam:sss",
+      "tag": "third-party",
+      "explanation": "Pub/sub push of (did, state, version) from the Session State Synchronizer in the IAM API.",
+      "sources": [
+        {
+          "path": "backend/app/sessions/sss.py",
+          "line": 13,
+          "end_line": 21,
+          "label": "push only shortens latency"
+        }
+      ],
+      "pos": [
+        910,
+        180
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "ollama",
+      "type": "external",
+      "label": "Ollama",
+      "sublabel": "local LLM, :11434",
+      "tag": "third-party",
+      "explanation": "Third-party LLM runtime on the host. Health is checked at boot; generate is called by /task and by /coordinate capability choice. LLM output never reaches the PDP.",
+      "sources": [
+        {
+          "path": "backend/app/llm/ollama.py",
+          "line": 25,
+          "end_line": 40,
+          "label": "OllamaProvider"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 312,
+          "end_line": 317,
+          "label": "LLM health at boot"
+        }
+      ],
+      "pos": [
+        910,
+        320
+      ],
+      "size": [
+        210,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "Agent process (python -m app.agents.service)",
+      "wraps": [
+        "openroutes",
+        "keystore",
+        "boot",
+        "wallet",
+        "ansclient",
+        "sessionview",
+        "runtime",
+        "work",
+        "a2arelay",
+        "coord"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-caller-open",
+      "from": "caller",
+      "to": "openroutes",
+      "label": "no caller auth",
+      "variant": "security"
+    },
+    {
+      "id": "c-open-ks",
+      "from": "openroutes",
+      "to": "keystore",
+      "label": "/sign: any message",
+      "variant": "security"
+    },
+    {
+      "id": "c-open-rt",
+      "from": "openroutes",
+      "to": "runtime",
+      "label": "/task"
+    },
+    {
+      "id": "c-open-wallet",
+      "from": "openroutes",
+      "to": "wallet",
+      "label": "/present"
+    },
+    {
+      "id": "c-open-a2a",
+      "from": "openroutes",
+      "to": "a2arelay",
+      "label": "/a2a/send"
+    },
+    {
+      "id": "c-open-coord",
+      "from": "openroutes",
+      "to": "coord",
+      "label": "/coordinate"
+    },
+    {
+      "id": "c-boot-ks",
+      "from": "boot",
+      "to": "keystore",
+      "label": "load or generate key"
+    },
+    {
+      "id": "c-boot-iam",
+      "from": "boot",
+      "to": "iam",
+      "label": "signed GET own DID"
+    },
+    {
+      "id": "c-wallet-iam",
+      "from": "wallet",
+      "to": "iam",
+      "label": "signed GET own VCs"
+    },
+    {
+      "id": "c-ans-reg",
+      "from": "ansclient",
+      "to": "ans",
+      "label": "signed register + heartbeat"
+    },
+    {
+      "id": "c-redis-view",
+      "from": "redis",
+      "to": "sessionview",
+      "label": "SSS push",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-peer-work",
+      "from": "peer",
+      "to": "work",
+      "label": "signed /work",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-work-view",
+      "from": "work",
+      "to": "sessionview",
+      "label": "locked?"
+    },
+    {
+      "id": "c-work-iam",
+      "from": "work",
+      "to": "iam",
+      "label": "/enforce as self",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-rt-llm",
+      "from": "runtime",
+      "to": "ollama",
+      "label": "generate"
+    },
+    {
+      "id": "c-rt-iam",
+      "from": "runtime",
+      "to": "iam",
+      "label": "signed audit events",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-a2a-peer",
+      "from": "a2arelay",
+      "to": "peer",
+      "label": "envelope to /a2a/inbound"
+    },
+    {
+      "id": "c-a2a-iam",
+      "from": "a2arelay",
+      "to": "iam",
+      "label": "relay to /a2a/transactions"
+    },
+    {
+      "id": "c-coord-peer",
+      "from": "coord",
+      "to": "peer",
+      "label": "signed /work",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-coord-ans",
+      "from": "coord",
+      "to": "ans",
+      "label": "discover"
+    },
+    {
+      "id": "c-coord-iam",
+      "from": "coord",
+      "to": "iam",
+      "label": "claim / record via AEM"
+    },
+    {
+      "id": "c-coord-llm",
+      "from": "coord",
+      "to": "ollama",
+      "label": "capability choice",
+      "variant": "dashed"
+    }
+  ]
+}

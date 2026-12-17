@@ -1,0 +1,60 @@
+<section class="chapter" id="ch-phases">
+<h1 id="phase-by-phase-implementation">Phase-by-Phase Implementation</h1>
+<p class="lead">PRECISION was built in numbered phases, each closed by a live "gate" script that attacks the running stack. This chapter summarises each phase as recorded in the project documents and checks it against the code.</p>
+
+<div class="callout plain"><span class="t">Sources and dating</span>Phase records come from <code>docs/PHASE_STATUS.md</code>, <code>PHASE_9_RELEASE.md</code>, <code>PHASE_10_SECURITY_ASSESSMENT.md</code>, <code>PHASE_10_CLOSURE_AND_PHASE_11.md</code>, <code>FRAMEWORK_COMPLETION_REPORT.md</code>, <code>PHASE_12_FINAL_REPORT.md</code> and <code>PHASE_13_PLAN.md</code> / <code>PHASE_13.md</code>.
+<ul>
+<li>Git history has four commits: Phases 1–7 on 2026-10-22 (<code>8e1ce6e</code>); a key-storage fix (<code>b689a08</code>); Phases 8–10 (<code>6dcdcba</code>); and Phases 10–12 (<code>29d34c0</code>, 2026-11-11).</li>
+<li>Phase 13a, the console redesign and the Command Center exist only in the working tree.</li>
+<li>Gate counts below are <b>project records</b>. The live gates were not re-run in this review (Chapter 24).</li>
+</ul></div>
+
+<figure class="diagram" data-src="21-phase-timeline">Implementation history. Dates recorded in committed documents are plotted at local noon; commits are plotted at their committer times; quiet periods are compressed. The documents give gate and measurement dates rather than one completion date per phase, so Phases 4–8 appear as those recorded events. The earliest recorded date is 2026-08-30.</figure>
+
+<h2>Phase summaries</h2>
+<table class="fixed dense" data-caption="Phases, deliverables and recorded verification">
+<colgroup><col style="width:7%"><col style="width:17%"><col style="width:38%"><col style="width:14%"><col></colgroup>
+<tr><th>Phase</th><th>Problem</th><th>Delivered (verified in code)</th><th>Recorded gate</th><th>Recorded limitations, and their status now</th></tr>
+<tr><td>1</td><td>Agents need real identities</td><td>Agent runtimes, registry, <code>did:poc</code> DIDs, agent-held Ed25519 keys, DID Documents, PostgreSQL/Alembic, lifecycle, audit, Identity Lab API and CLI, Ollama calls</td><td>G1 12/12</td><td><code>did:poc</code> is not a registered method (still true). Audit ingest was unauthenticated (closed in Phase 5).</td></tr>
+<tr><td>2</td><td>Claims must be verifiable</td><td>VC issuers (2), 8-check verifier, revocation and expiry, presentations with holder proof</td><td>G2 30/30</td><td>Replayable presentations (closed in Phase 10)</td></tr>
+<tr><td>3</td><td>Discovery without endpoint tables</td><td>ANS: signed registration, credential-aware discovery, heartbeats, ranking, LLM capability resolution, DID Document cross-check</td><td>G3 40/40 (2026-09-21); later 33 run, 7 LLM checks skipped</td><td>S-4 heartbeat unauthenticated (fixed in 4.5). ANS reads unauthenticated (<b>still true</b>).</td></tr>
+<tr><td>4</td><td>Credentials are not authorization</td><td>OPA + Rego (deny-overrides, default deny), PIP, PAP, AEM tool boundary, purpose binding</td><td>G4 31/31</td><td>Authorization API open (closed in 4.5). PIP cost (fixed in Phase 10).</td></tr>
+<tr><td>4.5</td><td>Control plane open (S-4/5/6)</td><td>Signed control-plane requests, nonce ledger, administrator principals, control-plane Rego, OPA on loopback</td><td>G4.5 46/46</td><td>—</td></tr>
+<tr><td>5</td><td>High-risk actions need humans (S-7)</td><td>Keycloak OIDC, approval requests and UI, signed bound single-use approval artifact re-evaluated by the PDP, role separation</td><td>G5 67/67 → 68/68</td><td>SAML not shown. Token moved to memory in 5.5.</td></tr>
+<tr><td>5.5</td><td>HITL hardening</td><td>Amount bands in Rego, amount in the binding, DB-enforced dual control, maker-checker, authority key rotation</td><td>G5.5 110/110</td><td>Console token not XSS-protected (still true)</td></tr>
+<tr><td>6</td><td>Temporary bounded authority</td><td>JIT mandates (signed, bounded, revocable, re-decided per use); <code>credential_state.rego</code> v2</td><td>G6 113/113</td><td>Mandate opt-in. <b>This review adds:</b> a mandate never contributes an ALLOW.</td></tr>
+<tr><td>7</td><td>Agent-to-agent payments</td><td>Signed A2A envelope, receiver binding, exactly-once execution, 4-way reconciliation, PAYMENT_OFFICER</td><td>G7 132/132</td><td>No agent key-rotation operation; in-memory payment instructions (still true)</td></tr>
+<tr><td>8</td><td>Tool access over MCP</td><td>MCP 2025-06-18 subset; OAuth 2.1 <code>private_key_jwt</code> with the agent's key; same AEM/PDP</td><td>G8 38/38 (2026-10-24)</td><td>No third-party interop; plaintext; arguments unredacted (still true)</td></tr>
+<tr><td>9</td><td>Integration and release readiness</td><td>Cross-phase E2E scenarios, anonymous probe, route-table assertions; four defects fixed</td><td>E2E 36/36 (later reported 35/35); suite 1,272</td><td>Eight open findings; "NOT production-ready"</td></tr>
+<tr><td>10</td><td>Close Phase 9 findings</td><td>26 read routes guarded, Redis rate limiting, CORS configuration, single-use challenge ledger</td><td>Suite 1,520 passed / 1 skipped</td><td>No independent review; TLS and secrets left to the operator; demo users in the realm (still true)</td></tr>
+<tr><td>FC</td><td>Framework completion (unnumbered)</td><td>Trust engine, rule-based anomaly detector, Session Authority/SSS kill switch, delegated identities, Agent ID profile, end-to-end loan workflow</td><td>Loan E2E 33/33; kill switch 121–250 ms</td><td>Collusion detection, ML, ZKP, token exchange and DPoP not built</td></tr>
+<tr><td>11</td><td>The console had 2 tabs</td><td>13-page console; overview, health and MCP endpoints</td><td>Console e2e 31/31</td><td>No policy editor; no registration UI</td></tr>
+<tr><td>12</td><td>Containment and hardening gaps</td><td>Approvals cancelled on containment; reinstatement revalidation; tamper-evident audit; durable loan workflow; delegation-chain enforcement; CORS for all processes</td><td>RT12 18/18; UI 57/57; suite 1,615 passed / 1 skipped</td><td>No HSM; audit windows; no independent review; single instance</td></tr>
+<tr><td>13a</td><td>Remove simulated banking data: customers, KYC, sanctions</td><td>Customers, KYC documents and reviews, UN/OFAC download and screening, KYC_OFFICER, maker-checker in three layers (<b>uncommitted</b>)</td><td>Gate 43/43 (2026-11-24); suite 1,715 (non-LLM)</td><td>No identity proofing; no PEP list; not wired into the workflow</td></tr>
+<tr><td>13b–d</td><td>Ledger and credit; rewire and delete fixtures; console and docs</td><td>—</td><td>—</td><td><b>Not started</b> [[DF]]</td></tr>
+</table>
+
+<h2>Phase 13: real, partial, uncommitted</h2>
+<p>The master prompt warned against inventing a Phase 13. One exists in the repository: <code>docs/PHASE_13_PLAN.md</code>, <code>docs/PHASE_13.md</code> and the untracked <code>backend/app/kyc/*</code>, routes, migration <code>f13a2c7d9e41</code>, <code>policies/control_plane/kyc.rego</code>, tests and <code>scripts/phase13a_gate.py</code>. This report documents only what those files contain. Milestone 13a is built and gated, but uncommitted. Milestones 13b, 13c and 13d have not started.</p>
+<p>This contradicts <code>PHASE_12_FINAL_REPORT.md:3</code> ("No Phase 13 is planned") and <code>FRAMEWORK_COMPLETION_REPORT.md</code> §13. <code>PHASE_13_PLAN.md</code> still reads "Status: PROPOSED … No code has changed yet".</p>
+
+<h2>Documentation contradictions found</h2>
+<table class="fixed dense" data-caption="Contradictions between project documents and code">
+<colgroup><col style="width:4%"><col style="width:56%"><col></colgroup>
+<tr><th>#</th><th>Contradiction</th><th>Resolution in this report</th></tr>
+<tr><td>1</td><td>The README banner says "Phases 1, 2 and 3 complete … five agent processes … 1272 tests"</td><td>The code has Phases 1–12 plus 13a, 9 agents and about 1,539 test functions</td></tr>
+<tr><td>2</td><td>Phase 12 is called the "final numbered phase", yet Phase 13 documents and code exist</td><td>Phase 13a documented as uncommitted work</td></tr>
+<tr><td>3</td><td><code>PHASE_STATUS.md</code> has no rows for Phases 11–13 and maps the original plan differently</td><td>Reports and code used instead</td></tr>
+<tr><td>4</td><td><code>ARCHITECTURE.md</code>, <code>SECURITY_MODEL.md</code>, <code>API.md</code>, <code>CONTROL_PLANE_SECURITY.md</code>, <code>PHASE_4_ARCHITECTURE.md</code> and <code>HITL_READINESS.md</code> describe earlier phases</td><td>Treated as historical</td></tr>
+<tr><td>5</td><td>Gate counts: G3 40/40 vs 33 run; Phase 9 E2E 36/36 vs 35/35 (unexplained)</td><td>Both values reported</td></tr>
+<tr><td>6</td><td>Phase 9 test arithmetic (55 vs 46 added)</td><td>Reported as inconsistent</td></tr>
+<tr><td>7</td><td>Three Phase 9 LOW findings dropped without a recorded status</td><td>Listed as open in Chapter 27</td></tr>
+<tr><td>8</td><td>CORS marked fixed in Phase 10, but hard-coded in agents and ANS until Phase 12</td><td>Phase 12 used</td></tr>
+<tr><td>9</td><td>"Every in-scope requirement implemented and verified" alongside 78 PARTIAL, 20 NOT IMPLEMENTED and 11 DEFERRED rows</td><td>Row counts used (Chapter 25)</td></tr>
+<tr><td>10</td><td>Kill-switch timing quoted as 145 ms, 121–250 ms and ~150–270 ms</td><td>Reported as a range of project measurements, not a benchmark</td></tr>
+<tr><td>11</td><td>The redesign is called "visual-only", yet the same working tree adds backend routes and a policy operation</td><td>Treated as uncommitted functional change</td></tr>
+<tr><td>12</td><td>Screenshots 70 and 71 contradict their filenames</td><td>Chapter 20</td></tr>
+<tr><td>13</td><td>The package docstrings of <code>ans</code>, <code>authorization</code>, <code>credentials</code>, <code>enforcement</code>, <code>protocols</code> and <code>sessions</code> still say “Empty by design”, and the <code>docker-compose.yml</code> header comment is out of date</td><td>Code used; the comments are stale</td></tr>
+<tr><td>14</td><td>The <code>sss.py</code> docstring says the ANS cache consumes the containment push, but only agent runtimes subscribe (<code>agents/service.py:392-394</code> at HEAD)</td><td>Code used (Chapter 16)</td></tr>
+</table>
+</section>

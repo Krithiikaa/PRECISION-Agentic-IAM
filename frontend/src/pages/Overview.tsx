@@ -17,6 +17,8 @@ export function Overview({ go }: { go: (r: Route) => void }) {
         illustrative: if a service is down, it says so.
       </PageHeader>
 
+      <InvariantRibbon />
+
       <Load r={r} rows={6}>{(d) => {
         const agents = d.agents.by_status as Record<string, number>;
         const decisions = d.authorization_24h.by_decision as Record<string, number>;
@@ -24,7 +26,7 @@ export function Overview({ go }: { go: (r: Route) => void }) {
         const approvals = d.approvals.by_status as Record<string, number>;
         return (
           <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
               <Stat label="Registered agents" value={sum(agents)} tone="brand"
                     sub={<>{agents.ACTIVE ?? 0} active · {agents.SUSPENDED ?? 0} suspended · {agents.TERMINATED ?? 0} terminated · {d.agents.delegated} delegated</>} />
               <Stat label="Contained now" value={d.agents.contained} tone={d.agents.contained ? "bad" : "ok"}
@@ -34,7 +36,7 @@ export function Overview({ go }: { go: (r: Route) => void }) {
               <Stat label="Open security alerts" value={sum(alerts)} tone={(alerts.CRITICAL || alerts.HIGH) ? "bad" : sum(alerts) ? "warn" : "ok"}
                     sub={Object.entries(alerts).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(" · ") || "none open"} />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
               <Stat label="Credentials active" value={d.credentials.by_stored_status.ACTIVE ?? 0}
                     sub={<>{d.credentials.by_stored_status.REVOKED ?? 0} revoked · {d.credentials.active_but_lapsed} lapsed by time</>} />
               <Stat label="Pending approvals" value={approvals.PENDING ?? 0} tone={approvals.PENDING ? "warn" : "neutral"}
@@ -91,5 +93,33 @@ export function Overview({ go }: { go: (r: Route) => void }) {
         );
       }}</Load>
     </>
+  );
+}
+
+/** The platform's security invariants, as a ribbon. These are statements of
+ *  how the system is built (SECURITY_MODEL.md), not live data, and are
+ *  labelled as such for assistive technology. */
+const INVARIANTS = [
+  "Identity is not authentication", "Authentication is not authorization",
+  "Discovery grants nothing", "A valid credential is not a permission",
+  "Every request is decided again", "PIP gathers · PDP decides · AEM enforces",
+  "Containment needs no cooperation", "Fail closed",
+];
+
+function InvariantRibbon() {
+  const items = [...INVARIANTS, ...INVARIANTS];
+  return (
+    <div className="ribbon relative -mx-4 mb-8 overflow-hidden md:-mx-8" role="note"
+         aria-label={`Security invariants: ${INVARIANTS.join("; ")}`} tabIndex={0}>
+      <div className="-rotate-[0.6deg] border-y border-ink bg-ink py-2.5">
+        <div className="ribbon-track" aria-hidden>
+          {items.map((t, i) => (
+            <span key={i} className="flex items-center whitespace-nowrap px-5 text-[11.5px] font-bold uppercase tracking-[0.18em] text-cream">
+              {t}<span className="ml-10 inline-block h-1.5 w-1.5 rounded-full bg-lilac" />
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

@@ -1,0 +1,682 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Runtime and deployment topology (local development)",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/18-deployment-runtime/18-deployment-runtime.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "dev",
+      "type": "external",
+      "label": "Developer",
+      "sublabel": "one Linux host, localhost",
+      "icon": "person",
+      "explanation": "The documented primary mode is a host run on one machine: scripts/setup.sh once, then scripts/run_local.sh, then the console in a separate terminal. scripts/stop_local.sh stops the host processes and only postgres and redis (OPA and Keycloak keep running).",
+      "sources": [
+        {
+          "path": "QUICKSTART.md",
+          "line": 17,
+          "end_line": 26,
+          "label": "setup, run_local, npm run dev"
+        },
+        {
+          "path": "scripts/stop_local.sh",
+          "line": 38,
+          "end_line": 41,
+          "label": "stops only pg + redis"
+        }
+      ],
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "runlocal",
+      "type": "backend",
+      "label": "scripts/run_local.sh",
+      "sublabel": "ordered host start-up",
+      "explanation": "Requires backend/.venv and .env; aborts if any of ports 8000, 8100, 9001-9009 is already bound. Then: (1) docker compose up -d --wait postgres redis opa keycloak, (2) alembic upgrade head, (3) nohup uvicorn app.main:app on :8000 and wait for /health, (4) python -m app.ans.service and wait for :8100/health, (5) provision_agents.py (fatal on failure), (6) one python -m app.agents.service per agent with AGENT_SLUG/AGENT_PORT/AGENT_PUBLIC_URL, logs in .run/. It does not start the console, seed credentials or provision MCP clients (printed as next steps).",
+      "sources": [
+        {
+          "path": "scripts/run_local.sh",
+          "line": 23,
+          "end_line": 45,
+          "label": "port check, compose up"
+        },
+        {
+          "path": "scripts/run_local.sh",
+          "line": 47,
+          "end_line": 83,
+          "label": "migrate, API, ANS, provision"
+        },
+        {
+          "path": "scripts/run_local.sh",
+          "line": 85,
+          "end_line": 122,
+          "label": "agents, next steps"
+        }
+      ],
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        210,
+        484
+      ]
+    },
+    {
+      "id": "compose",
+      "type": "cloud",
+      "label": "docker compose",
+      "sublabel": "project agentic-iam, infra only",
+      "tag": "Docker Engine",
+      "explanation": "In host-run mode compose starts only the four infrastructure services and waits for their health checks; the backend and console containers defined in the same file are not started.",
+      "sources": [
+        {
+          "path": "scripts/run_local.sh",
+          "line": 40,
+          "end_line": 45,
+          "label": "up -d --wait 4 services"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 16,
+          "end_line": 17,
+          "label": "project name"
+        }
+      ],
+      "pos": [
+        910,
+        40
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "postgres:16-alpine",
+      "sublabel": "host 5433 -> 5432",
+      "tag": "container",
+      "explanation": "Published on all interfaces at host port 5433; volume postgres-data; pg_isready health check. Default dev credentials come from .env (values not shown).",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 57,
+          "end_line": 71,
+          "label": "postgres service"
+        }
+      ],
+      "pos": [
+        910,
+        180
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "redis:7-alpine",
+      "sublabel": "host 6380 -> 6379, AOF",
+      "tag": "container",
+      "explanation": "Published at host port 6380, appendonly yes, volume redis-data, no password in the base file. Rate-limit counters and the SSS pub/sub channel.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 73,
+          "end_line": 84,
+          "label": "redis service"
+        }
+      ],
+      "pos": [
+        910,
+        320
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "opa",
+      "type": "security",
+      "label": "opa:latest",
+      "sublabel": "127.0.0.1:8181 only",
+      "tag": "container",
+      "explanation": "Published on loopback only, because OPA's admin API (PUT /v1/policies) must not be reachable from the network. The image tag is unpinned (latest). No volume: the IAM API's PAP pushes the policy set over HTTP at start-up and reconciles it every 15 s.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 90,
+          "end_line": 124,
+          "label": "opa service"
+        }
+      ],
+      "pos": [
+        910,
+        460
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "keycloak",
+      "type": "security",
+      "label": "keycloak:26.0",
+      "sublabel": "127.0.0.1:8080, start-dev",
+      "tag": "container",
+      "explanation": "start-dev --import-realm from ./keycloak (read-only mount), heap capped at 256-512 MB, published on loopback only. The realm is imported only when the container is created.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 134,
+          "end_line": 159,
+          "label": "keycloak service"
+        }
+      ],
+      "pos": [
+        910,
+        600
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "migrate",
+      "type": "backend",
+      "label": "alembic upgrade head",
+      "sublabel": "one-shot schema migration",
+      "explanation": "Runs from backend/ with the venv before the API starts (step 2).",
+      "sources": [
+        {
+          "path": "scripts/run_local.sh",
+          "line": 50,
+          "end_line": 51,
+          "label": "migrations"
+        }
+      ],
+      "pos": [
+        330,
+        180
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "iamapi",
+      "type": "backend",
+      "label": "IAM API (uvicorn)",
+      "sublabel": "0.0.0.0:8000, app.main:app",
+      "tag": "host process",
+      "explanation": "nohup .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port ${API_PORT:-8000}; log and pid in .run/. Connects to PostgreSQL :5433, Redis :6380, OPA :8181 and Keycloak :8080 on localhost (config defaults).",
+      "sources": [
+        {
+          "path": "scripts/run_local.sh",
+          "line": 53,
+          "end_line": 63,
+          "label": "start iam-api"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 49,
+          "end_line": 58,
+          "label": "port, DB, Redis URLs"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 97,
+          "end_line": 100,
+          "label": "OPA URL"
+        }
+      ],
+      "pos": [
+        330,
+        320
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "ans",
+      "type": "backend",
+      "label": "ANS",
+      "sublabel": "0.0.0.0:8100, app.ans.service",
+      "tag": "host process",
+      "explanation": "nohup .venv/bin/python -m app.ans.service; binds settings.ans_host:ans_port (0.0.0.0:8100). Shares the PostgreSQL database. Its heartbeat and deregistration routes use the same ControlPlaneGuard, so it also queries OPA.",
+      "sources": [
+        {
+          "path": "scripts/run_local.sh",
+          "line": 65,
+          "end_line": 74,
+          "label": "start ANS"
+        },
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 359,
+          "end_line": 364,
+          "label": "uvicorn host:port"
+        }
+      ],
+      "pos": [
+        330,
+        600
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "provision",
+      "type": "backend",
+      "label": "provision_agents.py",
+      "sublabel": "as identity-authority",
+      "tag": "one-shot",
+      "explanation": "Creates each agent's key pair in the agent's own keystore and registers only the public key with POST /api/v1/agents, signed as the identity-authority machine administrator (guarded agent_create). Never overwrites an existing key.",
+      "sources": [
+        {
+          "path": "scripts/provision_agents.py",
+          "line": 1,
+          "end_line": 20,
+          "label": "authorized provisioning"
+        },
+        {
+          "path": "scripts/run_local.sh",
+          "line": 79,
+          "end_line": 83,
+          "label": "step 5, fatal"
+        }
+      ],
+      "pos": [
+        330,
+        460
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "agents",
+      "type": "backend",
+      "label": "9 agent processes",
+      "sublabel": "0.0.0.0:9001-9009",
+      "tag": "host processes",
+      "explanation": "coordinator-001 :9001, kyc-001 :9002, risk-001 :9003, fraud-001 :9004, decision-001 :9005, risk-002 :9006, risk-003 :9007, payments-001 :9008, docs-001 :9009; each python -m app.agents.service with its own keystore subdirectory under ./.keystore-agents. They call the IAM API, the ANS, Redis (SSS subscription) and Ollama on localhost.",
+      "sources": [
+        {
+          "path": "scripts/run_local.sh",
+          "line": 23,
+          "end_line": 23,
+          "label": "AGENTS list"
+        },
+        {
+          "path": "scripts/run_local.sh",
+          "line": 85,
+          "end_line": 104,
+          "label": "start + health wait"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 52,
+          "end_line": 77,
+          "label": "AGENT_* env, 0.0.0.0"
+        }
+      ],
+      "pos": [
+        330,
+        740
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "vite",
+      "type": "frontend",
+      "label": "Vite console",
+      "sublabel": ":5173, npm run dev",
+      "tag": "started manually",
+      "explanation": "Not started by run_local.sh: cd frontend && npm run dev in a separate terminal. Binds all interfaces (host: true) and proxies /api and /health to http://localhost:8000.",
+      "sources": [
+        {
+          "path": "frontend/vite.config.ts",
+          "line": 11,
+          "end_line": 22,
+          "label": "port, proxy"
+        },
+        {
+          "path": "QUICKSTART.md",
+          "line": 25,
+          "end_line": 26,
+          "label": "separate terminal"
+        }
+      ],
+      "pos": [
+        620,
+        40
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "ollama",
+      "type": "external",
+      "label": "Ollama",
+      "sublabel": "host :11434, not in compose",
+      "tag": "third-party",
+      "explanation": "Installed on the host; setup.sh pulls OLLAMA_MODEL from .env (llama3:latest by default, about 4.7 GB) unless SKIP_OLLAMA_PULL=1. Without it agents start but report llm=False and refuse LLM tasks.",
+      "sources": [
+        {
+          "path": "scripts/setup.sh",
+          "line": 54,
+          "end_line": 57,
+          "label": "ollama optional"
+        },
+        {
+          "path": "scripts/setup.sh",
+          "line": 121,
+          "end_line": 125,
+          "label": "model pull"
+        },
+        {
+          "path": "backend/app/core/config.py",
+          "line": 399,
+          "end_line": 400,
+          "label": "base URL, model"
+        }
+      ],
+      "pos": [
+        620,
+        740
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "composealt",
+      "type": "cloud",
+      "label": "Alternative: full compose",
+      "sublabel": "8 agents, docs-001 missing",
+      "tag": "not this view",
+      "explanation": "docker compose up of the whole docker-compose.yml runs iam-api (alembic + uvicorn), ans, eight agent containers on 9001-9008 (docs-001 on 9009 is NOT defined), and the console as vite preview. Agents share one agent-keystore volume; iam-api and ans share keystore-data. Service DNS replaces localhost. Do not point a compose stack and a host run at the same database.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 161,
+          "end_line": 205,
+          "label": "iam-api container"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 245,
+          "end_line": 330,
+          "label": "8 agent services"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 332,
+          "end_line": 349,
+          "label": "frontend, volumes"
+        }
+      ],
+      "pos": [
+        40,
+        900
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "prodoverlay",
+      "type": "cloud",
+      "label": "docker-compose.prod.yml",
+      "sublabel": "overlay: no published ports",
+      "tag": "not this view",
+      "explanation": "Overlay for the full compose stack: removes published ports, requires secrets from the environment, enables PostgreSQL ssl=on with operator certificates, Redis requirepass, Keycloak production start with operator HTTPS certificate, ENV=production for iam-api and ans. It contains no reverse proxy: TLS termination for the API is operator-provided. The ANS, agents and console are not fully overridden.",
+      "sources": [
+        {
+          "path": "docker-compose.prod.yml",
+          "line": 1,
+          "end_line": 21,
+          "label": "what it is and is not"
+        },
+        {
+          "path": "docker-compose.prod.yml",
+          "line": 23,
+          "end_line": 59,
+          "label": "pg TLS, redis password"
+        }
+      ],
+      "pos": [
+        330,
+        900
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "absent",
+      "type": "security",
+      "label": "Not present",
+      "sublabel": "TLS proxy, mTLS, HSM/KMS",
+      "tag": "gap",
+      "explanation": "Not present in the repository: a TLS-terminating reverse proxy for the API (operator-provided), mutual TLS between services or to agents, and a KMS/HSM key backend (keys are in an AES-GCM encrypted file keystore; the factory only mentions KMS/HSM in a comment). This view is local development only; no production topology is drawn.",
+      "sources": [
+        {
+          "path": "docker-compose.prod.yml",
+          "line": 16,
+          "end_line": 21,
+          "label": "no TLS terminator"
+        },
+        {
+          "path": "backend/app/identity/keys.py",
+          "line": 248,
+          "end_line": 252,
+          "label": "KMS/HSM only a comment"
+        }
+      ],
+      "pos": [
+        620,
+        900
+      ],
+      "size": [
+        210,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Docker containers (compose, infra only)",
+      "wraps": [
+        "compose",
+        "postgres",
+        "redis",
+        "opa",
+        "keycloak"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Host processes (backend/.venv, nohup, logs in .run/)",
+      "wraps": [
+        "runlocal",
+        "migrate",
+        "iamapi",
+        "ans",
+        "provision",
+        "agents"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-dev-run",
+      "from": "dev",
+      "to": "runlocal",
+      "label": "run",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-dev-vite",
+      "from": "dev",
+      "to": "vite",
+      "label": "npm run dev"
+    },
+    {
+      "id": "c-run-compose",
+      "from": "runlocal",
+      "to": "compose",
+      "label": "1 up --wait"
+    },
+    {
+      "id": "c-run-migrate",
+      "from": "runlocal",
+      "to": "migrate",
+      "label": "2"
+    },
+    {
+      "id": "c-run-api",
+      "from": "runlocal",
+      "to": "iamapi",
+      "label": "3 uvicorn"
+    },
+    {
+      "id": "c-run-ans",
+      "from": "runlocal",
+      "to": "ans",
+      "label": "4"
+    },
+    {
+      "id": "c-run-prov",
+      "from": "runlocal",
+      "to": "provision",
+      "label": "5"
+    },
+    {
+      "id": "c-run-agents",
+      "from": "runlocal",
+      "to": "agents",
+      "label": "6 x9"
+    },
+    {
+      "id": "c-migrate-pg",
+      "from": "migrate",
+      "to": "postgres",
+      "label": "DDL"
+    },
+    {
+      "id": "c-prov-api",
+      "from": "provision",
+      "to": "iamapi",
+      "label": "signed POST /agents"
+    },
+    {
+      "id": "c-api-pg",
+      "from": "iamapi",
+      "to": "postgres",
+      "label": ":5433"
+    },
+    {
+      "id": "c-api-redis",
+      "from": "iamapi",
+      "to": "redis",
+      "label": ":6380"
+    },
+    {
+      "id": "c-api-opa",
+      "from": "iamapi",
+      "to": "opa",
+      "label": ":8181"
+    },
+    {
+      "id": "c-api-kc",
+      "from": "iamapi",
+      "to": "keycloak",
+      "label": ":8080 JWKS"
+    },
+    {
+      "id": "c-ans-pg",
+      "from": "ans",
+      "to": "postgres",
+      "label": ":5433"
+    },
+    {
+      "id": "c-ans-opa",
+      "from": "ans",
+      "to": "opa",
+      "label": "guarded heartbeat"
+    },
+    {
+      "id": "c-agents-api",
+      "from": "agents",
+      "to": "iamapi",
+      "label": ":8000"
+    },
+    {
+      "id": "c-agents-ans",
+      "from": "agents",
+      "to": "ans",
+      "label": ":8100"
+    },
+    {
+      "id": "c-agents-redis",
+      "from": "agents",
+      "to": "redis",
+      "label": "SSS sub"
+    },
+    {
+      "id": "c-agents-llm",
+      "from": "agents",
+      "to": "ollama",
+      "label": ":11434"
+    },
+    {
+      "id": "c-vite-api",
+      "from": "vite",
+      "to": "iamapi",
+      "label": "proxy /api"
+    }
+  ]
+}

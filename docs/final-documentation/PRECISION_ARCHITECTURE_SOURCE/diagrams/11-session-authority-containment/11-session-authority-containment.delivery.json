@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "cd564131-0076-4697-bc00-c2fb10936929",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/11-session-authority-containment/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/11-session-authority-containment/11-session-authority-containment.html",
+  "specification": {
+    "sha256": "90bccf01810ef90f6e408f2df3c3f1d61a12e906b87781c71d94d40e9c09a10c",
+    "bytes": 21071
+  },
+  "artifact": {
+    "sha256": "dc79004a6564f87085f8e35303731b5445fd72e61c7798591aec34f8642ef635",
+    "bytes": 987885
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "7d355b1a-6550-4e8e-8992-77f5e32f7c4e",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/22-approval-lifecycle/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/22-approval-lifecycle/22-approval-lifecycle.html",
+  "specification": {
+    "sha256": "f6a75c179255a62ec12f9b8c153b33a8506bedf9ee26f6b6e71c427a4f2a0c17",
+    "bytes": 7604
+  },
+  "artifact": {
+    "sha256": "51f0093bd186e408cfc53663f703563fbb49430f78c29850c3c05ff566cf8062",
+    "bytes": 945854
+  }
+}

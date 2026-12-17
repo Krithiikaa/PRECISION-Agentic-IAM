@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { EASE_OUT } from "../lib/motion";
 import { api, setBearerToken } from "../api/client";
 import { beginLogin, clearToken, completeLogin, logout, storedToken } from "../auth/oidc";
 import type { HitlConfig, HumanIdentity } from "../auth/oidc";
@@ -60,13 +62,13 @@ function Mark() {
   return (
     <div className="flex items-center gap-2.5">
       <svg viewBox="0 0 28 28" className="h-7 w-7" aria-hidden="true">
-        <rect width="28" height="28" rx="7" fill="#0d5537" />
-        <path d="M9 20V8h6a4 4 0 010 8H9" fill="none" stroke="#ecf5ef" strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx="19.5" cy="19.5" r="1.8" fill="#9fd1b3" />
+        <rect width="28" height="28" rx="8" fill="#034f46" />
+        <path d="M9 20V8h6a4 4 0 010 8H9" fill="none" stroke="#fffff2" strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="19.5" cy="19.5" r="1.9" fill="#d9c8ff" />
       </svg>
       <div className="leading-tight">
-        <div className="text-[13px] font-semibold tracking-[0.2em] text-ink">PRECISION</div>
-        <div className="text-[10.5px] text-muted">Agentic IAM · Operations</div>
+        <div className="text-[13.5px] font-extrabold tracking-[0.22em] text-ink">PRECISION</div>
+        <div className="hidden text-[10.5px] font-medium text-muted sm:block">Agentic IAM · <span className="serif-it text-[12px] text-brand">Operations</span></div>
       </div>
     </div>
   );
@@ -102,23 +104,23 @@ function SignIn({ identity, onIdentity }: {
     return (
       <div className="flex items-center gap-3">
         {error && <span className="text-[11px] text-bad" title={error}>Sign-in failed</span>}
-        <button onClick={() => beginLogin(config)}
-                className="rounded-lg bg-brand px-3.5 py-1.5 text-[13px] font-medium text-white transition hover:bg-brand-700">
+        <motion.button onClick={() => beginLogin(config)} whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}
+                className="whitespace-nowrap rounded-full bg-ink px-4 py-1.5 text-[13px] font-semibold text-cream shadow-card transition-colors hover:bg-brand">
           Sign in with Keycloak →
-        </button>
+        </motion.button>
       </div>
     );
   }
   return (
     <div className="flex items-center gap-3">
-      <div className="text-right leading-tight">
+      <div className="hidden text-right leading-tight sm:block">
         <div className="text-[13px] font-medium text-ink">{identity.display_name ?? identity.username}</div>
         <div className="text-[11px] text-muted">
           {identity.roles.filter((r) => /^[A-Z_]+$/.test(r)).join(" · ") || "no roles"}
         </div>
       </div>
       <button onClick={() => { setBearerToken(null); onIdentity(null); logout(config); }}
-              className="rounded-lg border border-line-2 px-2.5 py-1.5 text-[12px] text-muted transition hover:border-brand hover:text-brand">
+              className="whitespace-nowrap rounded-full border border-line-2 px-3 py-1.5 text-[12px] font-medium text-muted transition hover:border-ink hover:text-ink">
         Sign out
       </button>
     </div>
@@ -130,11 +132,11 @@ export function Shell({ route, go, children }: { route: Route; go: (r: Route) =>
   const [open, setOpen] = useState(false);
   const current = GROUPS.flatMap((g) => g.items).find((i) => i.id === route);
 
-  const nav = (
+  const nav = (pillId: string) => (
     <nav className="space-y-6" aria-label="Primary">
       {GROUPS.map((group) => (
         <div key={group.label}>
-          <div className="mb-2 px-3 text-[10.5px] font-medium uppercase tracking-[0.18em] text-faint">{group.label}</div>
+          <div className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-faint">{group.label}</div>
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const active = item.id === route;
@@ -142,11 +144,18 @@ export function Shell({ route, go, children }: { route: Route; go: (r: Route) =>
                 <li key={item.id}>
                   <button onClick={() => { go(item.id); setOpen(false); }}
                           aria-current={active ? "page" : undefined}
-                          className={`group flex w-full items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13px] transition ${
-                            active ? "bg-brand-50 font-medium text-brand" : "text-ink-2 hover:bg-sunken hover:text-ink"}`}>
-                    <Icon d={item.icon} />
-                    {item.label}
-                    {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand" />}
+                          className={`group relative flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3 py-[7px] text-[13px] transition-colors ${
+                            active ? "font-semibold text-cream" : "font-medium text-ink-2 hover:bg-sunken hover:text-ink"}`}>
+                    {active && (
+                      // One pill that SLIDES between items as the route changes.
+                      <motion.span layoutId={pillId} className="absolute inset-0 rounded-full bg-ink shadow-card"
+                                   transition={{ type: "spring", stiffness: 420, damping: 36 }} />
+                    )}
+                    <span className="relative z-10 flex items-center gap-2.5">
+                      <Icon d={item.icon} />
+                      {item.label}
+                    </span>
+                    {active && <span className="relative z-10 ml-auto h-1.5 w-1.5 rounded-full bg-lilac" />}
                   </button>
                 </li>
               );
@@ -160,32 +169,44 @@ export function Shell({ route, go, children }: { route: Route; go: (r: Route) =>
   return (
     <IdentityContext.Provider value={identity}>
       <div className="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
-        <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-surface/70 px-3 py-5 backdrop-blur lg:flex">
-          <div className="mb-7 px-3"><Mark /></div>
-          <div className="flex-1 overflow-y-auto">{nav}</div>
-          <p className="mt-4 px-3 text-[10.5px] leading-relaxed text-faint">
-            Every figure is read from the live IAM API. External banking systems are simulated adapters.
+        <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-canvas/80 px-3 py-6 backdrop-blur lg:flex">
+          <div className="mb-8 px-3"><Mark /></div>
+          <div className="flex-1 overflow-y-auto">{nav("nav-pill-desktop")}</div>
+          <p className="mt-4 rounded-2xl border border-line bg-surface/70 px-3 py-2.5 text-[10.5px] leading-relaxed text-muted">
+            Every figure is read from the live IAM API. External banking systems are <span className="serif-it text-[11.5px] text-ink">simulated</span> adapters.
           </p>
         </aside>
 
-        {open && (
-          <div className="fixed inset-0 z-40 bg-ink/20 lg:hidden" onClick={() => setOpen(false)}>
-            <aside className="h-full w-72 overflow-y-auto bg-surface px-3 py-5 shadow-lift" onClick={(e) => e.stopPropagation()}>
-              <div className="mb-6 px-3"><Mark /></div>{nav}
-            </aside>
-          </div>
-        )}
+        <AnimatePresence>
+          {open && (
+            <motion.div className="fixed inset-0 z-40 bg-night/30 backdrop-blur-[2px] lg:hidden" onClick={() => setOpen(false)}
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+              <motion.aside className="h-full w-72 overflow-y-auto bg-canvas px-3 py-5 shadow-lift" onClick={(e) => e.stopPropagation()}
+                            initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }}
+                            transition={{ duration: 0.32, ease: EASE_OUT }}>
+                <div className="mb-6 px-3"><Mark /></div>{nav("nav-pill-mobile")}
+              </motion.aside>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="min-w-0">
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-canvas/85 px-4 py-3 backdrop-blur md:px-8">
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line/80 bg-canvas/80 px-4 py-3 backdrop-blur-md md:px-8">
             <div className="flex items-center gap-3">
-              <button className="rounded-lg border border-line-2 p-1.5 lg:hidden" onClick={() => setOpen(true)} aria-label="Open navigation">
+              <button className="rounded-full border border-line-2 p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open navigation">
                 <Icon d="M4 6h16M4 12h16M4 18h16" />
               </button>
               <div className="lg:hidden"><Mark /></div>
-              <div className="hidden text-[12px] text-muted lg:block">
-                Console <span className="mx-1.5 text-faint">/</span>
-                <span className="text-ink">{current?.label}</span>
+              <div className="hidden items-center gap-2 text-[12px] text-muted lg:flex">
+                <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-medium">Console</span>
+                <span className="text-faint">/</span>
+                <AnimatePresence mode="wait">
+                  <motion.span key={current?.label} className="font-semibold text-ink"
+                               initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}
+                               transition={{ duration: 0.2 }}>
+                    {current?.label}
+                  </motion.span>
+                </AnimatePresence>
               </div>
             </div>
             <SignIn identity={identity} onIdentity={setIdentity} />

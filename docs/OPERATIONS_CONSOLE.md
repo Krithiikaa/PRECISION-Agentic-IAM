@@ -1,6 +1,6 @@
 # PRECISION Operations Console
 
-A React console (Vite, Tailwind 4) on the live IAM API, ANS and Keycloak.
+A React console (Vite, Tailwind 4, Motion) on the live IAM API, ANS and Keycloak.
 
 - **Real data only.** Every number, record and state comes from a backend call made by the page. There are no fixtures, and nothing is computed from cached guesses.
 - **No client-side permission model.** The console offers actions and renders the server's answer, refusals included. A 401 renders as "sign in"; a 403 renders as "your role may not read this".
@@ -127,3 +127,22 @@ Screenshots: `docs/console/40-audit-integrity.png`, `41-audit-integrity-error.pn
 - **Revalidation for past reinstatements** is in the audit trail (`INCIDENT_REINSTATED` metadata), not on the incident record, so the console shows revalidation for reinstatements performed in the current page session only.
 - **Containment audit evidence** is matched among the agent's latest 300 audit events; older evidence is reachable through the Audit page filters.
 - **An idempotency key lives in page memory.** A full page reload signs the user out (token in memory, by design) and discards an unconfirmed key; the server's per-officer key uniqueness still applies to any key that was sent.
+
+## Visual design (redesign, 2026-11-11)
+
+An editorial visual language: the reference for its feel was the *hackos.scaler.com/wispr* page. Its colours, type and motion were adopted; its branding, illustrations and content were not. PRECISION keeps its own name, mark and copy. Every page benefits because all 13 build on the shared components in `src/components/ds.tsx` and `src/shell/Shell.tsx`; no page logic changed.
+
+| Element | Treatment |
+|---|---|
+| Palette | Warm cream canvas `#f7f6ee`, white surfaces, ink `#1a1a1a`, deep green `#034f46`; lilac `#d9c8ff` for emphasis on dark; status colours always paired with a text label |
+| Type | Plus Jakarta Sans (UI and bold headlines), DM Serif Display *italic* for the emphasised phrase, JetBrains Mono for identifiers |
+| Page header | Dark night-green hero band, rounded 28 px, dot field and soft glow; headline words rise out of a mask; actions on a cream pill tray |
+| Cards | 16 px radius, lift on hover; the headline figure (and anything alarming) gets a hard ink outline and offset shadow |
+| Navigation | Pill items; one ink pill **slides** between items as the route changes (shared layout animation); animated mobile drawer |
+| Overview | A ribbon of the platform's security invariants (a statement of design, not live data; exposed once to assistive technology; pauses on hover/focus; static under reduced motion) |
+| Motion | `motion@14.7.1` (Framer Motion, pinned). Expo-out easing `cubic-bezier(.16,1,.3,1)`; page transitions with a faster exit; stats **count up to the server's value** (never a fabricated one); badges settle in only when a status actually changes; buttons lift on hover and compress on press. `MotionConfig reducedMotion="user"` plus the CSS rule drop motion for users who ask |
+| Responsive | Phone-first spacing; two-up stats on phones; tables scroll inside their card; header collapses to mark + sign-out. Verified: no horizontal page scroll on **all 13 pages** at 390 px |
+
+Bundle cost of Motion: about +57 KB gzipped. Production `npm audit`: 0 vulnerabilities.
+
+**Browser tests after the redesign:** `console_e2e.py` **41 passed, 0 failed** (31 plus the phone-width check extended from 3 pages to all 13; screenshots `600`–`612-mobile-*.png`); `phase12_ui_e2e.py` **57 passed, 0 failed**.

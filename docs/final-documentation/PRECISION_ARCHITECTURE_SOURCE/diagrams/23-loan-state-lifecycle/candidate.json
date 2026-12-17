@@ -1,0 +1,272 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Durable loan-workflow states",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/23-loan-state-lifecycle/23-loan-state-lifecycle.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "legend": {
+      "entries": {
+        "start": {
+          "label": "Created by submit"
+        },
+        "active": {
+          "label": "Leased to one coordinator run"
+        },
+        "waiting": {
+          "label": "Paused for a human"
+        },
+        "success": {
+          "label": "Terminal: approved"
+        },
+        "neutral": {
+          "label": "Terminal: declined"
+        },
+        "failure": {
+          "label": "Terminal: failed"
+        }
+      }
+    }
+  },
+  "mainPath": [
+    "submitted",
+    "in_progress",
+    "approved"
+  ],
+  "states": [
+    {
+      "id": "submitted",
+      "type": "start",
+      "label": "SUBMITTED",
+      "sublabel": "queued for a claim",
+      "tag": "entry",
+      "step": "01",
+      "explanation": "store.submit() creates the loan application (status AWAITING_DECISION), its document digests and the loan_workflows row with status SUBMITTED in the caller's transaction, and records the first transition (from none). With an Idempotency-Key, a repeat of the same submission by the same officer returns the original; the same key with a different body is a WorkflowConflict.",
+      "sources": [
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 194,
+          "end_line": 246,
+          "label": "submit"
+        },
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 177,
+          "end_line": 191,
+          "label": "_transition"
+        }
+      ]
+    },
+    {
+      "id": "in_progress",
+      "type": "active",
+      "label": "IN_PROGRESS",
+      "sublabel": "120 s lease + claim token",
+      "tag": "leased",
+      "step": "02",
+      "explanation": "claim_next() (a coordinator tool reached only through the AEM) picks the oldest SUBMITTED row, else an AWAITING_APPROVAL row untouched for at least RESUME_AFTER_SECONDS (15), using SELECT ... FOR UPDATE SKIP LOCKED. It sets a fresh claim token (the fencing token), lease_expires_at = now + LEASE_SECONDS (120), increments attempts and version, and marks resuming when it came from AWAITING_APPROVAL.",
+      "sources": [
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 303,
+          "end_line": 337,
+          "label": "claim"
+        },
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 50,
+          "end_line": 55,
+          "label": "constants"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 135,
+          "end_line": 186,
+          "label": "run_once"
+        }
+      ]
+    },
+    {
+      "id": "approved",
+      "type": "success",
+      "label": "APPROVED",
+      "sublabel": "terminal",
+      "tag": "final",
+      "step": "03",
+      "explanation": "Recorded by record_outcome() with the current claim token; completed_at is set and the lease cleared. The coordinator records APPROVED only after the decision agent's approve_loan_application call executed (or, on recovery, when the application row is already APPROVED). A terminal workflow refuses any further outcome with WorkflowConflict; an identical retry with the same fencing token is answered as an idempotent replay.",
+      "sources": [
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 340,
+          "end_line": 386,
+          "label": "record_outcome"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 209,
+          "end_line": 221,
+          "label": "_decide"
+        },
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 415,
+          "end_line": 429,
+          "label": "approve once"
+        }
+      ]
+    },
+    {
+      "id": "awaiting",
+      "type": "waiting",
+      "label": "AWAITING_APPROVAL",
+      "sublabel": "human sign-off pending",
+      "tag": "pause",
+      "explanation": "Recorded when the PDP returned HUMAN_APPROVAL_REQUIRED (amount above the agent band); the approval_id and request_id are kept in loan_workflows.approval. Also recorded when a resumed re-check finds the approval still pending, or stays rate limited. No coordinator holds a lease while it waits.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 222,
+          "end_line": 235,
+          "label": "awaiting"
+        },
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 340,
+          "end_line": 386,
+          "label": "record_outcome"
+        }
+      ]
+    },
+    {
+      "id": "declined",
+      "type": "neutral",
+      "label": "DECLINED",
+      "sublabel": "terminal",
+      "tag": "final",
+      "explanation": "Recorded when screening of the specialist findings gives a reason, or when the re-check finds APPROVAL_REJECTED. record_outcome() also declines the application row (AWAITING_DECISION to DECLINED) in the same transaction.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 202,
+          "end_line": 206,
+          "label": "screening"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 236,
+          "end_line": 239,
+          "label": "rejected"
+        },
+        {
+          "path": "backend/app/banking/store.py",
+          "line": 377,
+          "end_line": 380,
+          "label": "decline"
+        }
+      ]
+    },
+    {
+      "id": "failed",
+      "type": "failure",
+      "label": "FAILED",
+      "sublabel": "terminal",
+      "tag": "final",
+      "explanation": "Recorded when a specialist step did not execute (for example a PDP DENY) or the decision was refused for any reason other than escalation, rejection or rate limiting. Staff follow up; there is no automatic retry from FAILED.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 195,
+          "end_line": 200,
+          "label": "step failed"
+        },
+        {
+          "path": "backend/app/workflows/loan.py",
+          "line": 240,
+          "end_line": 242,
+          "label": "decision refused"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t-claim",
+      "from": "submitted",
+      "to": "in_progress",
+      "label": "claim",
+      "variant": "emphasis"
+    },
+    {
+      "id": "t-approve",
+      "from": "in_progress",
+      "to": "approved",
+      "label": "record APPROVED",
+      "variant": "emphasis"
+    },
+    {
+      "id": "t-escalate",
+      "from": "in_progress",
+      "to": "awaiting",
+      "label": "escalated · lease expired (approval bound)",
+      "variant": "security"
+    },
+    {
+      "id": "t-resume",
+      "from": "awaiting",
+      "to": "in_progress",
+      "label": "resume ≥ 15 s"
+    },
+    {
+      "id": "t-decline",
+      "from": "in_progress",
+      "to": "declined",
+      "label": "record DECLINED"
+    },
+    {
+      "id": "t-fail",
+      "from": "in_progress",
+      "to": "failed",
+      "label": "record FAILED",
+      "variant": "security"
+    },
+    {
+      "id": "t-expire",
+      "from": "in_progress",
+      "to": "submitted",
+      "label": "lease expired, no approval",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Every change is recorded",
+      "items": [
+        "Each transition writes a loan_workflow_transitions row and a LOAN_WORKFLOW_TRANSITION audit event (store.py:177-191).",
+        "Only store.py changes loan_workflows.status: submit, claim_next and record_outcome."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Lease and fencing",
+      "items": [
+        "record_outcome needs status IN_PROGRESS and the current claim token; a stale run is refused.",
+        "Lease expired: the next claim_next returns the row to SUBMITTED, or to AWAITING_APPROVAL with its approval binding when one is bound, and records it (store.py:289-299)."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Two state machines",
+      "items": [
+        "The application row is separate: AWAITING_DECISION, then APPROVED or DECLINED at most once (store.py:415-437).",
+        "APPROVED, DECLINED and FAILED have no outgoing transition."
+      ]
+    }
+  ]
+}

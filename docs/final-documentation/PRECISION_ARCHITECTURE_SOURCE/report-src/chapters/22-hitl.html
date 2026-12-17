@@ -1,0 +1,196 @@
+<section class="chapter" id="ch-hitl">
+<h1 id="human-in-the-loop-approval">Human-in-the-Loop Approval</h1>
+<p class="lead">When policy says a human must agree, PRECISION turns that agreement into a signed, single-use artifact. The artifact is bound to the exact request (same agent, action, resource, purpose and amount) and is spent only through a fresh policy decision.</p>
+
+<div class="defn"><div><span class="t">In simple terms</span>An approval is not a "yes" button. It is a signed slip that names the exact loan, the exact amount and the exact agent. If anyone changes the amount afterwards, the slip no longer matches and is useless. It can be used only once. The officer who submitted a loan cannot approve it. Above ₹50 lakh, two different officers must sign.</div><div><span class="t">Precisely</span>A <code>HumanApprovalArtifact</code> VC is signed with Ed25519 by <code>did:poc:service:approval-authority</code>, with <code>proofPurpose=humanApproval</code> and domain <code>loan-service</code>. A binding digest covers 9 fields, including server-read <code>amount_inr</code>, <code>currency</code> and <code>submitted_by</code>. The state machine runs PENDING → APPROVED → CONSUMED, with the CONSUMED transition made by a conditional UPDATE before the tool runs (<code>hitl/service.py</code>, <code>hitl/artifact.py</code>).</div></div>
+<p>An OIDC token only proves who someone is; it is never treated as an approval (<code>humans/oidc.py:1-11</code>).</p>
+
+<figure class="diagram" data-src="07-hitl-approval">HITL approval sequence. The agent's request escalates. An officer signs off through the console, and maker-checker and dual control are applied. The approval authority signs the artifact. The agent retries, the PDP re-evaluates, and the AEM consumes the approval before the tool runs.</figure>
+
+<h2>Approval sequence</h2>
+<ol>
+<li>The agent calls the AEM. The PIP builds an <code>ApprovalBinding</code> from the request, reading amount, currency and submitter <b>on the server</b>. No approval exists yet (<code>pip.py:340</code>; <code>artifact.py:179-199</code>).</li>
+<li>Rego: <code>security/sensitive.rego</code> and <code>loan/amount.rego</code> return HUMAN_APPROVAL_REQUIRED with <code>required_approvals</code> 1 (≤ ₹50,00,000) or 2 (above).</li>
+<li>The AEM opens an approval with status PENDING, a 900 s request TTL, a server nonce and domain <code>loan-service</code>. This is idempotent per binding digest while pending. Events <code>APPROVAL_REQUESTED</code> and <code>POLICY_ESCALATED</code> are emitted (<code>aem.py:345-366</code>; <code>hitl/service.py:267-387</code>).</li>
+<li>An officer opens the item in the console (<code>approval_view</code>; event <code>APPROVAL_VIEWED</code>) and decides. Control-plane Rego checks that the role may approve this action, that the officer is not the submitter, and that the officer has not already signed (<code>humans.rego:95-226</code>). The route also hard-stops any non-human caller.</li>
+<li>The service locks the row, checks it is still pending and unexpired, and applies a second self-approval check. This check fails closed if the officer of record cannot be read. The sign-off is inserted under a database unique key (the two-person rule). One REJECTED decision ends the request (<code>service.py:482-701</code>).</li>
+<li>On the last required sign-off, a conditional UPDATE produces exactly one winner. The artifact expiry is set to now + 300 s and the artifact is signed with the ACTIVE authority key only (<code>service.py:703-862</code>).</li>
+<li>The agent retries with the <i>same</i> request id. The PIP finds the approval by binding digest and verifies the artifact against the live binding, domain and key register. Rego (<code>security/human_approval.rego</code>) requires the approval to be valid and APPROVED, the binding to match, and the number of distinct approvers to be at least the number required.</li>
+<li>The AEM <b>consumes the approval before the tool runs</b> with <code>UPDATE … WHERE status=APPROVED AND expires_at&gt;now</code>. A caller that loses the race receives <code>APPROVAL_ALREADY_CONSUMED</code> (<code>aem.py:459-491</code>).</li>
+</ol>
+
+<figure class="diagram" data-src="22-approval-lifecycle">Approval lifecycle. PENDING can stay PENDING after the first of two sign-offs. It ends in APPROVED, REJECTED, EXPIRED or CANCELLED. APPROVED ends in CONSUMED, EXPIRED or CANCELLED; the APPROVED → CANCELLED transition happens only through containment. REJECTED, EXPIRED, CANCELLED and CONSUMED are terminal.</figure>
+
+<h2>The verifier</h2>
+<p><code>verify_artifact</code> (<code>artifact.py:354-620</code>) checks, in order:</p>
+<ol>
+<li>presence and structure</li>
+<li>proof purpose</li>
+<li>authority DID</li>
+<li>signing-key window (unknown, revoked, or created before <code>not_before</code> or after <code>retired_at</code>)</li>
+<li>verification method and signature</li>
+<li>decision</li>
+<li>validity window on the server clock</li>
+<li>domain</li>
+<li>binding, naming every field that differs</li>
+<li>approvers distinct on (issuer, subject)</li>
+<li>count ≥ required</li>
+</ol>
+<p>The artifact's <code>nonce</code> is <b>not</b> checked by the verifier. Single use comes from the database state machine.</p>
+
+<h2>Mechanism status</h2>
+<table class="fixed dense" data-caption="HITL mechanisms and evidence">
+<colgroup><col style="width:30%"><col style="width:46%"><col></colgroup>
+<tr><th>Mechanism</th><th>Test evidence</th><th>Status</th></tr>
+<tr><td>Binding digest over 9 fields, including amount</td><td><code>test_approval_artifact.py::test_the_digest_covers_every_defining_field</code></td><td>[[IV]]</td></tr>
+<tr><td>Amount changed after approval gives BINDING_MISMATCH naming the field</td><td><code>test_phase55_security_matrix.py::test_a_tampered_amount_denies_and_the_resource_is_untouched</code>, <code>::test_amending_over_http_invalidates_an_existing_approval</code></td><td>[[IV]]</td></tr>
+<tr><td>Signed by the approval authority, not the agent; proof-purpose and domain separation</td><td><code>test_approval_artifact.py::test_it_is_not_signed_by_the_agent</code>, <code>::test_a_credential_is_not_an_approval</code>, <code>::test_a_wrong_domain_is_refused</code></td><td>[[IV]]</td></tr>
+<tr><td>Single use under concurrency</td><td><code>::test_concurrent_consumption_has_exactly_one_winner</code>; <code>test_hitl_security_matrix.py::test_15_a_consumed_approval_cannot_be_replayed</code></td><td>[[IV]]</td></tr>
+<tr><td>Expiry on the server clock, never extended</td><td><code>test_approval_artifact.py::test_an_approval_expires_on_the_server_clock</code></td><td>[[IV]]</td></tr>
+<tr><td>PDP re-evaluation after approval</td><td><code>test_hitl_security_matrix.py::test_19_a_valid_approval_is_re_evaluated_and_allows</code></td><td>[[IV]]</td></tr>
+<tr><td>Maker-checker (Rego + service hard stop; fails closed)</td><td><code>test_dual_control.py::test_the_officer_who_submitted_it_cannot_sign_it_off</code>; <code>test_durable_loan_workflow.py::test_an_unreadable_officer_of_record_fails_closed</code></td><td>[[IV]]</td></tr>
+<tr><td>Dual control in three layers (DB unique key, Rego, verifier); concurrent sign-offs produce exactly one completion</td><td><code>test_dual_control.py::test_the_database_refuses_it_even_without_the_service</code>, <code>::test_two_distinct_humans_racing_produce_exactly_one_completion</code></td><td>[[IV]]</td></tr>
+<tr><td>Authority key rotation (history verifies; retired key cannot sign new artifacts)</td><td><code>test_approval_key_rotation.py</code></td><td>[[IV]]</td></tr>
+<tr><td>Rotation on a keystore collision</td><td>The ACTIVE key is retired <i>before</i> the collision check (<code>hitl/authority.py:370-391</code>); not tested. The JIT authority has the fix.</td><td>[[PI]]</td></tr>
+<tr><td>Key revocation</td><td>Service level only; no HTTP route</td><td>[[IV]] (service)</td></tr>
+<tr><td>Cancellation on containment</td><td><code>test_phase12_containment.py::test_an_approved_but_unspent_approval_is_cancelled_and_cannot_be_spent</code></td><td>[[IV]]</td></tr>
+<tr><td>Timer-based expiry sweep</td><td><code>expire_overdue</code> (<code>service.py:1121</code>) has no caller; expiry is applied lazily and atomically</td><td>[[PI]]</td></tr>
+<tr><td>Live approval updates in the console</td><td>No approval-specific stream; the Approvals page fetches once</td><td>[[PI]]</td></tr>
+<tr><td>Session binding (<code>sessionId</code>)</td><td>The column is always NULL</td><td>[[NI]]</td></tr>
+</table>
+
+<h2>Limitations and discrepancies</h2>
+<ul>
+<li><b>Maker-checker compares usernames</b> (<code>submitted_by == principal.username</code>), while dual-control distinctness uses the stronger (issuer, subject) pair.</li>
+<li><b>Role changes are not immediate.</b> An issued access token keeps its roles until expiry (up to 900 s), because there is no token introspection or revocation check. The comment in <code>humans/oidc.py:242-244</code> overstates this.</li>
+<li><b>Stale documentation.</b>
+  <ul>
+  <li><code>docs/HITL_READINESS.md</code> is still headed "FUTURE DESIGN — NOT IMPLEMENTED".</li>
+  <li>The limitations section of <code>HITL_SECURITY_MODEL.md</code> predates Phases 6–12, and its line 246 claims the nonce is checked.</li>
+  <li>The <code>hitl.py:290</code> docstring says the queue is readable without a token.</li>
+  </ul></li>
+</ul>
+</section>
+
+<section class="chapter" id="ch-jit">
+<h1 id="just-in-time-access">Just-in-Time Access</h1>
+<p class="lead">A JIT mandate lets an agent repeat one already-permitted, low-risk action a bounded number of times within a bounded window. The mandate is signed, counted and revocable, and every use is still decided by the PDP.</p>
+<div class="defn"><div><span class="t">In simple terms</span>A day pass that opens one door a few times. It works only for reading credit records or loan applications, never for approving loans or moving money. It expires within 15 minutes and is limited to at most 5 uses.</div><div><span class="t">Precisely</span>A <code>JITAccessGrant</code> VC is signed by the JIT authority (proof purpose <code>jitGrant</code>, domain <code>agentic-iam-aem</code>). Issuance requires two OPA evaluations: the full PDP decision, then <code>policies/jit/issuance.rego</code>. Each use spends the budget atomically with <code>UPDATE … SET uses=uses+1 WHERE ACTIVE AND uses&lt;max_uses AND expires_at&gt;now</code> (<code>jit/service.py:488-611</code>).</div></div>
+
+<figure class="diagram" data-src="08-jit-lifecycle">JIT mandate lifecycle. Issuance passes two policy evaluations. ACTIVE stays ACTIVE while uses remain. It becomes EXHAUSTED on the last use, REVOKED by an operator or by containment, or EXPIRED, a status written only by the manual sweep. An expired mandate is refused at use whatever its stored status.</figure>
+
+<h2>Issuance and use</h2>
+<ol>
+<li>The agent sends <code>POST /api/v1/jit/request</code> with a machine proof. <code>jit_request</code> is an agent self-operation, and humans are denied by name.</li>
+<li>The AEM runs a full PDP decision for the probe resource, then a second OPA evaluation of <code>jit/issuance.rego</code>. Issuance is allowed only if all of these hold:
+  <ul>
+  <li>the decision is ALLOW, so an escalated action cannot be mandated</li>
+  <li>the action is eligible and not excluded</li>
+  <li>TTL ≤ 900 s</li>
+  <li>uses ≤ 5</li>
+  </ul>
+  Missing configuration gives <code>JIT_POLICY_UNCONFIGURED</code>.</li>
+<li>A <code>max_amount_inr</code> ceiling of ₹10,00,000 is attached when the resource has a server-side amount. The grant is signed with the ACTIVE JIT key and stored ACTIVE (<code>JIT_ISSUED</code>).</li>
+<li>On use, the agent passes <code>jit_grant_id</code>. Mandates are never auto-discovered. The PIP checks lifecycle, then signature, binding, resource set, live constraints and key register. Rego <code>jit/use.rego</code> adds typed denials, including when the credentials the mandate rested on have since been revoked.</li>
+<li>The AEM records the use before the tool runs, idempotently on (grant, request).</li>
+</ol>
+
+<h2>Mechanism status</h2>
+<table class="fixed dense" data-caption="JIT mechanisms and evidence">
+<colgroup><col style="width:34%"><col style="width:44%"><col></colgroup>
+<tr><th>Mechanism</th><th>Test evidence</th><th>Status</th></tr>
+<tr><td>Two policy evaluations at issuance; no Python shortcut</td><td><code>test_phase6_security_matrix.py::test_issuance_runs_the_full_pdp_evaluation</code>, <code>::test_there_is_no_python_issuance_shortcut</code></td><td>[[IV]]</td></tr>
+<tr><td>Escalated, dual-control and sensitive actions cannot be mandated</td><td><code>test_jit_policy.py::test_an_escalated_action_cannot_be_mandated</code>, <code>::test_approve_loan_is_excluded_from_jit_entirely</code></td><td>[[IV]]</td></tr>
+<tr><td>TTL and uses caps; missing configuration denies</td><td><code>test_jit_policy.py::test_an_excessive_ttl_is_refused</code>, <code>::test_removing_the_configuration_denies_every_issuance</code></td><td>[[IV]]</td></tr>
+<tr><td>Re-decision on every use (revoked credential, suspended agent)</td><td><code>test_phase6_security_matrix.py::test_a_revoked_credential_stops_a_valid_mandate</code></td><td>[[IV]]</td></tr>
+<tr><td>Amount ceiling re-read from the record on every use; fails closed</td><td><code>::test_the_ceiling_follows_the_record_when_the_amount_moves</code></td><td>[[IV]]</td></tr>
+<tr><td>Atomic budget; idempotent retry; a use racing a revocation</td><td><code>test_jit_lifecycle.py::test_the_last_use_has_exactly_one_winner</code>, <code>::test_a_use_racing_a_revocation_does_not_both_succeed</code></td><td>[[IV]]</td></tr>
+<tr><td>Revocation (operator; agent containment)</td><td><code>test_jit_lifecycle.py::test_revoking_every_mandate_for_an_agent</code>. <code>revoke_for_approval</code> exists and is tested at service level, but has no caller.</td><td>[[IV]]</td></tr>
+<tr><td>EXPIRED status</td><td>Written only by <code>POST /api/v1/jit/sweep</code>; use-time refusal does not depend on it</td><td>[[IV]]</td></tr>
+<tr><td>Key rotation compensates on failure</td><td><code>test_jit_key_rotation.py::test_a_failed_rotation_leaves_the_old_key_ACTIVE</code></td><td>[[IV]]</td></tr>
+<tr><td>A mandate cannot satisfy a human-approval requirement</td><td><code>test_phase6_security_matrix.py::test_a_mandate_cannot_satisfy_a_human_approval_requirement</code></td><td>[[IV]]</td></tr>
+<tr><td><b>A mandate contributes an ALLOW</b></td><td><code>jit_satisfied</code> is referenced by no rule (<code>jit/use.rego:77</code>; <code>decision.rego:82</code> seeds it as false). The comment at <code>use.rego:84-86</code> is wrong.</td><td>[[PI]]</td></tr>
+<tr><td>Background expiry sweep</td><td>Manual <code>POST /api/v1/jit/sweep</code> only; atomic expiry on use is the actual control</td><td>[[PI]]</td></tr>
+<tr><td>Approval-backed issuance</td><td>Rego supports it; configured <code>enabled:false</code></td><td>[[INV]]</td></tr>
+<tr><td>Mandatory-mandate (restriction) mode</td><td>Design only (PHASE_6 §17.1)</td><td>[[NI]]</td></tr>
+<tr><td>JIT Revoke from the console</td><td>The JIT page offers Revoke, but <code>jit_revoke</code> is granted only to the machine role <code>identity_admin</code> (<code>policies/control_plane/administration.rego:66</code>) and is absent from the human <code>iam_admin_operations</code> (<code>humans.rego:67-83</code>). Every human, including IAM_ADMIN, is therefore refused. This was read from the policy and not exercised live.</td><td>[[PI]]</td></tr>
+</table>
+<p class="small">The route default <code>max_uses</code> comes from settings (5, <code>jit.py:126</code>), while the policy default is 3. Policy remains the cap.</p>
+</section>
+
+<section class="chapter" id="ch-a2a">
+<h1 id="agent-to-agent-transactions">Agent-to-Agent Transactions</h1>
+<p class="lead">Agent A can instruct agent B to execute a payment instruction. The instruction must be authentic, addressed to B only, non-replayable and executed exactly once. Its signed amount must match the server's figure at four points, and it still passes the full PDP, including officer approval bands.</p>
+<div class="defn"><div><span class="t">In simple terms</span>A signed, addressed cheque passed between two agents. Only the named receiver can cash it, only once and only within five minutes. If the amount on the cheque differs from the bank's own record at any step, it bounces. Large amounts still need one or two payment officers.</div><div><span class="t">Precisely</span>The envelope is Ed25519-signed with proof purpose <code>a2aTransaction</code>, domain <code>agentic-iam-a2a</code> and a signed <code>receiverDid</code>, which must equal the authenticated submitter. UNIQUE(sender, transaction id) and a partial unique (sender, nonce) index enforce single use. <code>claim_execution</code> is a conditional UPDATE. The only eligible pair is <code>execute_payment</code> on <code>payment_instructions</code> (<code>a2a_policy.json</code>).</div></div>
+
+<figure class="diagram" data-src="09-a2a-sequence">A2A transaction sequence. The sender signs an envelope bound to the receiver. The receiver relays it with its own control-plane proof. The AEM verifies, registers, reconciles the amount, asks the PDP, escalates to a PAYMENT_OFFICER where policy requires, claims execution, and runs the tool derived from the signed fields.</figure>
+
+<h2>Exactly-once and amount reconciliation</h2>
+<table class="fixed dense" data-caption="Where the amount is reconciled">
+<colgroup><col style="width:8%"><col style="width:46%"><col></colgroup>
+<tr><th>#</th><th>Check</th><th>Location</th></tr>
+<tr><td>1</td><td>Signed amount compared with the server record before the PDP; <code>A2AFact.valid</code> requires a match</td><td><code>a2a/service.py:645-685</code></td></tr>
+<tr><td>2</td><td>Rego denies <code>A2A_AMOUNT_MISMATCH</code>; bands read only the server amount</td><td><code>a2a/transaction.rego:146-175, 326</code></td></tr>
+<tr><td>3</td><td>Authorised amount compared with the signed amount after ALLOW (FAILED on mismatch)</td><td><code>aem.py:868-903</code></td></tr>
+<tr><td>4</td><td>Inside the tool handler (<code>AmountReconciliationError</code>)</td><td><code>enforcement/resources.py:553</code></td></tr>
+</table>
+<p>The state machine runs RECEIVED → VERIFIED → (PENDING_APPROVAL →) AUTHORIZED → EXECUTING → EXECUTED. Its terminal states are EXECUTED, DENIED, REJECTED, FAILED and EXPIRED. A forged submission is written only to <code>a2a_transaction_attempts</code> and cannot burn a transaction id.</p>
+
+<h2>Mechanism status</h2>
+<table class="fixed dense" data-caption="A2A mechanisms and evidence">
+<colgroup><col style="width:34%"><col style="width:44%"><col></colgroup>
+<tr><th>Mechanism</th><th>Test evidence</th><th>Status</th></tr>
+<tr><td>Canonical signature over every bound field</td><td><code>test_a2a_envelope.py::test_the_most_thorough_attacker_rebuilds_the_binding_hash_too</code></td><td>[[IV]]</td></tr>
+<tr><td>Receiver binding (signed field + guard target + verifier)</td><td><code>::test_an_envelope_for_b_is_refused_when_c_presents_it</code>; <code>test_a2a_api.py::test_the_SENDER_cannot_submit_its_own_envelope</code></td><td>[[IV]]</td></tr>
+<tr><td>Replay, idempotency and nonce reuse</td><td><code>test_a2a_replay.py</code></td><td>[[IV]]</td></tr>
+<tr><td>Exactly-once under 20 concurrent submissions</td><td><code>test_a2a_concurrency.py::test_twenty_concurrent_submissions_execute_exactly_once</code></td><td>[[IV]]</td></tr>
+<tr><td>Four-way amount reconciliation</td><td><code>test_a2a_financial.py::test_all_four_representations_are_recorded_and_equal</code></td><td>[[IV]]</td></tr>
+<tr><td>PAYMENT_OFFICER HITL (one or two officers; a LOAN_OFFICER is refused)</td><td><code>test_a2a_hitl.py</code></td><td>[[IV]]</td></tr>
+<tr><td>A valid signature alone does not authorise</td><td><code>test_a2a_authorization.py::test_a_valid_signature_alone_does_not_allow</code></td><td>[[IV]]</td></tr>
+<tr><td>Sender key window (verification side)</td><td><code>test_a2a_key_rotation.py</code> (rows edited directly by the tests)</td><td>[[IV]]</td></tr>
+<tr><td>Agent key-rotation <i>operation</i></td><td>No application code sets <code>rotated_at</code> or <code>ROTATED</code></td><td>[[PI]]</td></tr>
+<tr><td>Signed response persisted in the ledger</td><td><code>response_envelope</code> is never written, so the API always returns null</td><td>[[NI]]</td></tr>
+<tr><td>Durable payment instructions</td><td>An in-process dictionary of synthetic fixtures (<code>resources.py:408</code>); "money moved" means a dictionary mutation lost on restart</td><td>[[PI]]</td></tr>
+<tr><td>A2A <code>read</code>; multi-currency</td><td>Excluded by configuration; INR only</td><td>[[NI]] (deliberate)</td></tr>
+</table>
+<div class="callout risk"><span class="t">Transport caveat</span>The receiving agent's <code>/a2a/inbound</code> and the sender's <code>/a2a/send</code> HTTP endpoints are themselves unauthenticated and bind to all interfaces (Chapter 10). The IAM API's verification protects execution, but anyone who can reach an agent port can ask it to originate a send.</div>
+</section>
+
+<section class="chapter" id="ch-mcp">
+<h1 id="model-context-protocol-gateway">Model Context Protocol Gateway</h1>
+<p class="lead">PRECISION exposes its protected tools to agents over MCP Streamable HTTP (revision 2025-06-18) as an OAuth 2.1 resource server. Every <code>tools/call</code> reaches the same <code>AEM.enforce()</code> as the direct API, so the policy outcome is identical over either channel.</p>
+<div class="defn"><div><span class="t">In simple terms</span>MCP is a standard way for an AI agent to discover and call tools. PRECISION's MCP door checks the agent's token, keeps a private session per agent, and passes every tool call to the same guard (the AEM). Using MCP never gives an agent more power than calling the API directly.</div><div><span class="t">Precisely</span>The subset implemented is <code>initialize</code>, <code>notifications/initialized</code>, <code>ping</code>, <code>tools/list</code> and <code>tools/call</code> (<code>protocols/mcp/protocol.py:84-90</code>). Agent clients use Keycloak <code>client_credentials</code> with an EdDSA <code>private_key_jwt</code> assertion. Tokens are validated for RS256, issuer, <code>aud == agentic-iam-mcp</code> and identity from <code>azp</code> (a DID). The eligible actions are <code>read</code> and <code>approve_loan</code> (which opens an approval at most).</div></div>
+
+<figure class="diagram" data-src="10-mcp-tool-flow">MCP tool-call flow. The Origin check comes first, then header checks, bearer validation, protocol version, JSON-RPC parsing, session resolution for this agent, the idempotency ledger, and finally <code>AEM.enforce</code> with an MCP fact and the channel policy.</figure>
+
+<h2>Request handling order</h2>
+<ol>
+<li><b>Origin first.</b> A request with no Origin header is allowed (non-browser). An Origin that is not allow-listed (the list is empty by default) gets 403 and an <code>MCP_ORIGIN_REJECTED</code> audit event. This defends against DNS rebinding.</li>
+<li><b>Headers.</b> <code>Accept</code> must list JSON and event-stream, and <code>Content-Type</code> must be JSON.</li>
+<li><b>Bearer token</b>, from the header only. A failure returns 401 with <code>WWW-Authenticate … resource_metadata=</code> (RFC 9728 protected-resource metadata is served).</li>
+<li><b>Protocol and parsing.</b> The <code>MCP-Protocol-Version</code> header is checked. JSON-RPC batches are refused.</li>
+<li><b>Session.</b> <code>initialize</code> creates a session bound to the agent DID (at most 16 per agent; idle expiry 900 s). Any other call resolves the session <i>for this agent</i>; another agent's session looks exactly like an unknown one (404).</li>
+<li><b><code>tools/call</code> arguments.</b> Strict JSON-schema validation, and a purpose taken from <code>params._meta["agentic-iam.precisionit.co.in/purpose"]</code>.</li>
+<li><b>Ledger.</b> UNIQUE(session, request id): a replay returns the recorded result, and the same id with different arguments gives <code>MCP_REQUEST_ID_REUSE</code>.</li>
+<li><b>Enforcement.</b> <code>aem.enforce(subject_did=azp, …, mcp=fact)</code>. Escalations and denials come back as <code>isError:true</code> tool results.</li>
+</ol>
+
+<h2>Coverage, precisely</h2>
+<table class="fixed dense" data-caption="MCP specification coverage (2025-06-18)">
+<colgroup><col style="width:38%"><col style="width:42%"><col></colgroup>
+<tr><th>Area</th><th>Evidence</th><th>Status</th></tr>
+<tr><td>Audience binding; identity on <code>azp</code>; algorithm, issuer and expiry checks; no token in the query string</td><td><code>test_mcp_security.py</code> (JWKS seam stubbed)</td><td>[[IV]]</td></tr>
+<tr><td>Origin before auth; PRM; WWW-Authenticate; lifecycle and transport subset</td><td><code>test_mcp_conformance.py</code> (40 tests quoting the specification)</td><td>[[IV]]</td></tr>
+<tr><td>Session ownership, revocation on containment, idle expiry</td><td><code>test_mcp_security.py::test_another_agents_session_cannot_be_used</code>, <code>::test_revoking_an_agent_closes_its_sessions</code></td><td>[[IV]]</td></tr>
+<tr><td>Same AEM/PDP; dual control survives; payments refused over MCP</td><td><code>test_mcp_authorization.py</code></td><td>[[IV]]</td></tr>
+<tr><td>Exactly-once per (session, request id)</td><td><code>test_mcp_concurrency.py::test_twenty_concurrent_identical_calls_record_one_invocation</code></td><td>[[IV]]</td></tr>
+<tr><td>Real Keycloak <code>private_key_jwt</code> EdDSA client flow</td><td>Only the live <code>scripts/phase8_gate.py</code> (not run in this review)</td><td>[[INV]]</td></tr>
+<tr><td>Scope enforcement</td><td>The scope is parsed and never checked. The PRM advertises <code>mcp:invoke</code> but the Keycloak scope is named <code>mcp-invoke</code>.</td><td>[[NI]]</td></tr>
+<tr><td>RFC 8707 resource indicators</td><td>The audience is a logical name, not <code>mcp_resource_uri</code>, despite the config comment</td><td>[[NI]]</td></tr>
+<tr><td>resources/*, prompts/*, completion, logging, progress, cancellation, list_changed, outputSchema, pagination, SSE stream and resumability, sampling, elicitation, roots, stdio, Dynamic Client Registration, older revisions</td><td>Not in <code>IMPLEMENTED_METHODS</code>; GET returns 405</td><td>[[NI]] (declared unsupported)</td></tr>
+<tr><td>Rate limiting specific to MCP; argument redaction (arguments stored verbatim)</td><td>PHASE_8 §11.3, §11.7</td><td>[[NI]]</td></tr>
+<tr><td>Interoperability with third-party MCP clients</td><td>Never tested (PHASE_8 §11.1)</td><td>[[NI]]</td></tr>
+<tr><td>TLS</td><td>Plaintext localhost</td><td>[[BE]]</td></tr>
+</table>
+<p class="small">The MCP invocation fact is built with constant <code>true</code> values after the transport has already refused failures, so the Rego transport denials are defence in depth only (Chapter 11). Agent OAuth clients are provisioned out-of-band by <code>scripts/provision_mcp_clients.py</code>. A disabled agent can still obtain MCP tokens until its client is disabled, but the PIP still denies it.</p>
+</section>

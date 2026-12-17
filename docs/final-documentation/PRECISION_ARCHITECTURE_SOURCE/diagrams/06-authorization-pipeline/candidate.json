@@ -1,0 +1,507 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Per-action authorization: PIP, PDP/OPA and AEM enforcement",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/06-authorization-pipeline/06-authorization-pipeline.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "participants": [
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent",
+      "sublabel": "signs as itself",
+      "explanation": "A specialist agent asks for ONE protected tool call by POSTing {subject.did = itself, tool, arguments, purpose} to /api/v1/enforce with an X-CP-* control-plane proof signed by its own key (enforce_as_self). On 429 it retries with a fresh proof, at most three times. Other entry points use the same AEM: MCP tools/call, A2A /a2a/transactions and JIT /jit/request.",
+      "sources": [
+        {
+          "path": "backend/app/workflows/peer.py",
+          "line": 122,
+          "end_line": 149,
+          "label": "enforce_as_self"
+        },
+        {
+          "path": "backend/app/agents/service.py",
+          "line": 668,
+          "end_line": 708,
+          "label": "/work -> AEM"
+        }
+      ]
+    },
+    {
+      "id": "rl",
+      "type": "security",
+      "label": "Rate limiter",
+      "sublabel": "outermost middleware",
+      "explanation": "RateLimitMiddleware is the outermost middleware. Redis sliding-log limiter (atomic Lua) with tiers auth 20, expensive 60, mutation 120, read 300 per 60 s, plus a 10x per-address ceiling. Over the limit: 429 rate_limited; Redis down with fail_closed (forced in production): 503. RESIDUAL GAP: the per-identity bucket is keyed on the UNVERIFIED X-CP-Principal header because the limiter runs before authentication, so a caller can spend a victim's allowance (bounded by the address ceiling).",
+      "sources": [
+        {
+          "path": "backend/app/ratelimit/middleware.py",
+          "line": 164,
+          "end_line": 220,
+          "label": "dispatch"
+        },
+        {
+          "path": "backend/app/ratelimit/limiter.py",
+          "line": 109,
+          "end_line": 177,
+          "label": "sliding window"
+        },
+        {
+          "path": "backend/app/main.py",
+          "line": 375,
+          "end_line": 375,
+          "label": "middleware order"
+        }
+      ]
+    },
+    {
+      "id": "guard",
+      "type": "security",
+      "label": "CP Guard",
+      "sublabel": "authenticates caller",
+      "explanation": "ControlPlaneGuard('aem_enforce', target = body.subject.did) runs before the route handler. It resolves the target server-side, then ControlPlaneAuthenticator verifies the Ed25519 machine proof over method, path, body SHA-256, nonce, timestamp and purpose, freshness +/-300 s, and spends the nonce through a unique index only after the signature verifies. Failure: 401 CONTROL_PLANE_AUTHENTICATION_FAILED (refusal audited and committed before the raise). It then asks the PDP's control-plane entrypoint; DENY (for example PRINCIPAL_IS_NOT_THE_SUBJECT when an agent acts for another agent) is 403 CONTROL_PLANE_REQUEST_REFUSED. The guard and authenticator contain no privilege rules.",
+      "sources": [
+        {
+          "path": "backend/app/controlplane/guard.py",
+          "line": 413,
+          "end_line": 520,
+          "label": "_Guard.enforce"
+        },
+        {
+          "path": "backend/app/controlplane/authenticator.py",
+          "line": 175,
+          "end_line": 421,
+          "label": "authenticate"
+        },
+        {
+          "path": "backend/app/api/routes/authorization.py",
+          "line": 168,
+          "end_line": 194,
+          "label": "POST /enforce"
+        }
+      ]
+    },
+    {
+      "id": "aem",
+      "type": "backend",
+      "label": "AEM",
+      "sublabel": "enforces (PEP)",
+      "explanation": "AdapterEnforcementMiddleware is the only route to a protected tool. It builds the AuthorizationRequest from the TOOL SPEC (action, resource), not from the caller, asks the PDP, and branches ONLY on decision.decision. HUMAN_APPROVAL_REQUIRED opens an approval request with the number of approvers the Rego document requires; any non-ALLOW verdict is audited AEM_BLOCKED and the tool is never called. On ALLOW it consumes the approval and spends one JIT use atomically BEFORE the tool runs, mints a single-use in-memory grant, executes the tool and audits AEM_ALLOWED and TOOL_EXECUTED. No Python code compares an amount, capability or role.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 266,
+          "end_line": 371,
+          "label": "enforce: request + HAR"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 373,
+          "end_line": 530,
+          "label": "block, consume approval, spend JIT"
+        },
+        {
+          "path": "backend/app/enforcement/aem.py",
+          "line": 532,
+          "end_line": 596,
+          "label": "grant, execute, audit"
+        }
+      ]
+    },
+    {
+      "id": "pdp",
+      "type": "security",
+      "label": "PDP",
+      "sublabel": "decides (only)",
+      "explanation": "PolicyDecisionPoint is the single decision point for both planes. It validates the request (malformed -> DENY MALFORMED_REQUEST, OPA never called), asks the PIP for facts (any PIP exception -> DENY AUTHORIZATION_UNAVAILABLE), strips self-asserted keys from context (allow, decision, approval, jit, trust_score ...), evaluates OPA, accepts only ALLOW / DENY / HUMAN_APPROVAL_REQUIRED (anything else -> DENY AUTHORIZATION_UNAVAILABLE), and persists an authorization_decisions record. Fail-closed cannot be configured off. It never executes tools.",
+      "sources": [
+        {
+          "path": "backend/app/authorization/pdp.py",
+          "line": 71,
+          "end_line": 294,
+          "label": "decide"
+        },
+        {
+          "path": "backend/app/authorization/pdp.py",
+          "line": 297,
+          "end_line": 418,
+          "label": "decide_control_plane"
+        },
+        {
+          "path": "backend/app/authorization/contracts.py",
+          "line": 379,
+          "end_line": 424,
+          "label": "strip self-asserted keys"
+        }
+      ]
+    },
+    {
+      "id": "pip",
+      "type": "backend",
+      "label": "PIP",
+      "sublabel": "gathers facts",
+      "explanation": "PolicyInformationPoint decides nothing. It collects: the subject from the registry (unknown DID -> subject_resolved false), the delegation chain, credentials re-verified with the Phase 2 CredentialVerifier bound to the subject, the resource with SERVER-SIDE material attributes (for example the loan amount, never the caller's), environment, the approval fact, the JIT fact, injected A2A/MCP facts, the live trust assessment and the session (kill-switch) state. Only ml_anomaly_score is declared unavailable.",
+      "sources": [
+        {
+          "path": "backend/app/authorization/pip.py",
+          "line": 204,
+          "end_line": 298,
+          "label": "collect"
+        },
+        {
+          "path": "backend/app/authorization/pip.py",
+          "line": 373,
+          "end_line": 410,
+          "label": "credential facts"
+        },
+        {
+          "path": "backend/app/authorization/pip.py",
+          "line": 433,
+          "end_line": 456,
+          "label": "server-side resource"
+        }
+      ]
+    },
+    {
+      "id": "opa",
+      "type": "external",
+      "label": "OPA (Rego)",
+      "sublabel": "policy engine",
+      "explanation": "Open Policy Agent, a third-party engine bound to localhost; PRECISION loads its Rego modules through the PAP. Data plane: POST /v1/data/agentic_iam/authz/decision (5 s timeout). Combining rule: any deny -> DENY, else any human_required -> HUMAN_APPROVAL_REQUIRED, else any allow -> ALLOW, else DENY NO_MATCHING_POLICY. Control plane: agentic_iam/control_plane/decision. Transport error, timeout, non-200, non-JSON or a missing result raises OPAUnavailableError, which the PDP turns into DENY.",
+      "sources": [
+        {
+          "path": "backend/app/authorization/opa.py",
+          "line": 100,
+          "end_line": 150,
+          "label": "evaluate: fail-closed"
+        },
+        {
+          "path": "policies/decision.rego",
+          "line": 86,
+          "end_line": 112,
+          "label": "combining rule"
+        }
+      ]
+    },
+    {
+      "id": "tool",
+      "type": "backend",
+      "label": "Tool",
+      "sublabel": "protected tool",
+      "explanation": "ProtectedTool refuses to run without an AEM-minted EnforcementGrant: a direct call raises EnforcementBypassError. The grant is checked for authenticity (module token), single use, and binding to the tool, subject and resource, then consumed. It is an unsigned in-process object with no TTL or persistence; note the subject-binding check is tautological because the tool passes the grant's own subject_did.",
+      "sources": [
+        {
+          "path": "backend/app/enforcement/tools.py",
+          "line": 79,
+          "end_line": 160,
+          "label": "EnforcementGrant, mint_grant"
+        },
+        {
+          "path": "backend/app/enforcement/tools.py",
+          "line": 179,
+          "end_line": 207,
+          "label": "ProtectedTool.__call__"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "records + audit",
+      "explanation": "control_plane_proofs (spent nonces), authorization_decisions (context snapshot, stages, policy id and version), approval_requests, jit_grants / jit_grant_uses and audit_events (AEM_INTERCEPT, AUTHORIZATION_REQUESTED, PIP_CONTEXT_COLLECTED, OPA_DECISION, POLICY_*, AEM_BLOCKED, AEM_ALLOWED, TOOL_EXECUTED).",
+      "sources": [
+        {
+          "path": "backend/app/db/models/authorization.py",
+          "line": 68,
+          "end_line": 95
+        },
+        {
+          "path": "backend/app/db/models/controlplane.py",
+          "line": 87,
+          "end_line": 95
+        },
+        {
+          "path": "backend/app/db/models/audit.py",
+          "line": 22,
+          "end_line": 40
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "from": "agent",
+      "to": "rl",
+      "y": 170,
+      "label": "POST /api/v1/enforce + X-CP proof",
+      "variant": "emphasis"
+    },
+    {
+      "from": "rl",
+      "to": "guard",
+      "y": 198,
+      "label": "under limit",
+      "variant": "default",
+      "note": "else 429 (503 if Redis down)"
+    },
+    {
+      "from": "guard",
+      "to": "db",
+      "y": 244,
+      "label": "verify proof, spend nonce",
+      "variant": "security",
+      "note": "fail: 401, refusal committed"
+    },
+    {
+      "from": "guard",
+      "to": "pdp",
+      "y": 305,
+      "label": "decide_control_plane(aem_enforce)",
+      "variant": "security"
+    },
+    {
+      "from": "pdp",
+      "to": "opa",
+      "y": 333,
+      "label": "control_plane/decision"
+    },
+    {
+      "from": "opa",
+      "to": "pdp",
+      "y": 361,
+      "label": "ALLOW: agent acts on itself",
+      "variant": "return",
+      "note": "acting for another agent: 403"
+    },
+    {
+      "from": "pdp",
+      "to": "guard",
+      "y": 407,
+      "label": "ALLOW, commit",
+      "variant": "return"
+    },
+    {
+      "from": "guard",
+      "to": "aem",
+      "y": 435,
+      "label": "route handler: enforce(tool)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "aem",
+      "to": "db",
+      "y": 463,
+      "label": "audit AEM_INTERCEPT"
+    },
+    {
+      "from": "aem",
+      "to": "pdp",
+      "y": 491,
+      "label": "decide(action, resource from ToolSpec)",
+      "variant": "emphasis",
+      "note": "malformed: DENY, OPA skipped"
+    },
+    {
+      "from": "pdp",
+      "to": "pip",
+      "y": 537,
+      "label": "collect facts"
+    },
+    {
+      "from": "pip",
+      "to": "db",
+      "y": 565,
+      "label": "subject, chain, VCs, resource, approval, JIT, trust, session",
+      "note": "VCs re-verified; amount server-side"
+    },
+    {
+      "from": "pip",
+      "to": "pdp",
+      "y": 611,
+      "label": "PIPContext",
+      "variant": "return",
+      "note": "error: DENY (fail-closed)"
+    },
+    {
+      "from": "pdp",
+      "to": "opa",
+      "y": 672,
+      "label": "authz/decision {input}",
+      "variant": "emphasis",
+      "note": "self-asserted keys stripped"
+    },
+    {
+      "from": "opa",
+      "to": "pdp",
+      "y": 733,
+      "label": "{decision, reason, policy}",
+      "variant": "return",
+      "note": "down or bad answer: DENY AUTHORIZATION_UNAVAILABLE"
+    },
+    {
+      "from": "pdp",
+      "to": "db",
+      "y": 816,
+      "label": "authorization_decisions + OPA_DECISION"
+    },
+    {
+      "from": "pdp",
+      "to": "aem",
+      "y": 844,
+      "label": "ALLOW | DENY | HUMAN_APPROVAL_REQUIRED",
+      "variant": "return",
+      "note": "AEM branches only on this"
+    },
+    {
+      "from": "aem",
+      "to": "db",
+      "y": 890,
+      "label": "[HAR] open approval request (N from Rego)",
+      "variant": "security",
+      "note": "tool not called"
+    },
+    {
+      "from": "aem",
+      "to": "db",
+      "y": 936,
+      "label": "[DENY or HAR] audit AEM_BLOCKED",
+      "variant": "security",
+      "note": "+ replay events if any"
+    },
+    {
+      "from": "aem",
+      "to": "agent",
+      "y": 982,
+      "label": "[DENY or HAR] executed = false",
+      "variant": "return"
+    },
+    {
+      "from": "aem",
+      "to": "db",
+      "y": 1010,
+      "label": "[ALLOW] consume approval (atomic)",
+      "variant": "security",
+      "note": "lost race: DENY"
+    },
+    {
+      "from": "aem",
+      "to": "db",
+      "y": 1056,
+      "label": "[ALLOW] spend one JIT use (atomic)",
+      "variant": "security",
+      "note": "lost race: DENY"
+    },
+    {
+      "from": "aem",
+      "to": "tool",
+      "y": 1102,
+      "label": "call with single-use grant",
+      "variant": "emphasis",
+      "note": "bound to tool, subject, resource"
+    },
+    {
+      "from": "tool",
+      "to": "aem",
+      "y": 1148,
+      "label": "result",
+      "variant": "return",
+      "note": "error: executed = false"
+    },
+    {
+      "from": "aem",
+      "to": "db",
+      "y": 1194,
+      "label": "audit AEM_ALLOWED + TOOL_EXECUTED"
+    },
+    {
+      "from": "aem",
+      "to": "agent",
+      "y": 1222,
+      "label": "executed = true, result",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "PDP decides, AEM enforces",
+      "items": [
+        "Verdicts come only from Rego via the PDP",
+        "The AEM branches on ALLOW / DENY / HUMAN_APPROVAL_REQUIRED and nothing else",
+        "Every failure path is DENY (fail-closed)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Residual gaps",
+      "items": [
+        "Rate-limit identity key is the unverified X-CP-Principal header",
+        "Enforcement grant is in-memory and unsigned",
+        "Tool exceptions after an approval/JIT spend are logged, not audited"
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 152,
+      "to": 411,
+      "label": "1  Authenticate: who is calling (rate limit, proof, control-plane policy)"
+    },
+    {
+      "from": 417,
+      "to": 866,
+      "label": "2  Decide: PDP + PIP + OPA (the only place a verdict is made)"
+    },
+    {
+      "from": 872,
+      "to": 1252,
+      "label": "3  Enforce: AEM acts on the verdict"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "guard",
+      "from": 192,
+      "to": 441,
+      "type": "security"
+    },
+    {
+      "participant": "aem",
+      "from": 429,
+      "to": 1228,
+      "type": "backend"
+    },
+    {
+      "participant": "pdp",
+      "from": 299,
+      "to": 413,
+      "type": "security"
+    },
+    {
+      "participant": "pdp",
+      "from": 485,
+      "to": 850,
+      "type": "security"
+    },
+    {
+      "participant": "pip",
+      "from": 531,
+      "to": 617,
+      "type": "backend"
+    },
+    {
+      "participant": "tool",
+      "from": 1096,
+      "to": 1154,
+      "type": "backend"
+    }
+  ]
+}

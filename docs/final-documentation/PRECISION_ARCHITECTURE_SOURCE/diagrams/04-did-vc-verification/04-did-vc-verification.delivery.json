@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f85422b3-226a-46cd-85b7-676e49d0ef6a",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/04-did-vc-verification/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/04-did-vc-verification/04-did-vc-verification.html",
+  "specification": {
+    "sha256": "99d65c3ff27509d0449ec49892dd457e1646c34e714057d98ab7bdac3972dc02",
+    "bytes": 13914
+  },
+  "artifact": {
+    "sha256": "32aacdd99f33ef565dcea2e7f1a58ab17ea22dba10a530a9098e413d9f5f2375",
+    "bytes": 960736
+  }
+}

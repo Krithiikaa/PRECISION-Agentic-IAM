@@ -39,10 +39,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* keep statusText */
     }
+    // Request-validation failures (422) arrive as a LIST of
+    // `{loc, msg}` entries, one per bad field. Name each field and the rule it
+    // broke; otherwise the operator sees only "Unprocessable Content".
+    if (Array.isArray(detail)) {
+      const issues = (detail as { loc?: unknown[]; msg?: string }[])
+        .map((issue) => {
+          const field = (issue.loc ?? []).filter((part) => part !== "body").join(".");
+          return field ? `${field}: ${issue.msg ?? "invalid"}` : (issue.msg ?? "invalid");
+        });
+      detail = issues.length ? issues.join("; ") : response.statusText;
+    }
     // The server's refusals are structured: `{error, reason, detail}`. Surface
     // the REASON, because "HUMAN_MAY_NOT_APPROVE_THIS" tells an operator what
     // happened and "403 Forbidden" does not.
-    if (detail && typeof detail === "object") {
+    else if (detail && typeof detail === "object") {
       const structured = detail as { reason?: string; detail?: string; error?: string };
       detail = structured.reason
         ? `${structured.reason}${structured.detail ? ` - ${structured.detail}` : ""}`

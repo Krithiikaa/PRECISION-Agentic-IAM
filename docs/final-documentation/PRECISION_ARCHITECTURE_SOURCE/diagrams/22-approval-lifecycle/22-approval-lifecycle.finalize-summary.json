@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "lifecycle",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/22-approval-lifecycle/candidate.json",
+    "sha256": "f6a75c179255a62ec12f9b8c153b33a8506bedf9ee26f6b6e71c427a4f2a0c17",
+    "bytes": 7604
+  },
+  "artifact": {
+    "path": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/22-approval-lifecycle/22-approval-lifecycle.html",
+    "sha256": "51f0093bd186e408cfc53663f703563fbb49430f78c29850c3c05ff566cf8062",
+    "bytes": 945854
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/22-approval-lifecycle/22-approval-lifecycle.finalize.json",
+    "summaryReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/22-approval-lifecycle/22-approval-lifecycle.finalize-summary.json",
+    "browserCheckReceipt": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/22-approval-lifecycle/22-approval-lifecycle.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716",
+    "count": 14
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-11T16:50:31.568Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4310,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 2,
+      "routesOverSuggestedStretch": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "t-expire-p",
+            "from": "pending",
+            "to": "expired",
+            "label": "900 s passed (lazy)",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "t-cancel-p",
+            "from": "pending",
+            "to": "cancelled",
+            "label": "officer or containment",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "point": [
+            244.70000000000002,
+            168
+          ],
+          "sharedNode": "pending"
+        },
+        {
+          "left": {
+            "id": "t-expire-a",
+            "from": "approved",
+            "to": "expired",
+            "label": "300 s passed (lazy)",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "right": {
+            "id": "t-cancel-p",
+            "from": "pending",
+            "to": "cancelled",
+            "label": "officer or containment",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "point": [
+            331,
+            186
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "t-signoff",
+            "from": "pending",
+            "to": "pending",
+            "label": "sign-off k &lt; n",
+            "collectionIndex": 0,
+            "artifactIndex": 1
+          },
+          "bends": 2,
+          "stretch": 3.308
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "25d6fff2-270a-4255-b3b3-7610dcb4ea92",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/10-mcp-tool-flow/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/10-mcp-tool-flow/10-mcp-tool-flow.html",
+  "specification": {
+    "sha256": "d7f8313475404a59d0133bddbdb15d513385925e1e1daeed09bfa875e93c94ac",
+    "bytes": 21992
+  },
+  "artifact": {
+    "sha256": "6a3dc282d02c2be19b2c14849623bb48100ccdf0b6a75b644d5c2a39950efdfa",
+    "bytes": 981594
+  }
+}

@@ -1,0 +1,795 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "PostgreSQL schema (1/6): agent identity and verifiable credentials",
+    "locale": "en",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16a-erd-identity-credentials/16a-erd-identity-credentials.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    },
+    "views": [
+      {
+        "id": "identity",
+        "label": "Agent identity",
+        "focus": [
+          "agents",
+          "agent_keys",
+          "did_documents",
+          "agent_relationships"
+        ],
+        "note": "One agent row, its public keys, its DID Document and its delegation edges."
+      },
+      {
+        "id": "vc",
+        "label": "Credentials",
+        "focus": [
+          "credentials",
+          "credential_status",
+          "issuer_identities",
+          "credential_verification_events"
+        ],
+        "note": "Immutable signed VC, separate mutable status, issuer and verification log."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "agent_keys",
+      "label": "agent_keys",
+      "tag": "Agent identity",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "agent_id",
+          "type": "UUID",
+          "key": "fk",
+          "references": "agents.id"
+        },
+        {
+          "name": "kid",
+          "type": "VARCHAR(320)",
+          "key": "uk"
+        },
+        {
+          "name": "algorithm",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "public_key_multibase",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "public_key_b64",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "keystore_backend",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "keystore_ref",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "rotated_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "AgentKey \u00b7 agent.py:109",
+      "sources": [
+        {
+          "path": "backend/app/db/models/agent.py",
+          "line": 109,
+          "end_line": 137,
+          "label": "AgentKey"
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "label": "agents",
+      "tag": "Agent identity",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "slug",
+          "type": "VARCHAR(64)",
+          "key": "uk"
+        },
+        {
+          "name": "did",
+          "type": "VARCHAR(255)",
+          "key": "uk"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "agent_type",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "purpose",
+          "type": "TEXT"
+        },
+        {
+          "name": "controller_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "owner",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "endpoint",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "capabilities",
+          "type": "JSONB"
+        },
+        {
+          "name": "agent_metadata",
+          "type": "JSONB"
+        },
+        {
+          "name": "parent_agent_id",
+          "type": "UUID",
+          "key": "fk",
+          "references": "agents.id"
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "terminated_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "last_activity_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "Agent \u00b7 agent.py:65",
+      "sources": [
+        {
+          "path": "backend/app/db/models/agent.py",
+          "line": 65,
+          "end_line": 106,
+          "label": "Agent"
+        }
+      ]
+    },
+    {
+      "id": "did_documents",
+      "label": "did_documents",
+      "tag": "Agent identity",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "agent_id",
+          "type": "UUID",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "agents.id"
+        },
+        {
+          "name": "did",
+          "type": "VARCHAR(255)",
+          "key": "uk"
+        },
+        {
+          "name": "document",
+          "type": "JSONB"
+        },
+        {
+          "name": "version",
+          "type": "INTEGER"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "DIDDocument \u00b7 agent.py:140",
+      "sources": [
+        {
+          "path": "backend/app/db/models/agent.py",
+          "line": 140,
+          "end_line": 151,
+          "label": "DIDDocument"
+        }
+      ]
+    },
+    {
+      "id": "agent_relationships",
+      "label": "agent_relationships",
+      "tag": "Agent identity",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "parent_agent_id",
+          "type": "UUID",
+          "key": "fk",
+          "references": "agents.id"
+        },
+        {
+          "name": "child_agent_id",
+          "type": "UUID",
+          "key": "fk",
+          "references": "agents.id"
+        },
+        {
+          "name": "relationship_type",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "AgentRelationship \u00b7 agent.py:154",
+      "sources": [
+        {
+          "path": "backend/app/db/models/agent.py",
+          "line": 154,
+          "end_line": 171,
+          "label": "AgentRelationship"
+        }
+      ]
+    },
+    {
+      "id": "issuer_identities",
+      "label": "issuer_identities",
+      "tag": "Verifiable credentials",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "slug",
+          "type": "VARCHAR(64)",
+          "key": "uk"
+        },
+        {
+          "name": "did",
+          "type": "VARCHAR(255)",
+          "key": "uk"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "kid",
+          "type": "VARCHAR(320)",
+          "key": "uk"
+        },
+        {
+          "name": "algorithm",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "public_key_multibase",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "public_key_b64",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "keystore_backend",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "keystore_ref",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "did_document",
+          "type": "JSONB"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "IssuerIdentity \u00b7 credential.py:47",
+      "sources": [
+        {
+          "path": "backend/app/db/models/credential.py",
+          "line": 47,
+          "end_line": 70,
+          "label": "IssuerIdentity"
+        }
+      ]
+    },
+    {
+      "id": "credentials",
+      "label": "credentials",
+      "tag": "Verifiable credentials",
+      "row": 0,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "credential_id",
+          "type": "VARCHAR(128)",
+          "key": "uk"
+        },
+        {
+          "name": "issuer_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "subject_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "credential_type",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "claims",
+          "type": "JSONB"
+        },
+        {
+          "name": "document",
+          "type": "JSONB"
+        },
+        {
+          "name": "proof",
+          "type": "JSONB"
+        },
+        {
+          "name": "issued_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "Credential \u00b7 credential.py:73",
+      "sources": [
+        {
+          "path": "backend/app/db/models/credential.py",
+          "line": 73,
+          "end_line": 101,
+          "label": "Credential"
+        }
+      ]
+    },
+    {
+      "id": "credential_presentations",
+      "label": "credential_presentations",
+      "tag": "Verifiable credentials",
+      "row": 0,
+      "col": 4,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "presentation_id",
+          "type": "VARCHAR(128)",
+          "key": "uk"
+        },
+        {
+          "name": "holder_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "credential_ids",
+          "type": "JSONB"
+        },
+        {
+          "name": "challenge",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "domain",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "document",
+          "type": "JSONB"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "CredentialPresentation \u00b7 credential.py:124",
+      "sources": [
+        {
+          "path": "backend/app/db/models/credential.py",
+          "line": 124,
+          "end_line": 136,
+          "label": "CredentialPresentation"
+        }
+      ]
+    },
+    {
+      "id": "credential_verification_events",
+      "label": "credential_verification_events",
+      "tag": "Verifiable credentials",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "credential_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "presentation_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "issuer_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "subject_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "credential_type",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "verifier",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "request_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "valid",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "detail",
+          "type": "TEXT"
+        },
+        {
+          "name": "checks",
+          "type": "JSONB"
+        }
+      ],
+      "sublabel": "CredentialVerificationEvent \u00b7 credential.py:139",
+      "sources": [
+        {
+          "path": "backend/app/db/models/credential.py",
+          "line": 139,
+          "end_line": 166,
+          "label": "CredentialVerificationEvent"
+        }
+      ]
+    },
+    {
+      "id": "credential_status",
+      "label": "credential_status",
+      "tag": "Verifiable credentials",
+      "row": 1,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "credential_id",
+          "type": "VARCHAR(128)",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "credentials.credential_id"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "revoked_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "revocation_reason",
+          "type": "VARCHAR(256)"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "CredentialStatus \u00b7 credential.py:104",
+      "sources": [
+        {
+          "path": "backend/app/db/models/credential.py",
+          "line": 104,
+          "end_line": 121,
+          "label": "CredentialStatus"
+        }
+      ]
+    },
+    {
+      "id": "presentation_challenges",
+      "label": "presentation_challenges",
+      "tag": "Verifiable credentials",
+      "row": 1,
+      "col": 4,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "challenge",
+          "type": "VARCHAR(128)",
+          "key": "uk"
+        },
+        {
+          "name": "domain",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "issued_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "consumed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "consumed_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "presentation_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "PresentationChallenge \u00b7 challenge.py:39",
+      "sources": [
+        {
+          "path": "backend/app/db/models/challenge.py",
+          "line": 39,
+          "end_line": 83,
+          "label": "PresentationChallenge"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "keys_agent",
+      "from": "agent_keys",
+      "to": "agents",
+      "label": "agent_id",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "diddoc_agent",
+      "from": "did_documents",
+      "to": "agents",
+      "label": "agent_id 1:1",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "rel_parent",
+      "from": "agent_relationships",
+      "to": "agents",
+      "label": "parent_agent_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "rel_child",
+      "from": "agent_relationships",
+      "to": "agents",
+      "label": "child_agent_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "status_cred",
+      "from": "credential_status",
+      "to": "credentials",
+      "label": "credential_id 1:1",
+      "fromCardinality": "one",
+      "toCardinality": "one"
+    },
+    {
+      "id": "cred_issuer",
+      "from": "credentials",
+      "to": "issuer_identities",
+      "label": "issuer_did",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "verif_cred",
+      "from": "credential_verification_events",
+      "to": "credentials",
+      "label": "credential_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "pres_challenge",
+      "from": "credential_presentations",
+      "to": "presentation_challenges",
+      "label": "challenge",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "How to read",
+      "items": [
+        "Solid line = physical FOREIGN KEY declared in the model and migration.",
+        "Dashed line = logical reference by value (string id/DID) with NO FK constraint.",
+        "Every column is listed with its PostgreSQL type; 'enum' = VARCHAR + CHECK (native_enum=False), JSON columns are JSONB.",
+        "created_at / updated_at come from TimestampMixin (TIMESTAMPTZ NOT NULL, server_default now())."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Keys and self-references",
+      "items": [
+        "agents.parent_agent_id is a self-FK to agents.id (ON DELETE SET NULL): helper agents point at the agent that delegated them.",
+        "agent_relationships has UNIQUE(parent_agent_id, child_agent_id, relationship_type); both FKs cascade on delete.",
+        "credential_status is keyed by credentials.credential_id (1:1, CASCADE): mutable revocation state lives outside the signed VC."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "No private keys in PostgreSQL",
+      "items": [
+        "agent_keys and issuer_identities hold only the public half plus keystore_ref, an opaque locator into the encrypted file keystore.",
+        "credentials.subject_did and credential_presentations.holder_did refer to agents.did by value (no FK).",
+        "presentation_challenges is the single-use verifier nonce ledger added in Phase 10."
+      ]
+    }
+  ]
+}

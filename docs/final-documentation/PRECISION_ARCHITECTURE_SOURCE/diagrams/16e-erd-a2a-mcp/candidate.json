@@ -1,0 +1,640 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "PostgreSQL schema (5/6): A2A transactions and MCP gateway",
+    "locale": "en",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/16e-erd-a2a-mcp/16e-erd-a2a-mcp.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "a2a_transactions",
+      "label": "a2a_transactions",
+      "tag": "A2A transactions",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "transaction_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "sender_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "receiver_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "submitted_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "protocol",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "protocol_version",
+          "type": "VARCHAR(16)"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "resource_type",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "resource_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "purpose",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "amount_inr",
+          "type": "BIGINT"
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)"
+        },
+        {
+          "name": "server_amount_inr",
+          "type": "BIGINT"
+        },
+        {
+          "name": "authorized_amount_inr",
+          "type": "BIGINT"
+        },
+        {
+          "name": "executed_amount_inr",
+          "type": "BIGINT"
+        },
+        {
+          "name": "amount_reconciled",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "payload_sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "binding_sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "nonce",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "domain",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "key_id",
+          "type": "VARCHAR(320)"
+        },
+        {
+          "name": "signature",
+          "type": "VARCHAR(256)"
+        },
+        {
+          "name": "signature_verified",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "envelope",
+          "type": "JSONB"
+        },
+        {
+          "name": "response_envelope",
+          "type": "JSONB"
+        },
+        {
+          "name": "issued_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "received_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "detail",
+          "type": "TEXT"
+        },
+        {
+          "name": "decision",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "decision_reason",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "policy_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "policy_version",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "authorization_request_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "approval_id",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "jit_grant_id",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "required_approvals",
+          "type": "INTEGER"
+        },
+        {
+          "name": "execution_result",
+          "type": "JSONB"
+        },
+        {
+          "name": "result_sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "executing_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "executed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "denied_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "failed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "expired_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "correlation_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "session_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "latency_ms",
+          "type": "FLOAT"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "A2ATransaction \u00b7 a2a.py:104",
+      "sources": [
+        {
+          "path": "backend/app/db/models/a2a.py",
+          "line": 104,
+          "end_line": 312,
+          "label": "A2ATransaction"
+        }
+      ]
+    },
+    {
+      "id": "a2a_transaction_attempts",
+      "label": "a2a_transaction_attempts",
+      "tag": "A2A transactions",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "claimed_transaction_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "claimed_sender_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "claimed_receiver_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "submitted_by",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "payload_sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "nonce",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "key_id",
+          "type": "VARCHAR(320)"
+        },
+        {
+          "name": "signature",
+          "type": "VARCHAR(256)"
+        },
+        {
+          "name": "accepted",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "stage",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "detail",
+          "type": "TEXT"
+        },
+        {
+          "name": "source_ip",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "latency_ms",
+          "type": "FLOAT"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "A2ATransactionAttempt \u00b7 a2a.py:326",
+      "sources": [
+        {
+          "path": "backend/app/db/models/a2a.py",
+          "line": 326,
+          "end_line": 382,
+          "label": "A2ATransactionAttempt"
+        }
+      ]
+    },
+    {
+      "id": "mcp_sessions",
+      "label": "mcp_sessions",
+      "tag": "MCP gateway",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "session_id",
+          "type": "VARCHAR(128)",
+          "key": "uk"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "protocol_version",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "client_name",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "client_version",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "client_capabilities",
+          "type": "JSONB"
+        },
+        {
+          "name": "token_jti",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "token_expires_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "initialized",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "origin",
+          "type": "VARCHAR(512)"
+        },
+        {
+          "name": "source_ip",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "last_activity_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "terminated_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "termination_reason",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "MCPSession \u00b7 mcp.py:105",
+      "sources": [
+        {
+          "path": "backend/app/db/models/mcp.py",
+          "line": 105,
+          "end_line": 169,
+          "label": "MCPSession"
+        }
+      ]
+    },
+    {
+      "id": "mcp_invocations",
+      "label": "mcp_invocations",
+      "tag": "MCP gateway",
+      "row": 0,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "key": "pk"
+        },
+        {
+          "name": "session_pk",
+          "type": "UUID",
+          "key": "fk",
+          "references": "mcp_sessions.id"
+        },
+        {
+          "name": "session_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "agent_did",
+          "type": "VARCHAR(255)"
+        },
+        {
+          "name": "request_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "tool_name",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "resource_type",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "resource_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "claimed_purpose",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "claimed_arguments",
+          "type": "JSONB"
+        },
+        {
+          "name": "authorized_arguments",
+          "type": "JSONB"
+        },
+        {
+          "name": "executed_arguments",
+          "type": "JSONB"
+        },
+        {
+          "name": "arguments_reconciled",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32) enum"
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "detail",
+          "type": "TEXT"
+        },
+        {
+          "name": "decision",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "decision_reason",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "policy_id",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "policy_version",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "authorization_request_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "approval_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "jit_grant_id",
+          "type": "VARCHAR(128)"
+        },
+        {
+          "name": "required_approvals",
+          "type": "INTEGER"
+        },
+        {
+          "name": "result_sha256",
+          "type": "VARCHAR(64)"
+        },
+        {
+          "name": "result",
+          "type": "JSONB"
+        },
+        {
+          "name": "protocol_version",
+          "type": "VARCHAR(32)"
+        },
+        {
+          "name": "received_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "decided_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "executed_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "latency_ms",
+          "type": "FLOAT"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ"
+        }
+      ],
+      "sublabel": "MCPInvocation \u00b7 mcp.py:172",
+      "sources": [
+        {
+          "path": "backend/app/db/models/mcp.py",
+          "line": 172,
+          "end_line": 271,
+          "label": "MCPInvocation"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "attempt_txn",
+      "from": "a2a_transaction_attempts",
+      "to": "a2a_transactions",
+      "label": "claimed_transaction_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed"
+    },
+    {
+      "id": "inv_session",
+      "from": "mcp_invocations",
+      "to": "mcp_sessions",
+      "label": "session_pk",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "How to read",
+      "items": [
+        "Solid line = physical FOREIGN KEY declared in the model and migration.",
+        "Dashed line = logical reference by value (string id/DID) with NO FK constraint.",
+        "Every column is listed with its PostgreSQL type; 'enum' = VARCHAR + CHECK (native_enum=False), JSON columns are JSONB.",
+        "created_at / updated_at come from TimestampMixin (TIMESTAMPTZ NOT NULL, server_default now())."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Exactly-once and replay",
+      "items": [
+        "a2a_transactions UNIQUE(sender_did, transaction_id) gives exactly-once processing per sender.",
+        "Partial UNIQUE(sender_did, nonce) WHERE signature_verified; CHECKs keep amount_inr, server_amount_inr and executed_amount_inr non-negative and require currency iff amount_inr is set.",
+        "mcp_invocations UNIQUE(session_id, request_id) deduplicates tools/call requests."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "By-value links to other groups",
+      "items": [
+        "a2a_transactions.approval_id / jit_grant_id and mcp_invocations.approval_id / jit_grant_id name approval_requests and jit_grants rows (diagram 4/6).",
+        "authorization_request_id correlates with authorization_decisions.request_id (diagram 3/6).",
+        "a2a_transaction_attempts records every submission, accepted or rejected, before a transaction row exists."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "What is stored",
+      "items": [
+        "Signed envelopes and signatures are stored for audit; mcp_sessions keeps the token jti, never the token.",
+        "mcp_invocations keeps claimed, authorized and executed arguments plus arguments_reconciled."
+      ]
+    }
+  ]
+}

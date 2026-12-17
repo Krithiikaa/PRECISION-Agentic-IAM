@@ -131,7 +131,10 @@ class Settings(BaseSettings):
         # authorization input: whoever can change it can change how many humans
         # a request needs, and that must not be a side privilege of
         # administering identity or policy.
-        "core-banking:Core Banking Gateway:loan_admin"
+        "core-banking:Core Banking Gateway:loan_admin,"
+        # Phase 13a. The scheduled job that downloads the official UN and
+        # OFAC sanctions lists. Can do nothing else.
+        "sanctions-list-service:Sanctions List Service:sanctions_admin"
     )
     # Authentication of control-plane requests is not configurable off, for the
     # same reason fail-closed is not: a switch that turns a proof requirement
@@ -400,6 +403,19 @@ class Settings(BaseSettings):
     ollama_model: str = Field(default="llama3:latest")
     llm_timeout_seconds: float = 120.0
     llm_temperature: float = 0.1
+
+    # --- Phase 13a: sanctions screening against the OFFICIAL public lists ---
+    # Downloaded on demand (scripts/refresh_sanctions.py or the console),
+    # never bundled: a screening is only as current as the list it ran
+    # against, and every screening records exactly which download that was.
+    sanctions_un_url: str = "https://scsanctions.un.org/resources/xml/en/consolidated.xml"
+    sanctions_ofac_url: str = "https://sanctionslistservice.ofac.treas.gov/api/download/SDN.XML"
+    sanctions_fetch_timeout_seconds: float = 300.0
+    sanctions_max_bytes: int = 200 * 1024 * 1024
+    # Name-similarity score (0-1) at or above which a list entry is put in
+    # front of a KYC officer as a POTENTIAL_MATCH. A threshold, not a verdict:
+    # only a human disposes of a match.
+    sanctions_match_threshold: float = 0.88
 
     @field_validator("keystore_master_key")
     @classmethod

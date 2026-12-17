@@ -1,0 +1,477 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Operations Console and backend integration",
+    "output": "docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/17-frontend-backend/17-frontend-backend.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+      "provider": "github",
+      "revision": "29d34c012aa71a3a3753565ca0de5b69734a7716"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Human operator",
+      "sublabel": "browser",
+      "icon": "person",
+      "explanation": "Loan officer, payment officer, IAM admin or auditor (Keycloak realm roles). Every page is visible to everyone, including anonymous visitors; what a person may read or do is answered only by the server.",
+      "sources": [
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 11,
+          "end_line": 30,
+          "label": "realm roles at HEAD"
+        }
+      ],
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "pages",
+      "type": "frontend",
+      "label": "13 console pages",
+      "sublabel": "hash router; Command Center uncommitted",
+      "explanation": "React 19 SPA with 13 hash routes in four groups (Operate, Identity, Access, Assure); unknown routes fall back to Overview. No role-based hiding: there is no client-side permission model to drift, and a 401/403 is rendered as a 'Sign in required' / 'Your role may not read this' state. The live Agent Execution Command Center on the Loan workflow page is uncommitted work (CommandCenter.tsx, executionStream.ts are untracked) and is not part of the pinned revision.",
+      "sources": [
+        {
+          "path": "frontend/src/App.tsx",
+          "line": 16,
+          "end_line": 44,
+          "label": "pages, no client policy"
+        },
+        {
+          "path": "frontend/src/shell/Shell.tsx",
+          "line": 11,
+          "end_line": 32,
+          "label": "nav groups"
+        }
+      ],
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "shell",
+      "type": "frontend",
+      "label": "Shell + OIDC client",
+      "sublabel": "code + PKCE, token in memory",
+      "tag": "auth/oidc.ts",
+      "explanation": "On load the Shell fetches the public GET /api/v1/hitl/config (issuer, client id, endpoints), completes the Authorization Code + PKCE (S256) callback (state checked before the code exchange), stores the access token in a module-scoped variable only (never web storage or a cookie; reload signs out; refresh token not used), sets it as the bearer for every call, then calls GET /api/v1/hitl/me. The PKCE verifier and state live briefly in sessionStorage.",
+      "sources": [
+        {
+          "path": "frontend/src/auth/oidc.ts",
+          "line": 1,
+          "end_line": 30,
+          "label": "PKCE, token in memory"
+        },
+        {
+          "path": "frontend/src/auth/oidc.ts",
+          "line": 116,
+          "end_line": 160,
+          "label": "beginLogin / completeLogin"
+        },
+        {
+          "path": "frontend/src/shell/Shell.tsx",
+          "line": 81,
+          "end_line": 96,
+          "label": "config, login, whoami"
+        }
+      ],
+      "pos": [
+        330,
+        180
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "poll",
+      "type": "frontend",
+      "label": "useResource polling",
+      "sublabel": "3-30 s, paused when tab hidden",
+      "explanation": "Every page reads through useResource(fetcher, deps, intervalMs): an initial load plus setInterval refreshes (3 s on the Loan workflow list, up to 30 s for policies and credentials) that are skipped while document.visibilityState is not 'visible'. 401/403 clears the data and shows the denied state. The bearer token is attached by api/client.ts.",
+      "sources": [
+        {
+          "path": "frontend/src/lib/useResource.ts",
+          "line": 15,
+          "end_line": 62,
+          "label": "polling hook"
+        },
+        {
+          "path": "frontend/src/api/client.ts",
+          "line": 11,
+          "end_line": 30,
+          "label": "bearer attached"
+        }
+      ],
+      "pos": [
+        40,
+        320
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "sse",
+      "type": "frontend",
+      "label": "SSE read with fetch()",
+      "sublabel": "/api/v1/events/stream?replay=20",
+      "explanation": "The Audit page reads GET /api/v1/events/stream with fetch() and res.body.getReader(), because EventSource cannot send the Authorization header that the audit_read guard requires. It has no automatic reconnect. The Command Center's GET /api/v1/loan-workflows/{id}/events/stream (with back-off reconnect) is uncommitted and not at the pinned revision.",
+      "sources": [
+        {
+          "path": "frontend/src/pages/Audit.tsx",
+          "line": 180,
+          "end_line": 205,
+          "label": "fetch + bearer stream"
+        },
+        {
+          "path": "backend/app/api/routes/events.py",
+          "line": 67,
+          "end_line": 75,
+          "label": "SSE route, audit_read"
+        }
+      ],
+      "pos": [
+        330,
+        320
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "vite",
+      "type": "frontend",
+      "label": "Vite server :5173",
+      "sublabel": "proxy /api, /health to :8000",
+      "explanation": "Development (npm run dev) and preview server. It proxies /api and /health to VITE_API_TARGET (default http://localhost:8000), so the browser talks to one origin for the IAM API. Agent and ANS ports are not proxied.",
+      "sources": [
+        {
+          "path": "frontend/vite.config.ts",
+          "line": 1,
+          "end_line": 22,
+          "label": "proxy config"
+        }
+      ],
+      "pos": [
+        40,
+        460
+      ],
+      "size": [
+        500,
+        64
+      ]
+    },
+    {
+      "id": "keycloak",
+      "type": "external",
+      "label": "Keycloak",
+      "sublabel": "realm agentic-iam, :8080",
+      "tag": "third-party",
+      "explanation": "Public client agentic-iam-console with standard flow and PKCE S256. Observation: directAccessGrantsEnabled is also true on this browser client (the e2e script uses the password grant). Access tokens live 900 s and the console has no refresh handling.",
+      "sources": [
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 31,
+          "end_line": 50,
+          "label": "console client"
+        },
+        {
+          "path": "keycloak/realm-agentic-iam.json",
+          "line": 8,
+          "end_line": 9,
+          "label": "token lifespan"
+        }
+      ],
+      "pos": [
+        620,
+        180
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "ans",
+      "type": "backend",
+      "label": "ANS :8100",
+      "sublabel": "open reads, no token sent",
+      "explanation": "The Agent registry and Naming service pages call http://localhost:8100 directly from the browser (CORS), without a bearer token: GET /api/v1/ans/agents, /capabilities and POST /discover are deliberately unauthenticated. A discovery result authorizes nothing.",
+      "sources": [
+        {
+          "path": "frontend/src/pages/Ans.tsx",
+          "line": 8,
+          "end_line": 25,
+          "label": "direct ANS calls"
+        },
+        {
+          "path": "frontend/src/pages/Agents.tsx",
+          "line": 8,
+          "end_line": 13,
+          "label": "registry status"
+        },
+        {
+          "path": "backend/app/ans/service.py",
+          "line": 14,
+          "end_line": 16,
+          "label": "reads stay open"
+        }
+      ],
+      "pos": [
+        620,
+        320
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "guard",
+      "type": "security",
+      "label": "ControlPlaneGuard",
+      "sublabel": "every read and mutation",
+      "tag": "enforces",
+      "explanation": "Each guarded IAM route names an operation. The guard authenticates the Keycloak bearer token (RS256 via JWKS) and asks the PDP; 401 without credentials, 403 on a policy DENY. Public exceptions are listed by name in an inventory test, e.g. /api/v1/hitl/config (login bootstrap) and /health; /api/v1/hitl/me validates the token in its handler.",
+      "sources": [
+        {
+          "path": "backend/app/controlplane/guard.py",
+          "line": 1,
+          "end_line": 29,
+          "label": "authenticate, then PDP"
+        },
+        {
+          "path": "backend/app/humans/oidc.py",
+          "line": 131,
+          "end_line": 140,
+          "label": "OIDCValidator"
+        }
+      ],
+      "pos": [
+        330,
+        620
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "pdp",
+      "type": "security",
+      "label": "PDP",
+      "sublabel": "control-plane decision",
+      "tag": "decides",
+      "explanation": "decide_control_plane() evaluates package agentic_iam.control_plane through OPA. The human rules (humans.rego) map realm roles to operations, e.g. LOAN_OFFICER may submit a loan workflow; human_read_access lists which reads each role may perform.",
+      "sources": [
+        {
+          "path": "backend/app/authorization/pdp.py",
+          "line": 297,
+          "end_line": 305,
+          "label": "decide_control_plane"
+        },
+        {
+          "path": "policies/control_plane/humans.rego",
+          "line": 329,
+          "end_line": 345,
+          "label": "human read matrix"
+        }
+      ],
+      "pos": [
+        620,
+        620
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "opa",
+      "type": "external",
+      "label": "OPA",
+      "sublabel": "Rego, 127.0.0.1:8181",
+      "tag": "third-party",
+      "explanation": "Open Policy Agent evaluating the Rego modules loaded by the PAP. Unreachable OPA means DENY.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 86,
+          "end_line": 117,
+          "label": "opa service"
+        }
+      ],
+      "pos": [
+        910,
+        620
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "routes",
+      "type": "backend",
+      "label": "IAM API route handlers",
+      "sublabel": "console, audit, loan, hitl, security",
+      "explanation": "Run only after the guard's ALLOW. The console uses console aggregates (/console/overview, /console/health, /console/mcp), audit and integrity, loan workflows, HITL approvals, security (trust, incidents, kill switch), policies, JIT, A2A and credentials routes.",
+      "sources": [
+        {
+          "path": "backend/app/main.py",
+          "line": 377,
+          "end_line": 397,
+          "label": "routers mounted"
+        },
+        {
+          "path": "backend/app/api/routes/console.py",
+          "line": 1,
+          "end_line": 4,
+          "label": "console aggregates"
+        }
+      ],
+      "pos": [
+        40,
+        620
+      ],
+      "size": [
+        210,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Browser (SPA)",
+      "wraps": [
+        "pages",
+        "shell",
+        "poll",
+        "sse"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "IAM API :8000",
+      "wraps": [
+        "guard",
+        "pdp",
+        "routes"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-user-pages",
+      "from": "user",
+      "to": "pages",
+      "label": "navigate",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-shell-kc",
+      "from": "shell",
+      "to": "keycloak",
+      "label": "code + PKCE S256",
+      "variant": "security"
+    },
+    {
+      "id": "c-shell-vite",
+      "from": "shell",
+      "to": "vite",
+      "label": "GET /hitl/config, /hitl/me"
+    },
+    {
+      "id": "c-pages-poll",
+      "from": "pages",
+      "to": "poll",
+      "label": "read pages"
+    },
+    {
+      "id": "c-pages-sse",
+      "from": "pages",
+      "to": "sse",
+      "label": "live audit"
+    },
+    {
+      "id": "c-pages-ans",
+      "from": "pages",
+      "to": "ans",
+      "label": "direct, no token",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-poll-vite",
+      "from": "poll",
+      "to": "vite",
+      "label": "/api + bearer",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-sse-vite",
+      "from": "sse",
+      "to": "vite",
+      "label": "stream + bearer"
+    },
+    {
+      "id": "c-vite-guard",
+      "from": "vite",
+      "to": "guard",
+      "label": "proxy to :8000",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-guard-kc",
+      "from": "guard",
+      "to": "keycloak",
+      "label": "JWKS, RS256",
+      "variant": "security"
+    },
+    {
+      "id": "c-guard-pdp",
+      "from": "guard",
+      "to": "pdp",
+      "label": "may they?",
+      "variant": "security"
+    },
+    {
+      "id": "c-pdp-opa",
+      "from": "pdp",
+      "to": "opa",
+      "label": "Rego",
+      "variant": "security"
+    },
+    {
+      "id": "c-guard-routes",
+      "from": "guard",
+      "to": "routes",
+      "label": "ALLOW only"
+    }
+  ]
+}

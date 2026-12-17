@@ -1,0 +1,53 @@
+PACKAGES (files, lines, fan-out, fan-in):
+  agents           files= 10 lines= 3011 out=13 in= 6
+  ans              files=  5 lines= 1632 out= 8 in= 1
+  api              files= 22 lines= 4225 out=20 in= 3
+  app              files=  1 lines=    0 out= 0 in= 0
+  app.cli          files=  1 lines=  321 out= 5 in= 0
+  app.main         files=  1 lines=  404 out=15 in= 0
+  audit            files=  4 lines=  722 out= 4 in=17
+  authorization    files=  6 lines= 2309 out=13 in= 5
+  banking          files=  3 lines=  636 out= 5 in= 2
+  controlplane     files=  7 lines= 1910 out= 9 in= 6
+  core             files=  4 lines=  957 out= 1 in=23
+  credentials      files= 10 lines= 1935 out= 5 in=11
+  db               files= 22 lines= 3481 out= 2 in=18
+  enforcement      files=  4 lines= 2540 out=10 in= 6
+  hitl             files=  5 lines= 2445 out= 7 in= 5
+  humans           files=  3 lines=  387 out= 4 in= 3
+  identity         files=  7 lines=  717 out= 1 in=16
+  jit              files=  5 lines= 2169 out= 7 in= 5
+  kyc              files=  6 lines= 1240 out= 4 in= 1
+  llm              files=  3 lines=  225 out= 1 in= 2
+  monitoring       files=  2 lines=  371 out= 0 in=17
+  protocols        files= 15 lines= 4551 out= 8 in= 5
+  ratelimit        files=  3 lines=  482 out= 1 in= 1
+  sessions         files=  4 lines=  816 out=11 in= 5
+  trust            files=  3 lines=  588 out= 6 in= 5
+  workflows        files=  4 lines=  611 out= 5 in= 2
+
+CYCLES (strongly connected components > 1):
+   ['core', 'identity']
+   ['audit', 'db']
+   ['agents', 'ans', 'api', 'authorization', 'banking', 'controlplane', 'enforcement', 'hitl', 'jit', 'protocols', 'sessions', 'trust', 'workflows']
+
+MUTUAL (2-cycles) with evidence; lazy = imports inside functions:
+  audit <-> db: 3 / 1 imports; lazy 1/0; e.g. backend/app/audit/service.py:8 | backend/app/db/repositories/audit.py:12
+  sessions <-> trust: 1 / 2 imports; lazy 0/0; e.g. backend/app/sessions/authority.py:83 | backend/app/trust/detector.py:54
+  core <-> identity: 2 / 3 imports; lazy 2/0; e.g. backend/app/core/config.py:765 | backend/app/identity/did.py:19
+  banking <-> enforcement: 4 / 3 imports; lazy 3/3; e.g. backend/app/banking/adapters.py:40 | backend/app/enforcement/tools.py:283
+  api <-> controlplane: 20 / 1 imports; lazy 0/0; e.g. backend/app/api/routes/console.py:30 | backend/app/controlplane/guard.py:38
+  enforcement <-> hitl: 3 / 3 imports; lazy 0/2; e.g. backend/app/enforcement/aem.py:107 | backend/app/hitl/presentation.py:41
+  enforcement <-> jit: 2 / 1 imports; lazy 0/0; e.g. backend/app/enforcement/aem.py:111 | backend/app/jit/presentation.py:16
+  enforcement <-> protocols: 3 / 2 imports; lazy 0/0; e.g. backend/app/enforcement/aem.py:113 | backend/app/protocols/a2a/presentation.py:38
+  agents <-> sessions: 2 / 2 imports; lazy 1/2; e.g. backend/app/agents/delegation.py:70 | backend/app/sessions/authority.py:288
+  agents <-> workflows: 4 / 1 imports; lazy 3/0; e.g. backend/app/agents/service.py:45 | backend/app/workflows/loan.py:39
+  authorization <-> controlplane: 1 / 1 imports; lazy 1/0; e.g. backend/app/authorization/pdp.py:317 | backend/app/controlplane/guard.py:40
+  authorization <-> protocols: 2 / 1 imports; lazy 0/0; e.g. backend/app/authorization/pip.py:63 | backend/app/protocols/mcp/protocol.py:56
+  authorization <-> enforcement: 1 / 3 imports; lazy 1/1; e.g. backend/app/authorization/pip.py:449 | backend/app/enforcement/aem.py:88
+
+LAYER VIOLATIONS (non-http -> api/main; core/db -> domain):
+  db -> audit: 1  ['backend/app/db/repositories/audit.py:12']
+  controlplane -> api: 1  ['backend/app/controlplane/guard.py:38']
+  core -> identity: 2  ['backend/app/core/config.py:765', 'backend/app/core/config.py:771']
+  ans -> api: 2  ['backend/app/ans/service.py:48', 'backend/app/ans/service.py:49']

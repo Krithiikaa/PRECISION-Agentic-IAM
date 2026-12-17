@@ -1,0 +1,2308 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "29d34c012aa71a3a3753565ca0de5b69734a7716",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": "https://github.com/Krithiikaa/PRECISION-Agentic-IAM.git",
+    "language": "py",
+    "adapter": "pyright-parser@1.1.414/python-3.14",
+    "adapterRevision": 17,
+    "snapshotId": "35494c920a0ae3c55146509f42482892b9d0e8c0bdf773992de7496df34deabb"
+  },
+  "rules": [
+    "coupling/import-cycle",
+    "coupling/cycle",
+    "coupling/hub",
+    "coupling/concentration",
+    "coupling/internal-leak",
+    "architecture/boundary",
+    "complexity/function"
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 12,
+    "info": 33,
+    "suppressed": 0
+  },
+  "analysis": {
+    "analyzer": {
+      "name": "@archify/code-analysis",
+      "version": "0.1.0-dev.1"
+    },
+    "language": "py",
+    "adapter": "pyright-parser@1.1.414/python-3.14",
+    "adapterRevision": 17,
+    "configDigest": "a473d05e25a6cd4bd61e2238d0a1b711bcddb3c311cd2c7f9096b8304b53592f",
+    "ruleVersions": {
+      "architecture/boundary": 1,
+      "complexity/function": 1,
+      "coupling/concentration": 1,
+      "coupling/cycle": 2,
+      "coupling/hub": 1,
+      "coupling/import-cycle": 3,
+      "coupling/internal-leak": 1
+    },
+    "coverage": {
+      "files": 198,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "parseErrors": []
+    }
+  },
+  "diagnostics": [
+    {
+      "id": "COMP-a44509de019f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "DelegationService._narrow in backend/app/agents/delegation.py has cyclomatic complexity 15 (30 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/agents/delegation.py",
+        "function": "DelegationService._narrow",
+        "line": 298,
+        "endLine": 327
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 3,
+        "deepestLine": 315,
+        "length": 30
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/agents/delegation.py"
+        ],
+        "lines": [
+          298,
+          327
+        ],
+        "sha256": "50f97fd1417815f7f0d5b91d659a00e784a2f843c0ba18470be9406c28fbfccb"
+      }
+    },
+    {
+      "id": "COMP-7d000bc1db2c",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "DelegationService._spawn in backend/app/agents/delegation.py has cyclomatic complexity 20 (94 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/agents/delegation.py",
+        "function": "DelegationService._spawn",
+        "line": 153,
+        "endLine": 246
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 1,
+        "deepestLine": 158,
+        "length": 94
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/agents/delegation.py"
+        ],
+        "lines": [
+          153,
+          246
+        ],
+        "sha256": "012f875d3a57169dd996b49068be3ea90e49cc82d284ba9c32ff1a6a7f7ed297"
+      }
+    },
+    {
+      "id": "COMP-809042b79a18",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "AgentRegistry.create_agent in backend/app/agents/registry.py has cyclomatic complexity 19 (150 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/agents/registry.py",
+        "function": "AgentRegistry.create_agent",
+        "line": 87,
+        "endLine": 236
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 2,
+        "deepestLine": 99,
+        "length": 150
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/agents/registry.py"
+        ],
+        "lines": [
+          87,
+          236
+        ],
+        "sha256": "061f79e2f8113c1d110ed3107640511bc2e20d90a57eb8488559f0503a57815d"
+      }
+    },
+    {
+      "id": "COMP-48ca3fa37ef7",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "create_agent_service.<locals>.lifespan in backend/app/agents/service.py has cyclomatic complexity 15 (193 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/agents/service.py",
+        "function": "create_agent_service.<locals>.lifespan",
+        "line": 261,
+        "endLine": 453
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 303,
+        "length": 193
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/agents/service.py"
+        ],
+        "lines": [
+          261,
+          453
+        ],
+        "sha256": "21d49c4cd2cc41c3eae46e3e7689ab622f1966d11b18e2d0edba8337e8e89352"
+      }
+    },
+    {
+      "id": "COMP-6b636b9298bd",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "DiscoveryEngine._evaluate in backend/app/ans/discovery.py has cyclomatic complexity 34 (90 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/ans/discovery.py",
+        "function": "DiscoveryEngine._evaluate",
+        "line": 222,
+        "endLine": 311
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 34,
+        "nesting": 2,
+        "deepestLine": 232,
+        "length": 90
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/ans/discovery.py"
+        ],
+        "lines": [
+          222,
+          311
+        ],
+        "sha256": "9c815e768a9a2e4288200008772a013aa543f6e422f60f6ab61eee104874efb3"
+      }
+    },
+    {
+      "id": "COMP-2333b1f7e491",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "ANSRegistry.register in backend/app/ans/registry.py has cyclomatic complexity 17 (167 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/ans/registry.py",
+        "function": "ANSRegistry.register",
+        "line": 159,
+        "endLine": 325
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 1,
+        "deepestLine": 201,
+        "length": 167
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/ans/registry.py"
+        ],
+        "lines": [
+          159,
+          325
+        ],
+        "sha256": "9086ac24eb1dca3fe53b80730a7f1a52cfdfdc98a1f3d7bd2ccd7f4d6429d9f0"
+      }
+    },
+    {
+      "id": "COMP-21100c1b73ad",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "_prober in backend/app/ans/service.py has nesting depth 6 (22 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/ans/service.py",
+        "function": "_prober",
+        "line": 260,
+        "endLine": 281
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 6,
+        "nesting": 6,
+        "deepestLine": 272,
+        "length": 22
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/ans/service.py"
+        ],
+        "lines": [
+          260,
+          281
+        ],
+        "sha256": "8f2c3372d2ec2415a83c08c0887d987df61d25e400921e72fec2ad7b84b5ac6b"
+      }
+    },
+    {
+      "id": "COMP-7fd3d310b4bb",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "mcp_post in backend/app/api/routes/mcp.py has cyclomatic complexity 26 (246 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/api/routes/mcp.py",
+        "function": "mcp_post",
+        "line": 214,
+        "endLine": 459
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 26,
+        "nesting": 2,
+        "deepestLine": 347,
+        "length": 246
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/api/routes/mcp.py"
+        ],
+        "lines": [
+          214,
+          459
+        ],
+        "sha256": "171add3c2bab5b07be81781d6f003b4386f687a0ff1dfabd41b89834850bf9f5"
+      }
+    },
+    {
+      "id": "COMP-82bb00e264c6",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "ChainVerifier.feed in backend/app/audit/integrity.py has cyclomatic complexity 16 (38 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/audit/integrity.py",
+        "function": "ChainVerifier.feed",
+        "line": 298,
+        "endLine": 335
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 3,
+        "deepestLine": 325,
+        "length": 38
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/audit/integrity.py"
+        ],
+        "lines": [
+          298,
+          335
+        ],
+        "sha256": "1a7753ded794a32e255b90d45ad65d7615db971a100b37a01ebe199161198e34"
+      }
+    },
+    {
+      "id": "COMP-53384c985902",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "PolicyDecisionPoint.decide in backend/app/authorization/pdp.py has cyclomatic complexity 19 (224 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/authorization/pdp.py",
+        "function": "PolicyDecisionPoint.decide",
+        "line": 71,
+        "endLine": 294
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 2,
+        "deepestLine": 106,
+        "length": 224
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/authorization/pdp.py"
+        ],
+        "lines": [
+          71,
+          294
+        ],
+        "sha256": "79dfcd9735f1c2044e35e452393242478cef0f0d6121c24c4d498849fc9bb0c4"
+      }
+    },
+    {
+      "id": "COMP-23020167c0ae",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "record_outcome in backend/app/banking/store.py has cyclomatic complexity 21 (47 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/banking/store.py",
+        "function": "record_outcome",
+        "line": 340,
+        "endLine": 386
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 1,
+        "deepestLine": 345,
+        "length": 47
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/banking/store.py"
+        ],
+        "lines": [
+          340,
+          386
+        ],
+        "sha256": "432a70526d58a3c8cec545a5687b85702e8d17025412c6d18d34ff66d1bc82e4"
+      }
+    },
+    {
+      "id": "COMP-077bfb6e6a2e",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "ControlPlaneAuthenticator.authenticate in backend/app/controlplane/authenticator.py has cyclomatic complexity 27 (247 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/controlplane/authenticator.py",
+        "function": "ControlPlaneAuthenticator.authenticate",
+        "line": 175,
+        "endLine": 421
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 27,
+        "nesting": 1,
+        "deepestLine": 241,
+        "length": 247
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/controlplane/authenticator.py"
+        ],
+        "lines": [
+          175,
+          421
+        ],
+        "sha256": "7e4376156107a899e1d4df1b929abdbb8e172024f2cd035c21c140e612a39de2"
+      }
+    },
+    {
+      "id": "COMP-1d9366388a88",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "Settings._production_requires_tls in backend/app/core/config.py has cyclomatic complexity 15 (128 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/core/config.py",
+        "function": "Settings._production_requires_tls",
+        "line": 501,
+        "endLine": 628
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 603,
+        "length": 128
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/core/config.py"
+        ],
+        "lines": [
+          501,
+          628
+        ],
+        "sha256": "62bb2c8720c06b63e5d334165e374e849cfca042e152518fbe220ef116073819"
+      }
+    },
+    {
+      "id": "COMP-56faa63db62f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "PresentationVerifier.verify in backend/app/credentials/presenter.py has cyclomatic complexity 27 (235 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/credentials/presenter.py",
+        "function": "PresentationVerifier.verify",
+        "line": 204,
+        "endLine": 438
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 27,
+        "nesting": 2,
+        "deepestLine": 324,
+        "length": 235
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/credentials/presenter.py"
+        ],
+        "lines": [
+          204,
+          438
+        ],
+        "sha256": "6243a409a153e020b2f7997e32578a825396f18d6f467db7a30c4cbc69066b27"
+      }
+    },
+    {
+      "id": "COMP-142553db0687",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "CredentialVerifier.verify in backend/app/credentials/verifier.py has cyclomatic complexity 60 (237 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/credentials/verifier.py",
+        "function": "CredentialVerifier.verify",
+        "line": 129,
+        "endLine": 365
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 60,
+        "nesting": 3,
+        "deepestLine": 334,
+        "length": 237
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/credentials/verifier.py"
+        ],
+        "lines": [
+          129,
+          365
+        ],
+        "sha256": "ae1ca3fdecbc29742e7193a1b0a759ecd834e5d2e6d1cd936c68f095dd8752f3"
+      }
+    },
+    {
+      "id": "COMP-b9c7b5c5d2c3",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "AdapterEnforcementMiddleware.enforce in backend/app/enforcement/aem.py has cyclomatic complexity 27 (331 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/enforcement/aem.py",
+        "function": "AdapterEnforcementMiddleware.enforce",
+        "line": 266,
+        "endLine": 596
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 27,
+        "nesting": 2,
+        "deepestLine": 398,
+        "length": 331
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/enforcement/aem.py"
+        ],
+        "lines": [
+          266,
+          596
+        ],
+        "sha256": "5d0e31e5534b01b65b0f26696a116725a706016dfb13441faca3e13b875d5c28"
+      }
+    },
+    {
+      "id": "COMP-6b8d0147a492",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "AdapterEnforcementMiddleware.enforce_a2a in backend/app/enforcement/aem.py has cyclomatic complexity 44 (483 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/enforcement/aem.py",
+        "function": "AdapterEnforcementMiddleware.enforce_a2a",
+        "line": 599,
+        "endLine": 1081
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 44,
+        "nesting": 2,
+        "deepestLine": 702,
+        "length": 483
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/enforcement/aem.py"
+        ],
+        "lines": [
+          599,
+          1081
+        ],
+        "sha256": "a42cfe7de626ab8deb6733a1962c34142e0261569adac2e0b5846d1f4af318b7"
+      }
+    },
+    {
+      "id": "COMP-a9337cd1bdd4",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "AdapterEnforcementMiddleware.issue_jit_grant in backend/app/enforcement/aem.py has cyclomatic complexity 21 (173 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/enforcement/aem.py",
+        "function": "AdapterEnforcementMiddleware.issue_jit_grant",
+        "line": 1176,
+        "endLine": 1348
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 1,
+        "deepestLine": 1260,
+        "length": 173
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/enforcement/aem.py"
+        ],
+        "lines": [
+          1176,
+          1348
+        ],
+        "sha256": "c76e378b6ac4823e44329e042a1c73167bd5833b03012c6d3b44f189079e1554"
+      }
+    },
+    {
+      "id": "COMP-8dbda7515c41",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "verify_artifact in backend/app/hitl/artifact.py has cyclomatic complexity 42 (269 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/hitl/artifact.py",
+        "function": "verify_artifact",
+        "line": 354,
+        "endLine": 622
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 42,
+        "nesting": 2,
+        "deepestLine": 441,
+        "length": 269
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/hitl/artifact.py"
+        ],
+        "lines": [
+          354,
+          622
+        ],
+        "sha256": "07cbb9a649882ebb74107f6dccc80c54e56e99f02f36cbd3789f2f84b9c90de2"
+      }
+    },
+    {
+      "id": "COMP-5814c856c683",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "ApprovalService.fact_for in backend/app/hitl/service.py has cyclomatic complexity 19 (130 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/hitl/service.py",
+        "function": "ApprovalService.fact_for",
+        "line": 865,
+        "endLine": 994
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 2,
+        "deepestLine": 936,
+        "length": 130
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/hitl/service.py"
+        ],
+        "lines": [
+          865,
+          994
+        ],
+        "sha256": "b9e9e65b263e50c5baecab3a51509a4c58eebb7eebf8f18531993f5139b12e5b"
+      }
+    },
+    {
+      "id": "COMP-8ed554a01220",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "OIDCValidator.validate in backend/app/humans/oidc.py has cyclomatic complexity 16 (79 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/humans/oidc.py",
+        "function": "OIDCValidator.validate",
+        "line": 172,
+        "endLine": 250
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 1,
+        "deepestLine": 174,
+        "length": 79
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/humans/oidc.py"
+        ],
+        "lines": [
+          172,
+          250
+        ],
+        "sha256": "a17938a8d35871adaaf449a074dc794e20699c4a615ec0d26c8e29f767bace16"
+      }
+    },
+    {
+      "id": "COMP-78bc44b483a3",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "verify_grant in backend/app/jit/grant.py has cyclomatic complexity 44 (227 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/jit/grant.py",
+        "function": "verify_grant",
+        "line": 373,
+        "endLine": 599
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 44,
+        "nesting": 2,
+        "deepestLine": 457,
+        "length": 227
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/jit/grant.py"
+        ],
+        "lines": [
+          373,
+          599
+        ],
+        "sha256": "eca2bc45ff5ec521d7814358164598b159962ed32144a69f44006af46a40a68e"
+      }
+    },
+    {
+      "id": "COMP-e83da405a854",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "JITService.fact_for in backend/app/jit/service.py has cyclomatic complexity 16 (116 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/jit/service.py",
+        "function": "JITService.fact_for",
+        "line": 370,
+        "endLine": 485
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 2,
+        "deepestLine": 394,
+        "length": 116
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/jit/service.py"
+        ],
+        "lines": [
+          370,
+          485
+        ],
+        "sha256": "88808e62d87bd9fb26924dc359e213d237c16d5c80b61dbb6c00ba3785c004d4"
+      }
+    },
+    {
+      "id": "COMP-2e871bf1ec0e",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "JITService.record_use in backend/app/jit/service.py has cyclomatic complexity 19 (123 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/jit/service.py",
+        "function": "JITService.record_use",
+        "line": 488,
+        "endLine": 610
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 1,
+        "deepestLine": 519,
+        "length": 123
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/jit/service.py"
+        ],
+        "lines": [
+          488,
+          610
+        ],
+        "sha256": "18c8e99b9a70ff561dc9af7e688cce3dfb78819f8646268bd0e1b6e23b614850"
+      }
+    },
+    {
+      "id": "COMP-1a4a0387b973",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "download in backend/app/kyc/sanctions.py has nesting depth 5 (19 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/kyc/sanctions.py",
+        "function": "download",
+        "line": 251,
+        "endLine": 269
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 5,
+        "nesting": 5,
+        "deepestLine": 265,
+        "length": 19
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/kyc/sanctions.py"
+        ],
+        "lines": [
+          251,
+          269
+        ],
+        "sha256": "5b5e9fa0ed408da8d71d6f3aec33259b2123014ac30bde98fa25a5aaebb69422"
+      }
+    },
+    {
+      "id": "COMP-58734386837e",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "parse_ofac in backend/app/kyc/sanctions.py has cyclomatic complexity 20 and nesting depth 5 (41 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/kyc/sanctions.py",
+        "function": "parse_ofac",
+        "line": 197,
+        "endLine": 237
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 5,
+        "deepestLine": 214,
+        "length": 41
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/kyc/sanctions.py"
+        ],
+        "lines": [
+          197,
+          237
+        ],
+        "sha256": "3aec43696af6f44191c8f77851b2822bda4752b1912889f6cca8a097e8450a7b"
+      }
+    },
+    {
+      "id": "COMP-0e7c08da5b38",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "parse_un in backend/app/kyc/sanctions.py has cyclomatic complexity 34 (45 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/kyc/sanctions.py",
+        "function": "parse_un",
+        "line": 145,
+        "endLine": 189
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 34,
+        "nesting": 3,
+        "deepestLine": 163,
+        "length": 45
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/kyc/sanctions.py"
+        ],
+        "lines": [
+          145,
+          189
+        ],
+        "sha256": "6a08cad55622818c064677b8d578f19fee4c6607342d7e3a13beb224c1c37d6c"
+      }
+    },
+    {
+      "id": "COMP-38cc081739b5",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "jaro_winkler in backend/app/kyc/screening.py has cyclomatic complexity 15 (34 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/kyc/screening.py",
+        "function": "jaro_winkler",
+        "line": 46,
+        "endLine": 79
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 3,
+        "deepestLine": 58,
+        "length": 34
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/kyc/screening.py"
+        ],
+        "lines": [
+          46,
+          79
+        ],
+        "sha256": "326e37dd4eab3e9d5b981723feceb888fe139f773e2d5868a6f48c309135a0f6"
+      }
+    },
+    {
+      "id": "COMP-7e49db523586",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "_anomaly_detector in backend/app/main.py has nesting depth 5 (47 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/main.py",
+        "function": "_anomaly_detector",
+        "line": 99,
+        "endLine": 145
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 10,
+        "nesting": 5,
+        "deepestLine": 138,
+        "length": 47
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/main.py"
+        ],
+        "lines": [
+          99,
+          145
+        ],
+        "sha256": "d3342d5b22f98e8694c0b8f6b81a6a297e567c547775c99faa11a52cd799dbca"
+      }
+    },
+    {
+      "id": "COMP-30d49c3a0f7d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "_audit_integrity in backend/app/main.py has nesting depth 5 (46 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/main.py",
+        "function": "_audit_integrity",
+        "line": 148,
+        "endLine": 193
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 7,
+        "nesting": 5,
+        "deepestLine": 174,
+        "length": 46
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/main.py"
+        ],
+        "lines": [
+          148,
+          193
+        ],
+        "sha256": "85cdb4245e1217f98547ca3454445e713f2452e3a5edccabf945d3880720f9a6"
+      }
+    },
+    {
+      "id": "COMP-43765a496c3f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "lifespan in backend/app/main.py has cyclomatic complexity 15 (148 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/main.py",
+        "function": "lifespan",
+        "line": 197,
+        "endLine": 344
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 3,
+        "deepestLine": 333,
+        "length": 148
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/main.py"
+        ],
+        "lines": [
+          197,
+          344
+        ],
+        "sha256": "d5876f285fb59665b67c361187b6bff9e5bc68e2289fc0a7ae460c7c2cc2bad5"
+      }
+    },
+    {
+      "id": "COMP-36b267acba50",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "verify_envelope in backend/app/protocols/a2a/envelope.py has cyclomatic complexity 50 (294 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/protocols/a2a/envelope.py",
+        "function": "verify_envelope",
+        "line": 529,
+        "endLine": 822
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 50,
+        "nesting": 2,
+        "deepestLine": 704,
+        "length": 294
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/protocols/a2a/envelope.py"
+        ],
+        "lines": [
+          529,
+          822
+        ],
+        "sha256": "b5eadef4b4985f5f03dcf21ae6217953cb1a2a4d8ed046962e4abb71319f22eb"
+      }
+    },
+    {
+      "id": "COMP-c9b78363631a",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "verify_response in backend/app/protocols/a2a/envelope.py has cyclomatic complexity 18 (85 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/protocols/a2a/envelope.py",
+        "function": "verify_response",
+        "line": 825,
+        "endLine": 909
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 1,
+        "deepestLine": 847,
+        "length": 85
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/protocols/a2a/envelope.py"
+        ],
+        "lines": [
+          825,
+          909
+        ],
+        "sha256": "654df29edc56ef1a5d080276db11faf1797d3a767338c2ec47f760b392bf19ee"
+      }
+    },
+    {
+      "id": "COMP-9599132dda8a",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "validate_arguments in backend/app/protocols/mcp/arguments.py has cyclomatic complexity 21 (94 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/protocols/mcp/arguments.py",
+        "function": "validate_arguments",
+        "line": 72,
+        "endLine": 165
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 2,
+        "deepestLine": 139,
+        "length": 94
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/protocols/mcp/arguments.py"
+        ],
+        "lines": [
+          72,
+          165
+        ],
+        "sha256": "ca5a505e331e90a6cb46af7570f347036c29de1bc4c176e675b0027dd8175587"
+      }
+    },
+    {
+      "id": "COMP-bce341b8176d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "MCPTokenValidator.validate in backend/app/protocols/mcp/auth.py has cyclomatic complexity 17 (122 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/protocols/mcp/auth.py",
+        "function": "MCPTokenValidator.validate",
+        "line": 207,
+        "endLine": 328
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 1,
+        "deepestLine": 214,
+        "length": 122
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/protocols/mcp/auth.py"
+        ],
+        "lines": [
+          207,
+          328
+        ],
+        "sha256": "315a7d3b86b997881ef64cf71fe8c259cdd1a6f60f55d57ffa2c903bc5043597"
+      }
+    },
+    {
+      "id": "COMP-638d9341fb86",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "MCPServer.handle_tools_call in backend/app/protocols/mcp/protocol.py has cyclomatic complexity 17 (272 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/protocols/mcp/protocol.py",
+        "function": "MCPServer.handle_tools_call",
+        "line": 275,
+        "endLine": 546
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 1,
+        "deepestLine": 286,
+        "length": 272
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/protocols/mcp/protocol.py"
+        ],
+        "lines": [
+          275,
+          546
+        ],
+        "sha256": "612d45ec9fc9a23e5fb6f6ec6347eb82627da8284d5fb41b7ce7564da685e46a"
+      }
+    },
+    {
+      "id": "COMP-4507b4d2efe7",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "SessionAuthority.contain in backend/app/sessions/authority.py has cyclomatic complexity 15 (140 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/sessions/authority.py",
+        "function": "SessionAuthority.contain",
+        "line": 252,
+        "endLine": 391
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 336,
+        "length": 140
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/sessions/authority.py"
+        ],
+        "lines": [
+          252,
+          391
+        ],
+        "sha256": "6232833bd032aef6c481d7f243add6d40b2fb3aeb3d6d81e59c9d2a8cd4e7d50"
+      }
+    },
+    {
+      "id": "COMP-1b6739492e3d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "SessionAuthority.impact in backend/app/sessions/authority.py has cyclomatic complexity 18 (97 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/sessions/authority.py",
+        "function": "SessionAuthority.impact",
+        "line": 151,
+        "endLine": 247
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 0,
+        "deepestLine": 151,
+        "length": 97
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/sessions/authority.py"
+        ],
+        "lines": [
+          151,
+          247
+        ],
+        "sha256": "4c7c47a23d8b309928d7b5c088afccc7ffa7c24ed73f428a06db9ff7971cdfd9"
+      }
+    },
+    {
+      "id": "COMP-778e29948327",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "subscribe in backend/app/sessions/subscriber.py has nesting depth 5 (29 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/sessions/subscriber.py",
+        "function": "subscribe",
+        "line": 53,
+        "endLine": 81
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 9,
+        "nesting": 5,
+        "deepestLine": 66,
+        "length": 29
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/sessions/subscriber.py"
+        ],
+        "lines": [
+          53,
+          81
+        ],
+        "sha256": "0c7226c740f50c4fbece5e8ed01c6d21fbd178913acbbbaed4862ff148e4f9a5"
+      }
+    },
+    {
+      "id": "COMP-3e45e11af6d3",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "AnomalyDetector._evaluate in backend/app/trust/detector.py has cyclomatic complexity 24 (73 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/trust/detector.py",
+        "function": "AnomalyDetector._evaluate",
+        "line": 256,
+        "endLine": 328
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 24,
+        "nesting": 3,
+        "deepestLine": 316,
+        "length": 73
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/trust/detector.py"
+        ],
+        "lines": [
+          256,
+          328
+        ],
+        "sha256": "9fc6ac6bf960626bfa07a99b32f316bf6eb12814cbf04ad0fdd69d368511e0cf"
+      }
+    },
+    {
+      "id": "COMP-414fb303ff52",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "LoanWorkflowRunner._decide in backend/app/workflows/loan.py has cyclomatic complexity 15 (34 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/workflows/loan.py",
+        "function": "LoanWorkflowRunner._decide",
+        "line": 209,
+        "endLine": 242
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 1,
+        "deepestLine": 217,
+        "length": 34
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/workflows/loan.py"
+        ],
+        "lines": [
+          209,
+          242
+        ],
+        "sha256": "73314e631de551aff53a996e2bc7a68ee35b1e557e1fc6cadb8e3b63bef72b28"
+      }
+    },
+    {
+      "id": "COMP-743199ae72da",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "LoanWorkflowRunner.run_once in backend/app/workflows/loan.py has cyclomatic complexity 15 (52 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "backend/app/workflows/loan.py",
+        "function": "LoanWorkflowRunner.run_once",
+        "line": 135,
+        "endLine": 186
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 180,
+        "length": 52
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "backend/app/workflows/loan.py"
+        ],
+        "lines": [
+          135,
+          186
+        ],
+        "sha256": "adda5a88e8490412d55eec46d2821973ed39a6cff38c79eada7590af571ae9d3"
+      }
+    },
+    {
+      "id": "COMP-93466034b7e1",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "transitions in frontend/e2e/phase12_ui_e2e.py has cyclomatic complexity 15 (37 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "frontend/e2e/phase12_ui_e2e.py",
+        "function": "transitions",
+        "line": 233,
+        "endLine": 269
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 240,
+        "length": 37
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "frontend/e2e/phase12_ui_e2e.py"
+        ],
+        "lines": [
+          233,
+          269
+        ],
+        "sha256": "008d65c7d2b0eb005e807bf9edc94f3d347ab763d35d2c1179d28654185d7b5d"
+      }
+    },
+    {
+      "id": "COMP-02f7f5d9ecc4",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "main in scripts/provision_mcp_clients.py has cyclomatic complexity 18 (83 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "scripts/provision_mcp_clients.py",
+        "function": "main",
+        "line": 259,
+        "endLine": 341
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 3,
+        "deepestLine": 307,
+        "length": 83
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "scripts/provision_mcp_clients.py"
+        ],
+        "lines": [
+          259,
+          341
+        ],
+        "sha256": "b8874117b12eb620649285afb2ec8e3de4f65d8e9ebb68b99f6591582e1287ea"
+      }
+    },
+    {
+      "id": "COMP-74f4ebe988b9",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "main in scripts/verify_audit_chain.py has cyclomatic complexity 20 (101 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "scripts/verify_audit_chain.py",
+        "function": "main",
+        "line": 36,
+        "endLine": 136
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 4,
+        "deepestLine": 112,
+        "length": 101
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "scripts/verify_audit_chain.py"
+        ],
+        "lines": [
+          36,
+          136
+        ],
+        "sha256": "dd2e32d262c20d508fe2627a2d240524fffd53c530765db336d374599394c035"
+      }
+    }
+  ]
+}

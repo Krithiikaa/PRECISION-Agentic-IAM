@@ -1,0 +1,93 @@
+<section class="chapter" id="ch-authz">
+<h1 id="authorization-and-enforcement">Authorization and Enforcement</h1>
+<p class="lead">Every protected action is decided per request by a policy engine and executed only through one enforcement point. This chapter separates the five components involved: the PIP gathers facts, the PDP decides, OPA evaluates the policy, the PAP manages policies, and the AEM enforces.</p>
+
+<div class="defn"><div><span class="t">In simple terms</span>Think of a bank vault. The <b>PIP</b> is the clerk who collects the paperwork: who you are, what certificates you hold, how much money is involved, whether a manager signed. The <b>PDP</b> reads the rule book and says yes or no. The <b>AEM</b> is the guard at the door, who opens it only with the PDP's yes, and only once.</div><div><span class="t">Precisely</span>PIP = <code>authorization/pip.py</code> (<code>PolicyInformationPoint.collect</code>). PDP = <code>authorization/pdp.py</code> (<code>PolicyDecisionPoint.decide</code>), which calls OPA at <code>/v1/data/agentic_iam/authz/decision</code>. PAP = <code>authorization/pap.py</code>. AEM = <code>enforcement/aem.py</code> (<code>AdapterEnforcementMiddleware.enforce</code>), the policy enforcement point (PEP).</div></div>
+
+<h2>Responsibilities: PDP decides, AEM enforces</h2>
+<table class="fixed dense" data-caption="Separation of authorization responsibilities (verified in code)">
+<colgroup><col style="width:12%"><col style="width:40%"><col style="width:30%"><col></colgroup>
+<tr><th>Component</th><th>Does</th><th>Never does</th><th>Evidence</th></tr>
+<tr><td>PIP</td><td>Resolves the subject. Re-verifies the subject's credentials live with the Phase 2 verifier, bound to the subject. Reads resource <b>material attributes server-side</b> (for example <code>amount_inr</code>). Collects the delegation chain, approval fact, JIT fact, trust level and session (kill-switch) state.</td><td>Decides. Any exception becomes DENY <code>AUTHORIZATION_UNAVAILABLE</code>.</td><td><code>pip.py:204-456</code></td></tr>
+<tr><td>PDP</td><td>Validates the request, strips self-asserted context keys, calls OPA (5 s timeout) and validates the verdict. Persists a decision record with stages and policy version, and emits audit events.</td><td>Executes tools.</td><td><code>pdp.py:71-512</code></td></tr>
+<tr><td>OPA / Rego</td><td>Holds every threshold and rule. Combines with deny-overrides: any deny gives DENY; otherwise any human-required gives HUMAN_APPROVAL_REQUIRED; otherwise any allow gives ALLOW; otherwise DENY <code>NO_MATCHING_POLICY</code>.</td><td>Reads caller-supplied facts. Policies read only <code>input.pip</code>.</td><td><code>policies/decision.rego:86-112</code></td></tr>
+<tr><td>AEM</td><td>Builds the request from the <b>tool specification</b>, not from the caller. Asks the PDP and branches only on the verdict. Opens an approval on HUMAN_APPROVAL_REQUIRED. Consumes the approval or JIT use atomically, mints a single-use grant, executes and audits.</td><td>Compares amounts, roles or capabilities. No Python threshold exists (asserted by <code>test_loan_amount_policy.py::test_no_amount_threshold_comparison_exists_in_the_application</code>).</td><td><code>aem.py:266-596</code>; <code>test_aem_enforcement.py::test_the_aem_does_not_second_guess_the_pdp</code></td></tr>
+<tr><td>PAP</td><td>Loads modules and data from <code>policies/manifest.json</code> into OPA. Supports activate and deactivate, and a reconciler every 15 s restores modules after an OPA restart. Detects drift by SHA-256.</td><td>Versions history or rollback. Policies are pushed individually, not as signed OPA bundles.</td><td><code>pap.py:274-550</code>; <code>main.py:76</code></td></tr>
+</table>
+
+<figure class="diagram" data-src="06-authorization-pipeline">Per-action authorization. The rate limiter and ControlPlaneGuard authenticate the caller. The AEM builds the request from the tool specification, the PIP collects fresh facts, OPA decides, and the AEM enforces with a single-use grant. Failure branches are drawn where they occur.</figure>
+
+<h2>The data-plane pipeline step by step</h2>
+<p>There are five entry points: <code>POST /api/v1/authorize</code> (PDP only), <code>POST /api/v1/enforce</code> (the AEM), MCP <code>tools/call</code>, <code>POST /api/v1/a2a/transactions</code> and <code>POST /api/v1/jit/request</code>. All of them reach <code>PolicyDecisionPoint.decide</code>.</p>
+<table class="fixed dense" data-caption="Verified pipeline order (dossier B §2; file:line in backend/app)">
+<colgroup><col style="width:4%"><col style="width:40%"><col style="width:22%"><col></colgroup>
+<tr><th>#</th><th>Step</th><th>Location</th><th>Failure result</th></tr>
+<tr><td>0</td><td>Rate-limit middleware (outermost)</td><td><code>ratelimit/middleware.py:164-220</code></td><td>429, or 503 when Redis is down and the policy is fail_closed</td></tr>
+<tr><td>1–2</td><td>ControlPlaneGuard authenticates the caller (machine proof) and decides <code>aem_enforce</code> in control-plane Rego. An agent may act only as itself.</td><td><code>controlplane/guard.py:459-566</code></td><td>401 / 403 <code>PRINCIPAL_IS_NOT_THE_SUBJECT</code></td></tr>
+<tr><td>3–5</td><td>AEM looks up the tool and audits <code>AEM_INTERCEPT</code>. Action and resource come from the ToolSpec.</td><td><code>aem.py:293-334</code></td><td>404 for an unknown tool</td></tr>
+<tr><td>6–7</td><td>PDP validates the request and audits <code>AUTHORIZATION_REQUESTED</code>.</td><td><code>pdp.py:97-126</code></td><td>DENY <code>MALFORMED_REQUEST</code>; OPA is never called</td></tr>
+<tr><td>8–9</td><td>PIP collects facts (see table above).</td><td><code>pip.py:204-298</code></td><td>DENY <code>AUTHORIZATION_UNAVAILABLE</code></td></tr>
+<tr><td>10–11</td><td>Self-asserted keys (allow, decision, approval, jit, trust_score…) are stripped and logged, and the OPA input is built.</td><td><code>contracts.py:379-424</code>; <code>pdp.py:421-440</code></td><td>— (the keys are recorded as rejected)</td></tr>
+<tr><td>12–13</td><td>OPA is evaluated and the verdict must be ALLOW, DENY or HUMAN_APPROVAL_REQUIRED.</td><td><code>opa.py:117-150</code>; <code>pdp.py:185-226</code></td><td>DENY <code>AUTHORIZATION_UNAVAILABLE</code> (fail closed)</td></tr>
+<tr><td>14–15</td><td>Decision record persisted; <code>OPA_DECISION</code>, <code>PDP_EVALUATION</code> and <code>POLICY_*</code> events emitted.</td><td><code>pdp.py:228-512</code></td><td>—</td></tr>
+<tr><td>16</td><td>HUMAN_APPROVAL_REQUIRED: the AEM opens an approval with N read from the Rego result.</td><td><code>aem.py:345-371,1404-1443</code></td><td>Blocked until approved</td></tr>
+<tr><td>17</td><td>Any other non-ALLOW: <code>AEM_BLOCKED</code>.</td><td><code>aem.py:373-457</code></td><td>The tool is never called</td></tr>
+<tr><td>18–19</td><td>ALLOW: consume the approval, then spend one JIT use, both atomically, before the tool runs.</td><td><code>aem.py:463-530</code></td><td><code>APPROVAL_ALREADY_CONSUMED</code> / <code>JIT_GRANT_EXHAUSTED</code></td></tr>
+<tr><td>20–22</td><td>Mint an in-memory single-use <code>EnforcementGrant</code>, execute the tool (durable tools inside a SAVEPOINT), audit <code>AEM_ALLOWED</code> and <code>TOOL_EXECUTED</code>.</td><td><code>aem.py:533-589</code>; <code>tools.py:142-207</code></td><td>Tool exception: <code>executed=False</code> (logged, no audit event)</td></tr>
+</table>
+
+<h2>Policy catalogue</h2>
+<p><code>policies/manifest.json</code> declares 21 Rego modules and 4 data documents. The data-plane modules merge into package <code>agentic_iam.authz</code>. JIT issuance and the control plane have their own entry points.</p>
+<table class="fixed dense" data-caption="Rego modules and what they decide">
+<colgroup><col style="width:26%"><col style="width:36%"><col></colgroup>
+<tr><th>Module</th><th>Decides</th><th>Key thresholds / reasons</th></tr>
+<tr><td><code>decision.rego</code></td><td>Combining (deny-overrides) and helpers over verified credentials</td><td>Default <code>NO_MATCHING_POLICY</code></td></tr>
+<tr><td><code>loan/credit.rego</code>, <code>loan/application_read.rego</code>, <code>loan/workflow.rego</code></td><td>Reads of credit records and applications, and each specialist's own workflow tool</td><td>Purpose must be <code>loan_assessment</code>; each specialist may reach only its own row</td></tr>
+<tr><td><code>loan/resource_scope.rego</code></td><td>The resource must be among the credential's allowedResources</td><td><code>RESOURCE_NOT_ALLOWED</code></td></tr>
+<tr><td><code>loan/amount.rego</code> + <code>data/loan_amount_policy.json</code></td><td>Amount bands for <code>approve_loan</code></td><td>≤ ₹10,00,000 agent alone; ≤ ₹50,00,000 one LOAN_OFFICER; above that two (<code>DUAL_APPROVAL_REQUIRED</code>); missing configuration gives <code>LOAN_POLICY_UNCONFIGURED</code></td></tr>
+<tr><td><code>loan/approval.rego</code></td><td>approve_loan after a valid human approval</td><td><code>HUMAN_APPROVED_AND_POLICY_MATCH</code></td></tr>
+<tr><td><code>security/credential_state.rego</code></td><td>Unknown or inactive subject; missing, expired, revoked or invalid credentials</td><td><code>UNKNOWN_SUBJECT</code>, <code>CREDENTIAL_REVOKED</code>…</td></tr>
+<tr><td><code>security/sensitive.rego</code></td><td>approve_loan, disburse_funds and override_decision outside the autonomous band go to a human</td><td><code>SENSITIVE_ACTION_REQUIRES_HUMAN</code></td></tr>
+<tr><td><code>security/human_approval.rego</code></td><td>Verdict on the approval fact (14 deny rules)</td><td>distinct approvers ≥ required</td></tr>
+<tr><td><code>security/session.rego</code></td><td>Kill switch and delegation chain</td><td><code>SESSION_TERMINATED_SECURITY_LOCKOUT</code>, <code>DELEGATION_CHAIN_INACTIVE</code></td></tr>
+<tr><td><code>security/trust.rego</code></td><td>Risk-adaptive decisions</td><td>UNTRUSTED denies (<code>TRUST_TOO_LOW</code>); REDUCED escalates</td></tr>
+<tr><td><code>jit/use.rego</code>, <code>jit/issuance.rego</code> + <code>jit_policy.json</code></td><td>Presented mandate checks; whether a mandate may be issued</td><td>Read only on credit_records and loan_applications; TTL ≤ 900 s; uses ≤ 5</td></tr>
+<tr><td><code>a2a/transaction.rego</code> + <code>a2a_policy.json</code></td><td>A2A payment bands and envelope facts</td><td>≤ ₹1,00,000 autonomous; ≤ ₹10,00,000 one PAYMENT_OFFICER; above that two</td></tr>
+<tr><td><code>mcp/invocation.rego</code> + <code>mcp_policy.json</code></td><td>MCP channel facts (deny only)</td><td>Eligible actions: read, approve_loan</td></tr>
+<tr><td><code>control_plane/*.rego</code> (decision, agent_self, administration, humans, kyc)</td><td>Who may call which control-plane operation (Chapter 18)</td><td>Separation of duties, no self-approval, KYC maker-checker</td></tr>
+</table>
+<p class="small">Effective consequences: <code>disburse_funds</code> and <code>override_decision</code> have no allow rule anywhere, so they are always denied. <code>execute_payment</code> is allowed only on the A2A path.</p>
+
+<h2>The authenticated control plane</h2>
+<p>Administrative and read routes are protected by <code>ControlPlaneGuard(operation)</code>, a FastAPI dependency. It declares 45 operations (<code>controlplane/guard.py</code>). The guard <b>authenticates</b> and the PDP <b>decides</b> in control-plane Rego. Neither the guard nor the authenticator contains privilege rules; tests assert this (<code>test_control_plane_security_matrix.py::test_the_guard_contains_no_privilege_rules</code>).</p>
+<ul>
+<li><b>Humans</b> send a Keycloak bearer token. It is checked for RS256, exact issuer, audience <code>agentic-iam-api</code>, expiry and not-before. Roles are read fresh from <code>realm_access.roles</code> (<code>humans/oidc.py:172-250</code>).</li>
+<li><b>Machines</b> (agents and machine administrators) send an Ed25519 proof over {method, path, SHA-256 of the body, nonce, timestamp, <code>proofPurpose: controlPlaneRequest</code>} in the <code>X-CP-*</code> headers.
+  <ul>
+  <li>Freshness is ±300 s.</li>
+  <li>Nonces are single-use through a database unique index, checked <i>after</i> the signature, so a forged attempt cannot burn a nonce.</li>
+  <li>A key id offered by the caller is not honoured.</li>
+  </ul>
+  Evidence: <code>controlplane/authenticator.py:175-421</code>; <code>test_control_plane_auth.py</code>.</li>
+<li>Sending both kinds of credential is refused. Refusals are committed before the error is raised, so they survive the rejection.</li>
+<li>Every route is either guarded or explicitly allow-listed as public. <code>test_route_security_inventory.py</code> and <code>test_unauthenticated_surface.py</code> enforce this. Findings S-4 to S-7 (unauthenticated heartbeat, policy administration, signing oracles and identity control plane) were closed in Phases 4.5 and 5.</li>
+</ul>
+
+<h2>Rate limiting</h2>
+<p>A Redis sliding-log limiter (an atomic Lua script) applies four tiers: auth 20 per 60 s, expensive 60 per 60 s, mutation 120 per 60 s and read 300 per 60 s (<code>core/config.py:289-292</code>). Production forces <code>RATELIMIT_REDIS_POLICY=fail_closed</code>. <code>X-Forwarded-For</code> is honoured only behind a configured trusted proxy. [[IV]] (<code>test_rate_limiting.py</code>).</p>
+<div class="callout warn"><span class="t">Residual risk: rate-limit keying</span>The middleware runs before authentication, so it keys per-identity buckets on the <b>unverified</b> <code>X-CP-Principal</code> header (<code>ratelimit/middleware.py:131-154</code>). An attacker can therefore spend a victim's per-identity allowance. The attacker's own address ceiling (10×) bounds this, and no test covers it. Human bearer callers are always keyed by IP address. Status: [[PI]].</div>
+
+<h2>Findings on authorization and enforcement</h2>
+<table class="fixed dense" data-caption="Authorization findings from this review">
+<colgroup><col style="width:28%"><col style="width:52%"><col></colgroup>
+<tr><th>Finding</th><th>Detail and evidence</th><th>Status</th></tr>
+<tr><td>JIT mandates never contribute an ALLOW</td><td><code>jit_satisfied</code> (<code>policies/jit/use.rego:77</code>) is referenced by no rule, and <code>Reason.WITHIN_JIT_GRANT</code> is never emitted. A mandate therefore adds denials, a use budget and an amount ceiling on top of an ALLOW that the credential already earns. The safety impact is nil (the eligible actions are read-only), but the documented "carry forward" semantics are not realised.</td><td>[[PI]]</td></tr>
+<tr><td>Enforcement grant subject binding is tautological</td><td><code>tools.py:190-194</code> passes the grant's own subject as the expected subject. The grant is an unsigned in-process object with no TTL, and <code>mint_grant</code> is importable. Its security rests on the tool being reachable only through the AEM. Forged, reused or redirected grants are refused (tested).</td><td>Binding [[PI]]; signing/TTL [[NI]]</td></tr>
+<tr><td>Bypass attempts not audited in production</td><td><code>record_bypass_attempt</code> (<code>aem.py:1445</code>) has no production caller. A tool exception after an approval or JIT spend is only logged.</td><td>[[PI]]</td></tr>
+<tr><td>MCP transport facts are constant</td><td><code>MCPFact</code> is built with authenticated, session_bound and arguments_validated all set to <code>True</code> after the transport has already refused failures (<code>protocols/mcp/protocol.py:365-381</code>). The Rego transport denials are defence in depth only.</td><td>[[INV]]</td></tr>
+<tr><td>Manifest/Rego version mismatch</td><td>The manifest says <code>human-approval</code> v2, but the module reports v1 in decision records.</td><td>Documentation issue</td></tr>
+<tr><td>Policy versioning and rollback</td><td>Only the latest version is recorded. There is no history table and no signed bundles.</td><td>[[PI]]</td></tr>
+<tr><td>In-memory resource fixtures</td><td><code>enforcement/resources.py</code> still holds credit records, payroll, five seeded loans and four payment instructions in process memory. They are lost on restart and not shared across workers. Phase 13 is removing them.</td><td>[[PI]]</td></tr>
+<tr><td>Stale documents</td><td><code>CONTROL_PLANE_SECURITY.md</code> (public reads, 4 roles, "HITL not implemented"), <code>PHASE_4_ARCHITECTURE.md</code> (a Phase 4 snapshot) and <code>SECURITY_MODEL.md</code> (Phase 1 era) predate the current code.</td><td>Documentation issue</td></tr>
+</table>
+</section>

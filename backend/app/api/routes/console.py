@@ -247,3 +247,61 @@ async def mcp_activity(session: SessionDep, settings: SettingsDep) -> dict[str, 
                          "policy": f"{c.policy_id}:{c.policy_version}" if c.policy_id else None,
                          "created_at": c.created_at.isoformat()} for c in calls],
     }
+
+
+# --- Phase 12: host telemetry for the Command Center ------------------------
+def _proc_cpu() -> tuple[int, int] | None:
+    try:
+        parts = open("/proc/stat").readline().split()[1:]
+        values = [int(v) for v in parts]
+        return sum(values), values[3] + (values[4] if len(values) > 4 else 0)
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+@router.get("/telemetry", dependencies=[Depends(
+    ControlPlaneGuard("audit_read", target=fixed("telemetry")))])
+async def telemetry() -> dict[str, Any]:
+    """MEASURED host and IAM-API process figures, read from /proc now.
+
+    Nothing is estimated. On a host without /proc each figure is reported
+    unavailable. The workflow uses no LLM, so token usage is reported as
+    unavailable rather than as zero.
+    """
+    import asyncio
+    import os
+
+    out: dict[str, Any] = {"measured_at": datetime.now(timezone.utc).isoformat(),
+                           "source": "/proc on the IAM API host"}
+    first = _proc_cpu()
+    await asyncio.sleep(0.25)
+    second = _proc_cpu()
+    if first and second and second[0] > first[0]:
+        total, idle = second[0] - first[0], second[1] - first[1]
+        out["cpu_percent"] = round(100 * (total - idle) / total, 1)
+    else:
+        out["cpu_percent"] = None
+    try:
+        info = {}
+        for line in open("/proc/meminfo"):
+            key, value = line.split(":", 1)
+            info[key] = int(value.split()[0])
+        out["memory"] = {"total_mb": round(info["MemTotal"] / 1024),
+                         "available_mb": round(info["MemAvailable"] / 1024),
+                         "used_percent": round(100 * (1 - info["MemAvailable"] / info["MemTotal"]), 1)}
+    except (OSError, KeyError, ValueError):
+        out["memory"] = None
+    try:
+        out["load_average_1m"] = round(os.getloadavg()[0], 2)
+        out["cpu_count"] = os.cpu_count()
+    except OSError:
+        out["load_average_1m"] = None
+    try:
+        rss = next(int(line.split()[1]) for line in open("/proc/self/status")
+                   if line.startswith("VmRSS:"))
+        out["iam_api_rss_mb"] = round(rss / 1024, 1)
+    except (OSError, StopIteration, ValueError):
+        out["iam_api_rss_mb"] = None
+    out["token_usage"] = None
+    out["token_usage_note"] = "unavailable: the loan workflow makes no LLM calls"
+    return out

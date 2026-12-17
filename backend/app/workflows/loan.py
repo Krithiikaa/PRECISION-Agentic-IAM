@@ -194,7 +194,8 @@ class LoanWorkflowRunner:
             steps.append(record)
             if not record["executed"]:
                 return self._outcome("FAILED", steps, {
-                    "summary": f"step {step.name} did not complete: {record['reason']}",
+                    "summary": f"step {step.name} did not complete: "
+                               f"{record.get('error') or record['reason']}",
                     "failed_step": step.name}, None,
                     "We could not complete the checks on your application. "
                     "A member of staff will contact you.")
@@ -238,7 +239,8 @@ class LoanWorkflowRunner:
                 "summary": "a loan officer rejected the application"}, approval or None,
                 "We are unable to offer this loan at this time.")
         return self._outcome("FAILED", steps, {
-            "summary": f"decision refused: {record.get('reason')}", "failed_step": "decision"},
+            "summary": f"decision refused: {record.get('error') or record.get('reason')}",
+            "failed_step": "decision"},
             approval or None, "We could not complete your application. Staff will contact you.")
 
     async def _delegate(self, step: Step, resource_id: str, purpose: str, *, request_id: str,
@@ -249,7 +251,8 @@ class LoanWorkflowRunner:
                 "started_at": started.isoformat()}
         try:
             outcome = await self.coordinator.coordinate(
-                f"loan workflow step: {step.name}", capability=step.capability)
+                f"loan workflow step: {step.name}", capability=step.capability,
+                correlation_id=request_id)
         except CoordinationError as exc:
             return {**base, "executed": False, "decision": "NOT_DISCOVERED", "reason": str(exc)}
         if not (outcome.selected and outcome.verified):
@@ -274,8 +277,12 @@ class LoanWorkflowRunner:
         result = response.json().get("enforcement") or {}
         decision = result.get("decision") or {}
         approval_request = (decision.get("evaluation") or {}).get("approval_request")
+        # `reason` is the POLICY's reason; `error` is why an allowed tool still
+        # did not run (e.g. no KYC record for that customer). Keep both: an
+        # ALLOW with "did not complete" is unreadable without the second.
         return {**base, "agent_did": agent_did, "executed": bool(result.get("executed")),
                 "decision": decision.get("decision"), "reason": decision.get("reason"),
+                "error": None if result.get("executed") else result.get("error"),
                 "policy": decision.get("policy_ref") or decision.get("policy"),
                 "result": result.get("result") if result.get("executed") else None,
                 "approval_request": approval_request,

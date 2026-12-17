@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "11d1d7f3-a058-4843-94d8-32d5421d9b32",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/18-deployment-runtime/candidate.json",
+  "output": "/home/krithiii/Downloads/Precision-August/AGENTIC-IAM-V1-GPT/docs/final-documentation/PRECISION_ARCHITECTURE_SOURCE/diagrams/18-deployment-runtime/18-deployment-runtime.html",
+  "specification": {
+    "sha256": "4e7dd63827f37adad89cc9f7611f2fcf5ec7cb6b4d734e9d5b02f89ea896709f",
+    "bytes": 18094
+  },
+  "artifact": {
+    "sha256": "9ab73735d4c999acb5293cf99290567857e288025c5103b072b6c4dd0aae905e",
+    "bytes": 991436
+  }
+}

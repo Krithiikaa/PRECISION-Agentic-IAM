@@ -1,0 +1,138 @@
+<section class="chapter" id="ch-containment">
+<h1 id="session-authority-and-containment">Session Authority and Containment</h1>
+<p class="lead">The kill switch, called the Session Authority, stops a misbehaving agent everywhere in one database transaction. Because the policy decision itself reads the lockout, no cached permission can outlive it.</p>
+<div class="defn"><div><span class="t">In simple terms</span>Pulling one lever freezes the agent. Its identity is suspended, its temporary passes are cancelled, its MCP sessions are closed, any approvals waiting for it are cancelled and it disappears from the directory. Any agents it created are frozen too. To unfreeze it, a <i>different</i> person must write a review, and the system re-checks that the agent is still trustworthy.</div><div><span class="t">Precisely</span><code>SessionAuthority.contain()</code> (<code>sessions/authority.py:252</code>) sets the Session State Synchronizer (SSS) ledger to <code>TERMINATED_IMMEDIATE_SECURITY_LOCKOUT</code> and cascades in the same transaction. The PIP reads the ledger on every decision (<code>pip.py:295</code>), and <code>security/session.rego:17-23</code> denies. After commit, a Redis push on <code>agentic-iam:sss</code> lets agents fail fast locally; that push is an optimisation, not the control.</div></div>
+
+<figure class="diagram" data-src="11-session-authority-containment">Containment. Containment is triggered manually by an IAM_ADMIN human or the identity-authority machine principal, or automatically on trust collapse. All steps are written in one transaction, then the change is pushed to agents. Enforcement comes from the PDP reading the ledger.</figure>
+
+<h2>What one containment does</h2>
+<table class="fixed dense" data-caption="contain() steps (one transaction, committed by the route, then pushed)">
+<colgroup><col style="width:6%"><col style="width:62%"><col></colgroup>
+<tr><th>Step</th><th>Effect</th><th>Location</th></tr>
+<tr><td>0</td><td>A justification of 10 to 2,000 characters is required (a shorter one is rejected by request validation with 422, <code>routes/security.py:47</code>). An agent already locked out gives 409. An impact snapshot is taken (credentials, JIT, MCP, approvals, children, A2A peers, ANS, alerts, trust).</td><td><code>authority.py:263-275</code></td></tr>
+<tr><td>1–2</td><td>An incident id <code>inc-YYYYMMDD-&lt;hex&gt;</code> is assigned. <b>The control:</b> the SSS ledger moves to LOCKOUT (row locked, version + 1, <code>SSS_UPDATED</code>).</td><td><code>:276-284</code>; <code>sss.py:89-135</code></td></tr>
+<tr><td>3</td><td>Identity ACTIVE → SUSPENDED (keys kept).</td><td><code>:287-293</code></td></tr>
+<tr><td>4–5</td><td>Every live JIT mandate and every MCP session is revoked.</td><td><code>:296-306</code></td></tr>
+<tr><td>5b</td><td>Every PENDING or approved-but-unspent approval is CANCELLED by one conditional UPDATE, which is race-safe against consumption.</td><td><code>:309-312</code>; <code>hitl/service.py:1094-1119</code></td></tr>
+<tr><td>6</td><td>The ANS entry becomes REVOKED.</td><td><code>:320-329</code></td></tr>
+<tr><td>7</td><td>VCs are revoked <b>only if</b> <code>revoke_credentials=True</code>; this is irreversible.</td><td><code>:332-341</code></td></tr>
+<tr><td>8</td><td><b>Recursive cascade:</b> every ACTIVE child is contained, to depth &lt; 8, each with its own incident.</td><td><code>:344-358</code></td></tr>
+<tr><td>9</td><td>Open alerts → CONTAINED; a <code>SecurityIncident</code> row; <code>INCIDENT_CONTAINED</code>.</td><td><code>:361-383</code></td></tr>
+<tr><td>Push</td><td>After commit, Redis publish. On failure the response carries <code>delivered:false</code>, and the ledger still enforces.</td><td><code>routes/security.py:139-148</code></td></tr>
+</table>
+
+<figure class="diagram" data-src="12-recursive-containment">Containment, recursive cascade and reinstatement. Steps 0–9 of <code>contain()</code> run in one database transaction; each active child agent is contained with its own incident; reinstatement requires a different principal and a written review, re-validates trust, and has refusal branches.</figure>
+
+<h2>Automated trigger</h2>
+<p>The rule-based anomaly detector (Chapter 10) records signals against the <i>authenticated</i> subject. A self-asserted identity claim raises an alert but never moves trust. Two thresholds apply:</p>
+<ul>
+<li>When trust falls into REDUCED (&lt; 70), the ledger moves to <code>REDUCED_TRUST</code>, and Rego escalates sensitive actions.</li>
+<li>When trust falls into UNTRUSTED (&lt; 40) and <code>auto_containment_enabled</code> is set, the detector calls <code>contain(trigger=AUTOMATED, opened_by="system:anomaly-detector")</code> (<code>trust/detector.py:379-418</code>).</li>
+</ul>
+<p>The live gates attack as <code>risk-001</code> and can therefore auto-contain it. This is an operational hazard recorded in the project notes.</p>
+
+<h2>Reinstatement</h2>
+<p>Reinstatement is handled by <code>reinstate()</code> (<code>:396-482</code>).</p>
+<ol>
+<li>The incident must be CONTAINED. The written review must be at least 20 characters. The reinstating principal must <b>differ</b> from the one who contained the agent. Each of these refusals, and a failed re-validation, is audited (<code>INCIDENT_REINSTATEMENT_REFUSED</code>) and committed, even though the request fails. <i>Exception:</i> if the agent has been TERMINATED, the request is refused with 409 and <b>no</b> refusal event is written (<code>authority.py:422-424</code>). [[INV]]</li>
+<li><code>revalidate()</code> checks four things:
+  <ul>
+  <li>the identity is not terminated or expired</li>
+  <li>at least one ACTIVE key exists</li>
+  <li>every delegation ancestor is ACTIVE</li>
+  <li>no delegation ancestor is locked out</li>
+  </ul>
+  If any check fails, the 409 response carries a structured <code>revalidation</code> list.</li>
+<li>On success: the ledger returns to ACTIVE and the identity becomes ACTIVE again. Unexpired trust signals are retired (the rows are kept) and trust is recomputed. Alerts become RESOLVED.</li>
+<li>Some effects are <b>not</b> undone:
+  <ul>
+  <li>The ANS entry stays REVOKED until the agent re-registers with a fresh signed proof.</li>
+  <li>Revoked VCs and JIT mandates stay revoked.</li>
+  <li>Children are reinstated separately, and only after their parent.</li>
+  </ul></li>
+</ol>
+
+<h2>Mechanism status</h2>
+<table class="fixed dense" data-caption="Containment mechanisms and evidence">
+<colgroup><col style="width:36%"><col style="width:44%"><col></colgroup>
+<tr><th>Mechanism</th><th>Test evidence</th><th>Status</th></tr>
+<tr><td>Ledger lockout enforced through the real PDP</td><td><code>test_trust_and_containment.py::TestPolicyNarrowsOnTrustAndSession::test_a_security_lockout_denies_through_the_real_pdp</code></td><td>[[IV]]</td></tr>
+<tr><td>Containment stops the agent on every path</td><td><code>::TestSessionAuthority::test_containment_stops_the_agent_on_every_path</code></td><td>[[IV]]</td></tr>
+<tr><td>Approvals do not outlive containment</td><td><code>test_phase12_containment.py::TestApprovalsDoNotOutliveContainment</code> (5 tests)</td><td>[[IV]]</td></tr>
+<tr><td>Recursive cascade to children</td><td><code>::test_children_are_contained_with_their_parent</code>; <code>test_delegated_identities.py::test_containing_a_parent_contains_its_spawned_children</code></td><td>[[IV]]</td></tr>
+<tr><td>Redis push and local fast-fail; a push failure keeps the lockout</td><td><code>::TestLocalSessionView</code>; <code>::test_a_push_failure_is_reported_and_the_ledger_still_enforces</code></td><td>[[IV]]</td></tr>
+<tr><td>Automated containment on trust collapse (only the offender)</td><td><code>::TestDetector::test_trust_collapse_contains_only_the_offending_agent</code></td><td>[[IV]]</td></tr>
+<tr><td>Reinstatement by a different person with a review; revalidation</td><td><code>::test_reinstatement_requires_a_different_person</code>; <code>test_phase12_containment.py::TestReinstatementRevalidatesTrust</code></td><td>[[IV]]</td></tr>
+<tr><td>A contained agent cannot spawn a child to escape</td><td><code>test_phase12_containment.py::TestContainmentCannotBeInvokedOrUndoneByTheWrongParty::test_a_contained_agent_cannot_spawn_a_child_to_escape</code></td><td>[[IV]]</td></tr>
+<tr><td>Kill-switch latency</td><td>121–250 ms recorded in <code>FRAMEWORK_COMPLETION_REPORT.md</code> §11 on the development host. This is a project measurement, not re-measured in this review, and not a benchmark.</td><td>[[INV]]</td></tr>
+<tr><td>Playbook owner and rehearsal</td><td>Runbook §5b exists; owner and rehearsal are organisational</td><td>[[PI]]</td></tr>
+<tr><td>Machine-learning anomaly detection; alerting to email or SIEM</td><td>Rules only (<code>detector.py:8-12</code>)</td><td>[[NI]]</td></tr>
+</table>
+
+<h2>Limitations</h2>
+<ul>
+<li>Containment cancels approvals keyed on the <b>contained agent's own DID</b>. Containing the coordinator does not cancel the decision agent's pending approval; it only stops new claims.</li>
+<li>There is a single coordinator and no failover. If it is contained, workflows wait.</li>
+<li>The realm has only <b>one</b> IAM_ADMIN user (<code>iam.admin</code>). Because reinstatement needs a principal different from the one who contained the agent, a human-initiated containment can be reversed only by a second IAM_ADMIN account (none is provisioned) or by the <code>identity-authority</code> machine principal (<code>administration.rego:129-130</code>).</li>
+<li>A forged Redis push could cause a local denial of service at an agent, but cannot grant access (PHASE_12 §6). The channel carries no signature.</li>
+<li>The <code>app/sessions/__init__.py</code> docstring still says "Empty by design".</li>
+</ul>
+</section>
+
+<section class="chapter" id="ch-audit">
+<h1 id="audit-integrity-and-observability">Audit Integrity and Observability</h1>
+<p class="lead">Every security decision writes an audit event. Since Phase 12 the audit table is tamper-evident. Each event carries a keyed MAC at write time, is sealed into a SHA-256 hash chain, and the chain is periodically anchored by Ed25519-signed checkpoints.</p>
+<div class="defn"><div><span class="t">In simple terms</span>Each audit line is stamped with a secret seal when written. Every two seconds the new lines are chained, so each link depends on the one before it, and now and then a signed bookmark is placed. Changing, deleting or reordering a line breaks the chain or the seal. Removing the end of the log is caught by the bookmarks.</div><div><span class="t">Precisely</span>MAC = HMAC-SHA256 with a key derived by HKDF from <code>KEYSTORE_MASTER_KEY</code> (info <code>precision/audit-event-mac/v1</code>). <code>entry_hash</code> = SHA-256 over canonical {chain_index, kind, event_seq, event_id, content_hash, prev_hash}. Checkpoints are signed by <code>did:poc:service:audit-integrity#checkpoint-1</code>. An append-only trigger blocks UPDATE and DELETE (<code>audit/integrity.py</code>, <code>audit/chain.py</code>).</div></div>
+
+<figure class="diagram" data-src="13-audit-chain">Audit integrity dataflow. The write-time MAC, the sealer working under an advisory lock, the hash chain and signed checkpoints, periodic verification that raises a CRITICAL alert on violation, and the independent offline verifier.</figure>
+
+<h2>Sealing and verification</h2>
+<p><b>Sealing.</b> The lifespan task (<code>main.py:148-194</code>) seals every 2 s. It takes a transaction-scoped <code>pg_advisory_xact_lock</code> and seals committed rows in batches of 2,000, looking back 5,000 sequence numbers so that late-committing rows are chained late rather than skipped. Unique constraints on chain index, event id and event sequence prevent forks. A signed checkpoint is written only in a seal that sealed rows, and only when 30 s (<code>audit_checkpoint_interval_seconds</code>) have passed or 1,000 entries have accumulated since the last one (<code>audit/chain.py:147-173</code>). Each checkpoint is also logged to the process log, so that a copy exists outside the database.</p>
+<p><b>Verification</b> runs every 900 s; <code>ChainVerifier</code> (<code>integrity.py:266-376</code>) is shared by the API and the offline script.</p>
+<ol>
+<li>Walk the chain in order: gaps, entry hashes, genesis and links.</li>
+<li>For each event: existence, sequence, content hash and MAC.</li>
+<li>Checkpoints: the key must equal the <b>trusted</b> key, which is never read from the database. Then the signature and the referenced entry.</li>
+<li>Unsealed rows are MAC-checked. A row older than 120 s is reported <code>UNSEALED_STALE</code>.</li>
+<li>Rows before genesis are <b>counted and reported</b>, never marked verified.</li>
+</ol>
+<p>A failure writes <code>AUDIT_INTEGRITY_VIOLATION</code> and a CRITICAL unattributed alert. <code>scripts/verify_audit_chain.py</code> runs read-only, accepts <code>--expect-checkpoint idx:hash</code> for an external anchor, and checks MACs only when given the master key.</p>
+
+<h2>What is and is not covered</h2>
+<table class="fixed dense" data-caption="Audit integrity coverage boundaries">
+<colgroup><col style="width:50%"><col></colgroup>
+<tr><th>Detected</th><th>Not covered</th></tr>
+<tr><td>Modification, deletion, reordering or insertion of sealed events; forged rows without the key; chain rewrites behind a checkpoint; truncation when a later checkpoint survives</td><td><b>710,340 legacy rows</b> written before genesis on the development host, reported as outside coverage (PHASE_12 §2B)</td></tr>
+<tr><td>Unsealed rows within the grace period (MAC only)</td><td>Deleting a row in the ~2 s window between commit and sealing</td></tr>
+<tr><td>—</td><td>Truncating the tail together with every later checkpoint; detectable only against an externally retained checkpoint (a procedural control)</td></tr>
+<tr><td>—</td><td>An attacker holding both the database and the master key (no HSM: [[BE]])</td></tr>
+<tr><td>—</td><td>Changing <code>seq</code> or <code>occurred_at</code> of an <i>unsealed</i> row, since the MAC excludes them</td></tr>
+<tr><td>—</td><td>Other tables (workflow transitions, incidents, session states, approvals, KYC) are not chained; their changes appear only as audit events</td></tr>
+</table>
+
+<h2>Event streams</h2>
+<table class="fixed dense" data-caption="Server-Sent Event streams">
+<colgroup><col style="width:30%"><col style="width:40%"><col></colgroup>
+<tr><th>Endpoint</th><th>Behaviour</th><th>Status</th></tr>
+<tr><td><code>GET /api/v1/events/stream?replay=N</code> (<code>audit_read</code>)</td><td>Polls <code>audit_events</code> every 0.4 s for <code>seq &gt; cursor</code>. A row that commits late with a lower seq is <b>skipped</b>. No backend test covers it.</td><td>[[INV]]</td></tr>
+<tr><td><code>GET /api/v1/loan-workflows/{id}/events</code> and <code>/events/stream</code> (uncommitted)</td><td>Workflow-scoped history and live stream. A 400-seq look-back with per-connection de-duplication; redacted; <code>Last-Event-ID</code> support. Restricted to the officer of record, AUDITOR or <code>loan_admin</code>. Covered by 20 tests in <code>test_execution_events.py</code>, all of which passed in this review's run (Chapter 24). Uncommitted.</td><td>[[IV]]</td></tr>
+<tr><td>Per-agent <code>GET /events</code></td><td>In-process <code>LocalEventStream</code></td><td>[[IV]]</td></tr>
+<tr><td>In-process <code>event_bus</code></td><td>Published to before commit, with <b>zero subscribers</b></td><td>[[PI]]</td></tr>
+</table>
+<p class="small">Declared but never emitted: <code>A2A_SESSION_TERMINATED</code>, <code>LOAN_WORKFLOW_STEP</code> and <code>LOAN_WORKFLOW_COMPLETED</code>. The frontend maps a <code>TOOL_FAILED</code> type that does not exist. Monitoring beyond the audit table (metrics, tracing, SIEM export) is not implemented [[NI]].</p>
+
+<h2>Mechanism status</h2>
+<table class="fixed dense" data-caption="Audit mechanisms and evidence">
+<colgroup><col style="width:34%"><col style="width:46%"><col></colgroup>
+<tr><th>Mechanism</th><th>Test evidence</th><th>Status</th></tr>
+<tr><td>Write-time HMAC on every row</td><td><code>test_audit_integrity.py::TestSealingAndVerification::test_every_write_carries_a_mac</code></td><td>[[IV]]</td></tr>
+<tr><td>Hash chain; concurrent writers with two sealers; late commit</td><td><code>::TestConcurrencyAndRestart</code> (3 tests)</td><td>[[IV]]</td></tr>
+<tr><td>Tampering detected (13 cases)</td><td><code>::TestTamperingIsDetected</code></td><td>[[IV]]</td></tr>
+<tr><td>Append-only trigger (does not bind the table owner)</td><td><code>::TestAppendOnlyGuard::test_the_trigger_refuses_update_and_delete</code></td><td>[[IV]]</td></tr>
+<tr><td>Independent offline verifier</td><td><code>::TestIndependentVerifier::test_the_standalone_verifier_agrees_and_detects_tampering</code></td><td>[[IV]]</td></tr>
+<tr><td>The sealer cannot be disabled in production</td><td><code>::TestTheSealerCannotBeSwitchedOffInProduction</code></td><td>[[IV]]</td></tr>
+<tr><td>External checkpoint anchoring</td><td>Script option only; retention is a procedure</td><td>[[PI]]</td></tr>
+<tr><td>HSM/KMS for the MAC and checkpoint keys</td><td>KeyStore interface only</td><td>[[BE]]</td></tr>
+<tr><td>Immutable or legal-grade storage</td><td>Explicitly not claimed</td><td>[[NI]]</td></tr>
+</table>
+</section>

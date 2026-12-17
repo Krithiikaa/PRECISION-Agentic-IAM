@@ -1,0 +1,64 @@
+<section class="chapter" id="ch-problem">
+<h1 id="problem-statement">Problem Statement</h1>
+<p class="lead">Enterprises are starting to let software agents act on their behalf: reading customer data, calling tools, delegating to other agents and moving money. Identity and access management (IAM) was designed for people and for fixed workloads, not for software that decides its own next step.</p>
+
+<h2>The problem in one paragraph</h2>
+<div class="callout plain"><span class="t">Problem statement</span>When autonomous AI agents cooperate to complete a business process, the enterprise must be able to answer five questions at every step, and must stop the step if any answer is unsatisfactory. <i>Which agent is this, provably? Is it trusted for this purpose right now? Is this specific action, on this specific resource and amount, allowed by policy at this moment? Did a responsible human approve it where the risk demands? Can it be stopped immediately, and can the whole chain of events be proved afterwards?</i> Traditional IAM answers some of these questions for a logged-in human at the start of a session. It does not answer them per action, per agent and per delegation hop, and it cannot revoke authority in the middle of an autonomous execution.</div>
+
+<h2>Why traditional IAM is not enough on its own</h2>
+<table class="fixed" data-caption="Assumptions of traditional IAM that break for autonomous agents">
+<colgroup><col style="width:28%"><col style="width:36%"><col></colgroup>
+<tr><th>Traditional assumption</th><th>What changes with agents</th><th>Consequence</th></tr>
+<tr><td>A human logs in once; a session token represents them for hours.</td><td>An agent performs hundreds of distinct actions, each with a different resource, purpose and risk.</td><td>Authorization must be decided <b>per action</b>, not per session.</td></tr>
+<tr><td>Roles are coarse and assigned in advance (RBAC).</td><td>An agent's need is task-specific and short-lived, for example reading one applicant's credit file for one decision.</td><td>Needs attribute and policy-based decisions (ABAC/PBAC) plus <b>just-in-time</b>, time- and use-bounded grants.</td></tr>
+<tr><td>Service accounts share static secrets.</td><td>Many agents run concurrently; a shared secret makes them indistinguishable.</td><td>Each agent needs its <b>own cryptographic identity</b>, so its actions are attributable and its key can be revoked alone.</td></tr>
+<tr><td>Trust is implied by network location or by holding a token.</td><td>A compromised or misbehaving agent still holds a valid token.</td><td>Trust must be <b>continuously re-evaluated</b> (behaviour, credentials, revocation), separately from identity.</td></tr>
+<tr><td>The caller is the principal.</td><td>Agent A asks agent B to act; B then calls a tool. Whose authority is being used?</td><td>Delegation must be <b>explicit, narrowing and verifiable</b>, or B becomes a confused deputy.</td></tr>
+<tr><td>Revocation takes effect at the next login or token expiry.</td><td>An agent can do a lot of damage within a token lifetime.</td><td>Needs a <b>kill switch</b> that every enforcement point checks on every action.</td></tr>
+<tr><td>Logs are operational records.</td><td>Regulated decisions such as loan approval must be reconstructable and provably untampered.</td><td>Needs a <b>tamper-evident</b> audit trail linking agent, policy decision, approval and outcome.</td></tr>
+</table>
+
+<h2>Why the individual concerns matter</h2>
+<h3>Agents need independently verifiable identities</h3>
+<p>If every agent authenticates with the platform's own credentials, a log line such as "the system approved the loan" cannot say which agent acted. A compromised agent also cannot be cut off without cutting off all of them. PRECISION gives every agent a DID bound to its own Ed25519 key. Anyone can check a signature against the agent's published DID Document without asking the agent itself.</p>
+<h3>Trust and authorization must be separated</h3>
+<p>"Is this agent who it claims to be, and in good standing?" is a different question from "may it do this?". PRECISION keeps them apart:</p>
+<ul>
+<li>The <b>ANS</b> answers "who <i>can</i> do X" (capability, credentials, health). It never decides "who <i>may</i>".</li>
+<li>The <b>trust engine</b> keeps a behaviour-based trust level.</li>
+<li>The <b>PDP</b> makes the authorization decision, taking trust as one input among others.</li>
+</ul>
+<p>Merging these concerns would let a discovery result or a high trust score act as a permission.</p>
+<h3>Delegation creates risk</h3>
+<p>When a coordinator hands work to a specialist, the specialist must not receive more authority than the coordinator had for that purpose. It must also not exercise the coordinator's authority for a different task. Long delegation chains also hide who started an action. PRECISION's delegated identities (sub-agent, ephemeral and fork) carry a narrowed scope and a recorded parent. The delegation-chain policy limits depth and checks that the chain is intact (Chapters 10 and 16).</p>
+<h3>Authorization must be dynamic</h3>
+<p>The right answer depends on facts that change during execution: the loan amount, the applicant, whether a human approved this exact amount, whether a just-in-time mandate is still valid, the agent's current trust level and whether its session has been contained. These facts are gathered fresh for every decision by the Policy Information Point (PIP) and evaluated by OPA.</p>
+<h3>MCP tool calling creates an enforcement challenge</h3>
+<p>The Model Context Protocol lets an agent discover and call tools through a generic JSON-RPC interface. A gateway that only authenticates the MCP client becomes a parallel, weaker path to the same tools. PRECISION's MCP endpoint therefore routes every <code>tools/call</code> through the <b>same</b> enforcement middleware and policy decision as the direct API (Chapter 15).</p>
+<h3>High-risk operations need human approval</h3>
+<p>Some actions should never be fully autonomous. Examples are approving a loan above a threshold, releasing a payment, or a KYC decision with regulatory weight. Human approval is only meaningful if it is bound to exactly what was approved: this request, this amount and this approver. It must also be single-use, so it cannot be replayed for a larger amount or a different case. It must enforce separation of duties, so the maker cannot be the checker.</p>
+<h3>Revocation and containment must work during execution</h3>
+<p>Containment has to reach an agent that is already in the middle of a workflow. It has to cascade to the agent's delegated children and cancel approvals that the agent has pending. Re-enabling the agent must also be harder than disabling it: a different principal must do it, and must provide a written review.</p>
+<h3>Audit integrity and accountability</h3>
+<p>An audit table that an administrator can silently edit proves nothing. PRECISION chains audit events with HMAC so that deletion, insertion, reordering or modification is detectable. An offline verifier recomputes the chain (Chapter 17).</p>
+<h3>Zero trust</h3>
+<p>Zero trust means no request is trusted because of where it comes from. Every action is authenticated, authorized against current context and enforced at the boundary, with least privilege and continuous verification. PRECISION applies this between agents, between agents and tools, and on its own control plane: administrators and machines must also present authenticated, policy-checked requests (Chapter 11).</p>
+
+<h2>Key concepts distinguished</h2>
+<p>These terms are often used interchangeably. In PRECISION each maps to a different mechanism.</p>
+<table class="fixed dense" data-caption="Concepts and where PRECISION implements each">
+<colgroup><col style="width:17%"><col style="width:32%"><col style="width:28%"><col></colgroup>
+<tr><th>Concept</th><th>In simple terms</th><th>Precise meaning</th><th>Where in PRECISION</th></tr>
+<tr><td>Traditional IAM</td><td>Accounts, passwords, roles for people and apps.</td><td>Directory-backed authentication with session tokens and role-based access.</td><td>Keycloak realm for <b>human</b> users (console, approvers).</td></tr>
+<tr><td>Workload identity</td><td>An identity for a running service instead of a person.</td><td>A credential bound to a deployed workload (for example SPIFFE or a cloud IAM role).</td><td>Not used as such. Agents use DIDs instead, and production mTLS is listed as an external blocker.</td></tr>
+<tr><td>Agentic IAM</td><td>IAM designed for autonomous agents that decide and delegate.</td><td>Per-agent cryptographic identity, verifiable credentials, discovery, per-action dynamic authorization, delegation, HITL, JIT, containment and audit.</td><td>The whole system.</td></tr>
+<tr><td>Authentication</td><td>Proving "I am the holder of this identity".</td><td>Verifying a proof of possession (signature with a private key, or a valid OIDC token).</td><td>Signed control-plane requests, signed ANS registration, A2A envelope signatures, OIDC for humans, OAuth tokens for MCP.</td></tr>
+<tr><td>Identity verification</td><td>Checking that the identity itself is genuine and current.</td><td>Resolving the DID to a DID Document, checking the key and the agent's lifecycle status.</td><td>Agent registry and DID Documents (Chapter 10).</td></tr>
+<tr><td>Credential validation</td><td>Checking a "certificate" issued to the agent.</td><td>Verifying a Verifiable Credential's issuer signature, proof purpose, validity window, status (revocation) and holder binding.</td><td>Credential verifier and presentation verifier.</td></tr>
+<tr><td>Authorization</td><td>Deciding whether an action is allowed.</td><td>Evaluating policy over subject, action, resource and context to produce allow or deny with reasons.</td><td>PIP (facts) → PDP (decision via OPA/Rego).</td></tr>
+<tr><td>Enforcement</td><td>Actually letting the action happen or not.</td><td>A policy enforcement point that executes only with a valid decision and grant, and fails closed.</td><td>The AEM (Adapter Enforcement Middleware), which mints a single-use enforcement grant.</td></tr>
+<tr><td>Delegation</td><td>Letting one agent act for another, with limits.</td><td>Transfer of a narrowed subset of authority with a verifiable chain back to the originator.</td><td>Delegated identities, delegation-chain policy, A2A envelopes.</td></tr>
+<tr><td>Continuous verification</td><td>Never assuming yesterday's "yes" still holds.</td><td>Re-evaluating identity, credentials, trust and session state on every action.</td><td>The PIP re-verifies credentials live; JIT is re-decided per use; session state is checked per action.</td></tr>
+<tr><td>Governance</td><td>Oversight: who may change the rules, who approves and who reviews.</td><td>Policy administration, approval workflows, separation of duties and audit review.</td><td>PAP, control-plane Rego, maker-checker, reinstatement review, audit verification.</td></tr>
+</table>
+</section>

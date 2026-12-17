@@ -550,8 +550,8 @@ class TestControlPlaneFailsClosed:
         # Phase 5: some operations belong to PEOPLE. A human holding every
         # realm role is the third probe, so an operation only a human can
         # perform is not mistaken for an unreachable one.
-        human = {"did": "urn:iam:human:probe", "type": "human",
-                 "roles": ["IAM_ADMIN", "LOAN_OFFICER", "AUDITOR"]}
+        human = {"did": "urn:iam:human:probe", "type": "human", "username": "probe",
+                 "roles": ["IAM_ADMIN", "LOAN_OFFICER", "AUDITOR", "KYC_OFFICER"]}
 
         for name in OPERATIONS:
             outcomes = []
@@ -562,7 +562,11 @@ class TestControlPlaneFailsClosed:
                      "target": {"type": "x", "id": target,
                                 # The action an approval is about. Needed for
                                 # the HITL operations, ignored by the rest.
-                                "action": "approve_loan"}},
+                                "action": "approve_loan",
+                                # Phase 13a. The maker of record a KYC review
+                                # is checked against; someone other than the
+                                # probe, so the review is not self-review.
+                                "created_by": "another.officer"}},
                     decision_url=url,
                 )
                 outcomes.append(result.document["decision"])
@@ -661,7 +665,7 @@ class TestControlPlaneAudit:
         denied = [e for e in events if e["event_type"] == "CONTROL_PLANE_DENIED"]
         assert denied
         assert denied[0]["reason"] == "MISSING_CONTROL_PLANE_ROLE"
-        assert denied[0]["metadata"]["policy"] == "cp-administration:v1"
+        assert denied[0]["metadata"]["policy"] == "cp-administration:v3"
         assert denied[0]["metadata"]["classification"] == "HIGH_RISK_ADMINISTRATION"
 
 

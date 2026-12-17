@@ -37,7 +37,7 @@ package agentic_iam.control_plane
 
 import rego.v1
 
-humans := {"policy_id": "cp-humans", "policy_version": "v1"}
+humans := {"policy_id": "cp-humans", "policy_version": "v2"}
 
 principal_is_human if input.principal.type == "human"
 
@@ -330,6 +330,7 @@ human_read_access := {
 	"AUDITOR": {
 		"identity_read", "credential_read", "audit_read",
 		"approval_read", "grant_read", "policy_read", "loan_read",
+		"loan_execution_read",
 	},
 	"IAM_ADMIN": {
 		"identity_read", "credential_read", "audit_read",
@@ -363,4 +364,30 @@ human_may_read if {
 	some role, operations in human_read_access
 	has_human_role(role)
 	input.operation in operations
+}
+
+# Phase 12: a loan officer may watch the EXECUTION of an application they
+# submitted, and no other. `input.target.submitted_by` is read from the
+# workflow record by the guard, never taken from the request. An unknown
+# officer of record (no such workflow) is not a string and matches nothing:
+# fail closed.
+allow contains object.union(humans, {"reason": "OFFICER_OF_RECORD_MAY_WATCH_EXECUTION"}) if {
+	principal_is_human
+	input.operation == "loan_execution_read"
+	has_human_role("LOAN_OFFICER")
+	is_string(input.target.submitted_by)
+	input.target.submitted_by == input.principal.username
+}
+
+deny contains object.union(humans, {"reason": "NOT_THE_OFFICER_OF_RECORD"}) if {
+	principal_is_human
+	input.operation == "loan_execution_read"
+	not has_human_role("AUDITOR")
+	not officer_of_record
+}
+
+officer_of_record if {
+	has_human_role("LOAN_OFFICER")
+	is_string(input.target.submitted_by)
+	input.target.submitted_by == input.principal.username
 }
